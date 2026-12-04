@@ -26,20 +26,24 @@ One definition, used here, in `PO_STATUS.md`, in `TEST_PLAN.md`, and in `docs/pi
 
 Project stage is a separate axis: **pilot soak → Step 8 live gate**. The live gate is **closed** (not started).
 
-## Current status (2026-11-20)
+## Current status (2026-12-04)
+
+Snapshot refreshed 2026-12-04 against `abyss-mapping` @ `d9cc4af` (merged 2026-11-23; PRs #330/#331; CI green; suite re-run locally).
 
 | Field | Value |
 |-------|-------|
 | Stage | Pilot soak on `<pilot-vault>`; Step 8 live-vault gate **closed** |
 | Pilot build | **2.0.99** — the pilot vault plugin was updated after the tag (`manifest.json` 2.0.99, 2026-11-20); `main.js` is byte-identical to the 2.0.98/2.0.99 release assets (`sha256 a3113a4b…88e347` — docs-only release, same bytes), the build that passed the #299/#305/#306 live proves and all proof tails. |
 | Last release | **2.0.99**, 2026-11-20 (non-prerelease, docs-only) — https://github.com/semyon-alekseev-noveo/tt-sync/releases/tag/2.0.99 |
-| Branch tip | `abyss-mapping` @ `737a20a` — merge of #324 (the #306 live prove docs); tag **2.0.99** = `0381a98` |
-| CI on tip | **GREEN** on `0381a98` (2.0.99 release run: cycles / sizes / test / build), and previously on `6a91fdf` (branch + release), `1421e17`, `5190686`, `78d8a82`, `ffd5065`, `ec91fec`, `00ff923`, `945d182`; `7dc3db9` is docs-only. `PROC-CI-CYCLES-RED` fixed (#300, allowlist 118 → 56) |
-| Unit tests | **1023 passed / 144 files** on `6a91fdf` and on the fix branch |
-| Open issues | 11 |
+| Branch tip | `abyss-mapping` @ `d9cc4af` — merge of #330 (R1+R2: `AF-FMT-OFF-WARN` + `UX-SET-FMT-OFF-COPY`) on top of #331 (docs: #202 pass + decision sheet accepted); tag **2.0.99** = `0381a98` |
+| CI on tip | **GREEN** on `d9cc4af` and `2e2b873` (branch runs 2026-11-23: cycles / sizes / test / build); previously green on `274fddf`, `6c59665`, `bfa3f5e`, `8e1f9d8`, `41e97f9`, `737a20a`, and on the 2.0.99 release commit `0381a98`. `PROC-CI-CYCLES-RED` fixed (#300, allowlist 118 → 56) |
+| Unit tests | **1037 passed / 145 files** on `d9cc4af` (local `npx vitest run`, 2026-12-04; +14 cases in `afFmtOffWarn.test.ts`) |
+| Open issues | 14 |
 | Open PRs | 0 |
 
 Consequence: **2.0.98 fixes the #299 regression that 2.0.97 shipped.** Live prove on 2.0.97 routed a task tagged `note/don-253` into `00 Inbox/abyss-active.md`; on 2.0.98 the same scenario lands in `DON-253.md` twice over. Two defects were behind it: the tag lookup compared a slug against a basename that still carried `.md`, and the routing was only wired into the orphan-Add modal, not the normal pull path. #299 is now closed. **#305 is closed too** — live pass ×2 on the OFF path (2026-11-14, isolated scratch vault). **#306 closed 2026-11-21** — live pass ×2 + causal negative control on the pilot with real default-project fixtures (`UX-OBS-TT-SOAK/54-…`); the 2026-11-14 scratch run could not reach the path (flat stubs have no default project). `PROC-PR-STACK-MISBASE` is recorded: #302 merged into the stacked base and was re-landed by #303 (`ec91fec`). **2.0.99 is a docs-only release** (proof-tail evidence + #243/#244 collapse); its bundle is byte-identical to 2.0.98.
+
+**Merged-tip, not released (2026-11-23):** R1+R2 of #201 — once-per-session «Sync anyway/Cancel» when `abyssTasksFormat` is OFF with the Abyss config present (`src/sync/fmtOffWarn.ts`, wired at the three manual Synchronize entry points) and the toggle label/four-effect copy. Unit-covered; **pilot prove `not run`** (needs a flag-OFF session). Queue next: **#334** (data-integrity, body duplication), **#332** (R3 read-only table), **#333** (R6 docs).
 
 ## Context
 
@@ -80,7 +84,8 @@ Process (open):
 
 Open bugs:
 
-- **BUG-CREATE-MATCH-UNDEF** [#291](https://github.com/semyon-alekseev-noveo/tt-sync/issues/291) — dual Notice on open-note create (`created` + `Failed to add … 'match'`). Fix merged (#293, unit `bugCreateMatchUndef.test.ts`). **Live re-prove ×2 pass** 2026-11-17 on 2.0.98 (`UX-OBS-TT-SOAK/53-…`) → `shipped` (verified).
+- **BUG-NOTE-BODY-ACCUMULATE** [#334](https://github.com/semyon-alekseev-noveo/tt-sync/issues/334) — on relink (Reset → full pull) the vault `- >` body region gains a **duplicate copy** of the TickTick description instead of replacing it. Task `6ae42373d07c7a23f9eed4e5` in `00 Inbox/abyss-active.md` has **5 copies** (98 lines) plus a stale `%%tt-detached%%` twin, while TickTick has **1** clean copy with an unchanged etag; quiet syncs do not grow it. Suspect `mergeAbyssBlock` / `preMergeNoteBase` region-end parsing with nested `- > - [ ]` lines and `---` separators. No data loss observed, but a local-wins resolution could push the concatenation to TickTick (`#174`). **`open`, highest priority.**
+- **BUG-CREATE-MATCH-UNDEF** [#291](https://github.com/semyon-alekseev-noveo/tt-sync/issues/291) — dual Notice on open-note create (`created` + `Failed to add … 'match'`). Fix merged (#293, unit `bugCreateMatchUndef.test.ts`). **Live re-prove ×2 pass** 2026-11-17 on 2.0.98 (`UX-OBS-TT-SOAK/53-…`) → `shipped` (verified). **GitHub issue #291 is still OPEN** (2026-12-04) — code shipped, prove done; only the issue close is outstanding.
 - **BUG-TT-TAGFILTER-INBOX** [#299](https://github.com/semyon-alekseev-noveo/tt-sync/issues/299) — task added in a TT tag-filtered view lands in Inbox instead of the linked note. Filed 2026-11-07. Triage 2026-11-12: AF row written, code facts recorded (context tags are push-only; no pull routing by `note/<slug>`; orphan fallback = `00 Inbox/abyss-active.md`). Live read 2026-11-12 confirmed **scenario A** (task kept the `note/don-253` tag). **The 2.0.97 fix shipped inert** (#308, `ffd5065`): live prove on the pilot vault 2026-11-13 routed a task tagged `note/don-253` into `00 Inbox/abyss-active.md`; journal `tt->obs line create`, `DON-253.md` never written. Two defects: (1) `FileMetadataService.getFilepathForNoteTag` compared the tag slug (`don-253`) with a `db.files` basename that still carried `.md` → always `undefined`; (2) the routing was only wired into the orphan-Add **modal** (`checkDatabase.ts`), never the normal pull path (`VaultSyncCoordinator.determineTargetFile` → `fileForNewTickTickTask`). **Fixed on `fix/issue-299-note-tag-ext`:** both lookup sides go through `slugForContextTag`; `fileForNewTickTickTask` takes a resolved `contextNoteFile` ahead of the capture/list file and `determineTargetFile` resolves it from the task's `note/` · `proj/` tag. Regression `src/test/bugTagfilterInbox.test.ts` red → green; **live prove ×2 passes** on the 2.0.98 build (`PROVE-299-C` → `DON-253.md:98`, `PROVE-299-D` → `DON-253.md:99`, `abyss-active.md` untouched). **Shipped in 2.0.98 (#313, `6a91fdf`), issue closed 2026-11-13.**
 - **BUG-CONFIRM-REBIND-DUP** — post-#273 Confirm Rebind `InsertLine` dups beside live same-title siblings; `allowDisplaceLiveSameTitle` fix shipped in 2.0.97 (#273). **Live re-prove ×2 pass** 2026-11-17 on 2.0.98 (`UX-OBS-TT-SOAK/41-…`) → `shipped` (verified). Observation: the displaced id re-offers on the next run (Link tombstone is same-run only).
 - **BUG-OPENNOTE-DELETE-CONFIRM** — Delete/Backspace mid-edit opened PushDeleteTT Confirm; keyup `deletedTaskCheck` dropped, re-prove **not run** (`UX-OBS-TT-SOAK/42-…`) → `unit-only`.
@@ -91,7 +96,7 @@ Open bugs:
 Open UX / product:
 
 - **UX-NOTICE-*** — create vs reattach Notices + modal cache wording; owner live glance **pass** 2026-11-14 on 2.0.98 (`UX-OBS-TT-SOAK/36-…`, #317; single run, labels refreshed in `50-…`) → `resolved`.
-- **UX-SET-TASKS-FOLDER-COPY** [#202](https://github.com/semyon-alekseev-noveo/tt-sync/issues/202) — GTD «Tasks folder» help read like classic per-list mode. **Fixed 2026-11-12:** `tasksFolderHelp()` returns Abyss copy when scheme + Abyss format + push scope are on; classic copy otherwise. Unit `uxSetTasksFolderCopy.test.ts`. #302 merged into the stacked base instead of `abyss-mapping` (`PROC-PR-STACK-MISBASE`); **re-landed by #303 (`ec91fec`), shipped in 2.0.97**; owner glance **pass** on the Abyss row 2026-11-22 (2.0.99); classic/save rows remain `not run` (30 s if in Settings; unit covers the predicate).
+- **UX-SET-TASKS-FOLDER-COPY** [#202](https://github.com/semyon-alekseev-noveo/tt-sync/issues/202) — GTD «Tasks folder» help read like classic per-list mode. **Fixed 2026-11-12:** `tasksFolderHelp()` returns Abyss copy when scheme + Abyss format + push scope are on; classic copy otherwise. Unit `uxSetTasksFolderCopy.test.ts`. #302 merged into the stacked base instead of `abyss-mapping` (`PROC-PR-STACK-MISBASE`); **re-landed by #303 (`ec91fec`), shipped in 2.0.97**; owner glance **pass** on the Abyss row 2026-11-22 (2.0.99); classic/save rows remain `not run` (30 s if in Settings; unit covers the predicate). **GitHub issue #202 is still OPEN** — keep it open only for the classic/save rows, or close with those rows `not run` and unit coverage noted.
 - **Project-identity layers** [#243](https://github.com/semyon-alekseev-noveo/tt-sync/issues/243) / [#244](https://github.com/semyon-alekseev-noveo/tt-sync/issues/244) (duplicate: parent scheme vs `proj/` tags vs GTD stage naming) and [#245](https://github.com/semyon-alekseev-noveo/tt-sync/issues/245) (real product decision: parent vs tags-only mode). Tip has **no** tags-only identity mode; parent scheme is SoT → `triage`.
 - **FEAT-NOTEBOOK** [#159](https://github.com/semyon-alekseev-noveo/tt-sync/issues/159) — MVP live **pass** ×2; bi-directional still open → `triage`.
 - **Abyss status source** [#185](https://github.com/semyon-alekseev-noveo/tt-sync/issues/185) — read `taskStatuses` / `projectStatuses` from the Abyss Tasks plugin settings. Spec only (`docs/pilot/UX-ABYSS-STATUS-SRC.md`), pilot **not run** → `triage`.
@@ -139,9 +144,11 @@ Ordered. Do not start Step 8 before 1–3 are green.
 6. **#213** — shipped in 2.0.97 (#301, `00ff923`). Pilot rows in `TEST_PLAN.md` stay `not run`.
 7. **[done 2026-11-22] #202** — shipped in 2.0.97 (#303, `ec91fec`); Abyss-copy pilot row **pass** by owner glance 2026-11-22; classic/save rows not run (unit-covered predicate).
 8. **[done 2026-11-21] #172** — ruleset `abyss-mapping required CI` (27795106) active: the CI **`test` job** required as check-run context `"test"` (integration 15368), strict. A red tip cannot merge.
-9. **#201** — **analysis published 2026-11-12** (`docs/pilot/ABYSS-FORMAT-OFF-MATRIX.md`). **R4 → #305 live-proven ×2 on 2026-11-14 and closed; R5 → #306 live-proven ×2 + control on 2026-11-21 and closed** (`54-…`, real default-project fixture). **R1–R3 + R6 — owner decision sheet drafted 2026-11-22** (`docs/pilot/FMT-OFF-R1-R3-DECISIONS.md`): per-option accept/reject table, awaiting owner.
-10. **Optional / parked:** #218 (or close #214), #185, #159, #86, #78, #33.
-11. **Step 8 live gate** — runbook drafted 2026-11-22 (`docs/pilot/STEP8-LIVE-GATE-RUNBOOK.md`); still closed until its Preconditions box is green (#202 glance, Decision #1, NOTE-L3b/CTX-D2 pre-flight in the same sitting).
+9. **#201** — **analysis published 2026-11-12** (`docs/pilot/ABYSS-FORMAT-OFF-MATRIX.md`). **R4 → #305 live-proven ×2 on 2026-11-14 and closed; R5 → #306 live-proven ×2 + control on 2026-11-21 and closed** (`54-…`, real default-project fixture). **R1–R3 + R6 accepted by the owner 2026-11-22** (`docs/pilot/FMT-OFF-R1-R3-DECISIONS.md` §Resolution): **R1+R2 merged-tip 2026-11-23 (#330, `d9cc4af`)** — pilot prove `not run`; **R3 → #332**, **R6 → #333** open.
+10. **#334 BUG-NOTE-BODY-ACCUMULATE** — highest-value open bug (vault-side body duplication on relink). Fix must **replace** the region (not append), collapse existing duplicates, add a regression unit named by case ID, and pilot-prove ×2 (reset → sync twice, count stays 1) before Step 8.
+11. **#332 R3** — status → list table read-only + «inactive» while flag OFF; **#333 R6** — `docs/pilot/LEAVING-ABYSS-MODE.md` (R2 help text already forward-references it).
+12. **Optional / parked:** #218 (or close #214), #185, #159, #86, #78, #33.
+13. **Step 8 live gate** — runbook drafted 2026-11-22 (`docs/pilot/STEP8-LIVE-GATE-RUNBOOK.md`); still **closed**. Remaining preconditions: **Decision #1** (`taskIgnoreQuery`, still unanswered), NOTE-L3b/CTX-D2 pre-flight, live backup + 8.0 credentials in the same sitting. (#202 glance is done.)
 
 ## Doc drift fixed in this rewrite
 
@@ -152,6 +159,7 @@ Ordered. Do not start Step 8 before 1–3 are green.
 - CI red was not recorded anywhere in the status docs.
 - **Post-2.0.97 pass (2026-11-13):** the snapshot still said "2.0.97 prepared, pending owner merge + tag" and listed #299/#305/#306 as `merged-tip` after the release had shipped. Corrected to `shipped`, branch tip `1421e17`, open PRs 0, pilot build 2.0.97 (sha256-verified against the release asset).
 - **Post-live-prove correction (2026-11-13):** #299 was recorded as `shipped` but its live prove **failed** — 2.0.97 shipped the fix inert. The table above, the #299 entry, and the To-Be-Done item now record the failure, the two root causes, the fix branch, and the pass ×2 on 2.0.98. Lesson: `shipped` for #299 required a live prove, and reading-only validation was not enough.
+- **Post-#330/#331 refresh (2026-12-04):** the snapshot still named tip `737a20a` and 11 open issues, and treated #291/#202 as closed. Corrected to tip `d9cc4af`, open issues **14** (+#332/#333/#334), suite **1037/145**. Both #291 and #202 are still **open on GitHub** although their code shipped — «shipped» in this file must not be read as «issue closed».
 
 ## References
 
