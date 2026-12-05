@@ -28,22 +28,22 @@ Project stage is a separate axis: **pilot soak → Step 8 live gate**. The live 
 
 ## Current status (2026-12-05)
 
-Snapshot refreshed 2026-12-05 against `abyss-mapping` @ `570eb4b` (merge of #336; CI green; suite 1043/146).
+Snapshot refreshed 2026-12-05 against `abyss-mapping` @ `3393bed` (merge of #339; CI green; suite 1051/147).
 
 | Field | Value |
 |-------|-------|
 | Stage | Pilot soak on `<pilot-vault>`; Step 8 live-vault gate **closed** |
 | Pilot build | **2.0.99** — the pilot vault plugin was updated after the tag (`manifest.json` 2.0.99, 2026-11-20); `main.js` is byte-identical to the 2.0.98/2.0.99 release assets (`sha256 a3113a4b…88e347` — docs-only release, same bytes), the build that passed the #299/#305/#306 live proves and all proof tails. |
 | Last release | **2.0.99**, 2026-11-20 (non-prerelease, docs-only) — https://github.com/semyon-alekseev-noveo/tt-sync/releases/tag/2.0.99 |
-| Branch tip | `abyss-mapping` @ `570eb4b` — merge of #336 (`BUG-NOTE-BODY-ACCUMULATE` fix) on top of #335 (status refresh), #330 (R1+R2), #331 (docs); tag **2.0.99** = `0381a98` |
-| CI on tip | **GREEN** on `570eb4b` and `bd699f2` (branch runs 2026-12-05); previously green on `d9cc4af`, `2e2b873`, `274fddf`, `6c59665`, `bfa3f5e`, `8e1f9d8`, `41e97f9`, `737a20a`, and on the 2.0.99 release commit `0381a98`. `PROC-CI-CYCLES-RED` fixed (#300, allowlist 118 → 56) |
-| Unit tests | **1043 passed / 146 files** on `570eb4b` (local `npx vitest run`; +6 cases in `bugNoteBodyAccumulate.test.ts`) |
-| Open issues | 13 |
+| Branch tip | `abyss-mapping` @ `3393bed` — merge of #339 (R6 docs page) on top of #338 (R3 read-only table), #336 (#334 fix), #335, #330 (R1+R2), #331; tag **2.0.99** = `0381a98` |
+| CI on tip | **GREEN** on `3393bed`, `cc55185`, `570eb4b`, `bd699f2` (runs 2026-12-05); previously green on `d9cc4af`, `2e2b873`, `274fddf`, `6c59665`, `bfa3f5e`, `8e1f9d8`, `41e97f9`, `737a20a`, and on the 2.0.99 release commit `0381a98`. `PROC-CI-CYCLES-RED` fixed (#300, allowlist 118 → 56) |
+| Unit tests | **1051 passed / 147 files** on `3393bed` (local `npx vitest run`; +6 `bugNoteBodyAccumulate`, +8 `uxSetStatusOffRo`) |
+| Open issues | 12 |
 | Open PRs | 0 |
 
 Consequence: **2.0.98 fixes the #299 regression that 2.0.97 shipped.** Live prove on 2.0.97 routed a task tagged `note/don-253` into `00 Inbox/abyss-active.md`; on 2.0.98 the same scenario lands in `DON-253.md` twice over. Two defects were behind it: the tag lookup compared a slug against a basename that still carried `.md`, and the routing was only wired into the orphan-Add modal, not the normal pull path. #299 is now closed. **#305 is closed too** — live pass ×2 on the OFF path (2026-11-14, isolated scratch vault). **#306 closed 2026-11-21** — live pass ×2 + causal negative control on the pilot with real default-project fixtures (`UX-OBS-TT-SOAK/54-…`); the 2026-11-14 scratch run could not reach the path (flat stubs have no default project). `PROC-PR-STACK-MISBASE` is recorded: #302 merged into the stacked base and was re-landed by #303 (`ec91fec`). **2.0.99 is a docs-only release** (proof-tail evidence + #243/#244 collapse); its bundle is byte-identical to 2.0.98.
 
-**Merged-tip, not released (2026-11-23):** R1+R2 of #201 — once-per-session «Sync anyway/Cancel» when `abyssTasksFormat` is OFF with the Abyss config present (`src/sync/fmtOffWarn.ts`, wired at the three manual Synchronize entry points) and the toggle label/four-effect copy. Unit-covered; **pilot prove `not run`** (needs a flag-OFF session). **Shipped to the branch tip and live-proven (2026-12-05):** #334 body-accumulate fix (#336) — full-pull relink now replaces the `- >` region, collapses the classic-dialect duplicate, and is stable across two pulls (negative control on the stale build grew 4→5). Queue next: **#332** (R3 read-only table), **#333** (R6 docs).
+**Merged-tip, not released:** R1+R2 (#330), R3 (#338) and R6 (#339) of #201 are landed. R1/R2/R3 are unit-covered; their **pilot rows are `not run`** (all three need one flag-OFF session). **#334** (#336) is fixed and live-proven ×2 + control (2026-12-05). #201 stays open until a release carries R1–R6. Remaining queue: flag-OFF pilot smoke, then **Decision #1** for Step 8.
 
 ## Context
 
@@ -103,7 +103,7 @@ Open UX / product:
 
 Open analysis / perf / process:
 
-- **abyssTasksFormat OFF matrix** [#201](https://github.com/semyon-alekseev-noveo/tt-sync/issues/201) — **analysis published 2026-11-12:** `docs/pilot/ABYSS-FORMAT-OFF-MATRIX.md` (ON vs OFF for create / update / pull / structure / stubs / settings). Verdict: OFF is a **lossy downgrade**, not a mode switch — symbols collapse to `[ ]`, `- >` bodies detach, stubs return. Recommendations R1–R6 (warn, rename, read-only table, lossless pull, no structure move, docs). **R4 → #305 shipped in 2.0.97 (#309, `78d8a82`), live-proven ×2 2026-11-14, closed; R5 → #306 shipped in 2.0.97 (#310, `5190686`), live-proven ×2 + negative control 2026-11-21 (`54-…`), closed**; R1–R3 + R6 — owner decision sheet drafted 2026-11-22 (`docs/pilot/FMT-OFF-R1-R3-DECISIONS.md`).
+- **abyssTasksFormat OFF matrix** [#201](https://github.com/semyon-alekseev-noveo/tt-sync/issues/201) — **analysis published 2026-11-12:** `docs/pilot/ABYSS-FORMAT-OFF-MATRIX.md` (ON vs OFF for create / update / pull / structure / stubs / settings). Verdict: OFF is a **lossy downgrade**, not a mode switch — symbols collapse to `[ ]`, `- >` bodies detach, stubs return. Recommendations R1–R6 (warn, rename, read-only table, lossless pull, no structure move, docs). **R4 → #305 shipped in 2.0.97 (#309, `78d8a82`), live-proven ×2 2026-11-14, closed; R5 → #306 shipped in 2.0.97 (#310, `5190686`), live-proven ×2 + negative control 2026-11-21 (`54-…`), closed**; **R1+R2 → #330 (`d9cc4af`), R3 → #338 (`cc55185`), R6 → #339 (`3393bed`)** — all merged, unit-covered; pilot rows for R1/R2/R3 `not run`. #201 stays open until a release contains the landed stack (`DEV_FLOW` epic close).
 - **AF-FMT-OFF-SYMBOL-LOSS** [#305](https://github.com/semyon-alekseev-noveo/tt-sync/issues/305) — `abyssTasksFormat` OFF must not collapse checkbox symbols on pull when `statusListMappings` is set. **Fixed 2026-11-12:** list-driven restore in `convertToLine.ts`; unit red → green. **Shipped in 2.0.97 (#309, `78d8a82`).** **Live prove ×2 passed 2026-11-14** on an isolated scratch vault with the flag OFF (`WIP → [/]`, `nextAction → [!]`, chars followed the list across moves) — issue closed.
 - **AF-FMT-OFF-LIST-MOVE** [#306](https://github.com/semyon-alekseev-noveo/tt-sync/issues/306) — gate the structure-move path on the Abyss config being active so OFF never relocates vault task lines. **Fixed 2026-11-12:** `abyssLineInPlace` in `src/syncScope.ts` + `persistTasksToFile`; unit red → green. **Shipped in 2.0.97 (#310, `5190686`).** The 2026-11-14 live attempt was **inconclusive** (flat stubs make the path unreachable). **Live prove ×2 + causal negative control 2026-11-21** on the pilot with real default-project fixtures (assigned via the palette `set default project for file` modal): gated runs kept the line with the marker intact; a local control build with the gate forced off relocated it (`UX-OBS-TT-SOAK/54-…`). Cleanup verified: no marker lost, scope folders byte-identical to backup. **Issue closed.**
 - **TECH-START-1** [#86](https://github.com/semyon-alekseev-noveo/tt-sync/issues/86) — register scan / defer full pull + full `.md` walk; `RISK-LARGE-VAULT` remainder → `open`.
@@ -144,9 +144,9 @@ Ordered. Do not start Step 8 before 1–3 are green.
 6. **#213** — shipped in 2.0.97 (#301, `00ff923`). Pilot rows in `TEST_PLAN.md` stay `not run`.
 7. **[done 2026-11-22] #202** — shipped in 2.0.97 (#303, `ec91fec`); Abyss-copy pilot row **pass** by owner glance 2026-11-22; classic/save rows not run (unit-covered predicate).
 8. **[done 2026-11-21] #172** — ruleset `abyss-mapping required CI` (27795106) active: the CI **`test` job** required as check-run context `"test"` (integration 15368), strict. A red tip cannot merge.
-9. **#201** — **analysis published 2026-11-12** (`docs/pilot/ABYSS-FORMAT-OFF-MATRIX.md`). **R4 → #305 live-proven ×2 on 2026-11-14 and closed; R5 → #306 live-proven ×2 + control on 2026-11-21 and closed** (`54-…`, real default-project fixture). **R1–R3 + R6 accepted by the owner 2026-11-22** (`docs/pilot/FMT-OFF-R1-R3-DECISIONS.md` §Resolution): **R1+R2 merged-tip 2026-11-23 (#330, `d9cc4af`)** — pilot prove `not run`; **R3 → #332**, **R6 → #333** open.
+9. **#201** — **analysis published 2026-11-12** (`docs/pilot/ABYSS-FORMAT-OFF-MATRIX.md`). **R4 → #305 live-proven ×2 and closed; R5 → #306 live-proven ×2 + control and closed** (`54-…`). **R1–R3 + R6 accepted 2026-11-22 and all landed:** R1+R2 #330 (`d9cc4af`), R3 #338 (`cc55185`), R6 #339 (`3393bed`); pilot rows `not run`. Do not close #201 until a release carries R1–R6.
 10. **[done 2026-12-05] #334 BUG-NOTE-BODY-ACCUMULATE** — fixed (#336, `570eb4b`); live pass ×2 + causal control on the pilot (`55-…`). Region replaced not appended, classic-dialect duplicate collapsed, ids conserved.
-11. **#332 R3** — status → list table read-only + «inactive» while flag OFF; **#333 R6** — `docs/pilot/LEAVING-ABYSS-MODE.md` (R2 help text already forward-references it).
+11. **[done 2026-12-05] #332 R3 / #333 R6** — R3 read-only status→list table (#338, `cc55185`); R6 `docs/pilot/LEAVING-ABYSS-MODE.md` + mkdocs page (#339, `3393bed`); #333 closed. **#332 stays open** only for its `not run` flag-OFF pilot row — close it after that session.
 12. **Optional / parked:** #218 (or close #214), #185, #159, #86, #78, #33.
 13. **Step 8 live gate** — runbook drafted 2026-11-22 (`docs/pilot/STEP8-LIVE-GATE-RUNBOOK.md`); still **closed**. Remaining preconditions: **Decision #1** (`taskIgnoreQuery`, still unanswered), NOTE-L3b/CTX-D2 pre-flight, live backup + 8.0 credentials in the same sitting. (#202 glance is done.)
 
