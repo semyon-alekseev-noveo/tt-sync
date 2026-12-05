@@ -1,3 +1,12 @@
+### Iteration 2026-12-05 14:40 UTC
+
+- Context: R3 of the FMT-OFF matrix (#201 → #332) — the status → list editor was hidden entirely when `abyssTasksFormat` was OFF, because it lived inside the format-only `{#if}` block.
+- Target: keep the table discoverable but **read-only** while the flag is OFF with the Abyss config, with an «inactive» badge; editable again when ON.
+- Actions log: `settingsUxVisibility.ts` gains `statusListTableInactive` / `statusListTableVisible`, reusing `fmtOffWarnPredicate` so R1 and R3 cannot drift; `NotesSettings.svelte` moves the table outside the format-only block and binds `readonly` / `aria-disabled` plus the inactive label/banner. New `src/test/uxSetStatusOffRo.test.ts` (red → green: predicate, R1-agreement, visibility, source asserts). `TEST_PLAN.md` section + `ABYSS_FIRST_CASES.md` row.
+- Validation: `npx vitest run` → **1051 passed / 147 files**; `npm run build` OK; `check:cycles` 56; `check:sizes` 0 exceptions.
+- Problems: pilot row **not run** (needs a flag-OFF Settings session). No sync behavior change.
+- References: #332, #201, `settingsUxVisibility.ts`, `NotesSettings.svelte`, `uxSetStatusOffRo.test.ts`
+
 ### Iteration 2026-12-05 14:05 UTC
 
 - Context: #336 merged (`570eb4b`) and CI green; #334 still required prove-twice on the pilot.

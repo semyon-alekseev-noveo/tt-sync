@@ -4,6 +4,7 @@
  * Cases: UX-SET-HIDE-DEFAULTS, UX-SET-EXTRA-FILTERS, UX-SET-STATUS-VS-STAGE
  * (+ hub / strip-on-reset / Keep TickTick folders from #192 scope).
  */
+import { fmtOffWarnPredicate } from '@/sync/fmtOffWarn';
 
 export type SettingsUxSlice = {
 	projectSchemeEnabled?: boolean | null;
@@ -86,3 +87,22 @@ export const GTD_TAG_LIST_INACTIVE_LABEL = 'GTD tag → list mapping (inactive)'
 
 export const HUB_HIDDEN_NOTE =
 	'Single tasks file (hub) is hidden in Abyss/GTD mode; tasks stay in scoped notes / project notes.';
+
+/**
+ * R3 of the FMT-OFF matrix (#201 / #332): while `abyssTasksFormat` is OFF but the
+ * Abyss config is present, the status → list table stays visible but read-only.
+ * The predicate is the same one R1 warns on (`fmtOffWarnPredicate`), kept as a single
+ * source so the warning and the read-only state cannot drift.
+ */
+export const STATUS_LIST_OFF_RO_LABEL = 'Status → list mapping (inactive)';
+export const STATUS_LIST_OFF_RO_BANNER =
+	'Inactive: Abyss format is OFF. The status → list map still drives checkbox symbols, but this editor is read-only until the flag is back on.';
+
+export function statusListTableInactive(s: SettingsUxSlice): boolean {
+	return fmtOffWarnPredicate(s);
+}
+
+/** Visible when the flag is ON, or while OFF with the Abyss config (read-only in that case). */
+export function statusListTableVisible(s: SettingsUxSlice): boolean {
+	return !!s.abyssTasksFormat || statusListTableInactive(s);
+}

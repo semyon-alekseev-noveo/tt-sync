@@ -21,6 +21,12 @@
 		SYNC_TASK_DESCRIPTIONS_LABEL,
 		notebookFolderLooksLikeInboxOrCapture,
 	} from '@/ui/settings/settingsUxNames';
+	import {
+		STATUS_LIST_OFF_RO_BANNER,
+		STATUS_LIST_OFF_RO_LABEL,
+		statusListTableInactive,
+		statusListTableVisible,
+	} from '@/ui/settings/settingsUxVisibility';
 
 	export let plugin: TickTickSync;
 
@@ -41,6 +47,21 @@
 	let notesHydrated = false;
 
 	$: schemeEnabled = $settingsStore.projectSchemeEnabled ?? getSettings().projectSchemeEnabled ?? false;
+	// R3 (#332): status → list table is read-only while the flag is OFF with the Abyss config.
+	$: statusListSlice = {
+		projectSchemeEnabled: schemeEnabled,
+		abyssTasksFormat,
+		statusListMappings:
+			($settingsStore.statusListMappings?.length ?? 0) > 0
+				? $settingsStore.statusListMappings
+				: (getSettings().statusListMappings ?? []),
+		syncScopeFolders:
+			($settingsStore.syncScopeFolders?.length ?? 0) > 0
+				? $settingsStore.syncScopeFolders
+				: (getSettings().syncScopeFolders ?? []),
+	};
+	$: statusListInactive = statusListTableInactive(statusListSlice);
+	$: statusListVisible = statusListTableVisible(statusListSlice);
 
 	async function saveFormat() {
 		if (!notesHydrated || !plugin.settingsReady) return;
@@ -323,7 +344,16 @@
 					<textarea rows="4" bind:value={statusMappingText} on:change={saveFormat}></textarea>
 				</div>
 			</div>
-			{#if (statusListMappingText.trim().length > 0) || (($settingsStore.statusListMappings?.length ?? 0) > 0)}
+		{/if}
+
+		{#if statusListVisible}
+			{#if statusListInactive}
+				<div class="setting-item tts-ux-inactive-banner">
+					<div class="setting-item-info">
+						<div class="setting-item-description tts-ux-warn">{STATUS_LIST_OFF_RO_BANNER}</div>
+					</div>
+				</div>
+			{:else if (statusListMappingText.trim().length > 0) || (($settingsStore.statusListMappings?.length ?? 0) > 0)}
 				<div class="setting-item tts-ux-inactive-banner">
 					<div class="setting-item-info">
 						<div class="setting-item-description tts-ux-warn">{STATUS_LIST_WINS_BANNER}</div>
@@ -332,15 +362,20 @@
 			{/if}
 			<div class="setting-item">
 				<div class="setting-item-info">
-					<div class="setting-item-name">{STATUS_LIST_MAPPING_LABEL}</div>
+					<div class="setting-item-name">{statusListInactive ? STATUS_LIST_OFF_RO_LABEL : STATUS_LIST_MAPPING_LABEL}</div>
 					<div class="setting-item-description">
 						{STATUS_LIST_MAPPING_HELP}
-						Stage tags <code>gtd/*</code> no longer move the list; they are stripped on sync rewrite.
-						<code>[x]</code>/<code>[-]</code> complete/cancel (list unchanged).
+						{#if !statusListInactive}
+							Stage tags <code>gtd/*</code> no longer move the list; they are stripped on sync rewrite.
+							<code>[x]</code>/<code>[-]</code> complete/cancel (list unchanged).
+						{/if}
 					</div>
 				</div>
 				<div class="setting-item-control">
 					<textarea rows="6" bind:value={statusListMappingText} on:change={saveFormat}
+						readonly={statusListInactive}
+						aria-disabled={statusListInactive}
+						class:tts-readonly={statusListInactive}
 						placeholder={" = TTS-Inbox\n/ = TTS-WIP\n! = TTS-nextAction\n? = TTS-waitingFor\n= = TTS-Planned\n~ = TTS-someDay"}></textarea>
 				</div>
 			</div>
