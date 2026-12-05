@@ -1,3 +1,12 @@
+### Iteration 2026-12-05 14:55 UTC
+
+- Context: R6 of the FMT-OFF matrix (#201 → #333) — the safe sequence for turning `abyssTasksFormat` OFF existed only as a short paragraph in the matrix §4, not as a page a user could follow.
+- Target: a «Leaving Abyss mode» page with the move-data-first sequence, what survives OFF after R4/R5, and what does not.
+- Actions log: new `docs/pilot/LEAVING-ABYSS-MODE.md` (canonical: effects table S1–S7, safe sequence, pilot/live safety, links to R1–R6) and a short user-facing `docs-src/configuration/leaving-abyss-mode.md` added to the mkdocs nav under Configuration → Leaving Abyss mode. R2's help text already forward-references «Leaving Abyss mode», so no code change.
+- Validation: docs-only (no unit/build change). Links resolve to existing files; mkdocs page lives under `docs-src` (the configured `docs_dir`).
+- Problems: none. R6 was the last accepted FMT-OFF item; the remaining pre-Step-8 item is Decision #1.
+- References: #333, #201, `LEAVING-ABYSS-MODE.md`, `ABYSS-FORMAT-OFF-MATRIX.md`
+
 ### Iteration 2026-12-05 14:40 UTC
 
 - Context: R3 of the FMT-OFF matrix (#201 → #332) — the status → list editor was hidden entirely when `abyssTasksFormat` was OFF, because it lived inside the format-only `{#if}` block.

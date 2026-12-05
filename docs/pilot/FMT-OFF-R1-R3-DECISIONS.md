@@ -58,3 +58,9 @@ Short `docs/pilot/LEAVING-ABYSS-MODE.md` with the safe sequence (matrix §5 note
 Owner: **accept all** (R1, R2 bundled; R3; R6). Accepted rows become issues + DEV_FLOW case-before-code PRs: R1+R2 → `AF-FMT-OFF-WARN` + `UX-SET-FMT-OFF-COPY`; R3 → `UX-SET-STATUS-OFF-RO`; R6 → docs page `LEAVING-ABYSS-MODE`.
 
 Accepted rows become issues referencing this sheet; each PR updates `ABYSS_FIRST_CASES.md` + `TEST_PLAN.md` per DEV_FLOW before code.
+
+Landed:
+
+- **R1 + R2** → #330 (`d9cc4af`), merged-tip; pilot rows **not run** (need a flag-OFF session).
+- **R3** → #332 / #338 (`cc55185`); unit-covered, pilot row **not run**.
+- **R6** → #333, this page: `docs/pilot/LEAVING-ABYSS-MODE.md` + user page `docs-src/configuration/leaving-abyss-mode.md` (mkdocs nav).
