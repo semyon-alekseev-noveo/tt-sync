@@ -29,6 +29,7 @@ nav:
     - Debug Options: configuration/debug-options.md
     - Task Settings: configuration/task-settings.md
     - Notes: configuration/notes.md
+    - Leaving Abyss mode: configuration/leaving-abyss-mode.md
   - Task Format: task-format.md
   - Moving Tasks: moving-tasks.md
   - Changelog: changelog.md
