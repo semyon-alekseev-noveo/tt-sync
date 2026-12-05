@@ -6,6 +6,21 @@ Manual cases for behavior changes. Automated tests do not replace a row here.
 
 Pilot means `<pilot-vault>`, manual **Synchronize**, plugin id `tickticksync-abyss`. Do not use `<live-vault>`. A cloud agent does not mark a row passed. Status stays **not run** until a person or a local agent on that Obsidian records what they saw.
 
+## UX-SET-STATUS-OFF-RO — status → list table read-only while the flag is OFF (R3, #332)
+
+Issue [#332](https://github.com/semyon-alekseev-noveo/tt-sync/issues/332), R3 of `docs/pilot/ABYSS-FORMAT-OFF-MATRIX.md` (accepted 2026-11-22). Previously the status → list editor lived only inside `{#if abyssTasksFormat}`, so turning the flag OFF hid it. R3: keep it **visible but read-only** when the flag is OFF and the Abyss config is present, with an «inactive» badge; rows become editable again when the flag is back on.
+
+Fix: `statusListTableInactive` / `statusListTableVisible` in `settingsUxVisibility.ts` reuse `fmtOffWarnPredicate` (single source with R1, no drift). `NotesSettings.svelte` moves the table outside the format-only block; the textarea binds `readonly` / `aria-disabled` while inactive and the label switches to «(inactive)». No sync behavior change.
+
+Unit: `src/test/uxSetStatusOffRo.test.ts` (predicate matrix, R1-agreement, visibility, source asserts).
+
+| Case | Steps | Expected | Pilot |
+|------|-------|----------|-------|
+| UX-SET-STATUS-OFF-RO predicate | Unit: flag OFF/ON × scheme × map × scope. | Inactive only when OFF + all three config parts; matches `fmtOffWarnPredicate`. | unit **pass** (red → green) |
+| UX-SET-STATUS-OFF-RO visible | Unit: `statusListTableVisible`. | True when ON; true when OFF+config; false when OFF without config. | unit **pass** |
+| UX-SET-STATUS-OFF-RO wiring | Source assert on `NotesSettings.svelte`. | Table outside the format-only block; `readonly={statusListInactive}`, `aria-disabled`, inactive label/banner present. | unit **pass** |
+| UX-SET-STATUS-OFF-RO live | Pilot with the flag OFF: open Settings → Notes; flip the format flag ON. | While OFF: table visible, read-only, «inactive» badge. After ON: editable, no badge. | **not run** (needs a flag-OFF session) |
+
 ## BUG-NOTE-BODY-ACCUMULATE — Abyss `- >` body must be replaced, not appended, on relink (#334)
 
 Issue [#334](https://github.com/semyon-alekseev-noveo/tt-sync/issues/334). Real shape: task `6ae42373d07c7a23f9eed4e5` in `00 Inbox/abyss-active.md` held **5 copies** of the `# Context / # Plan / Result Review` body (98 lines) plus the legacy classic-format block (`noteDelimiter` + two-space prefix, with whitespace-only blank lines), while TickTick had one clean copy with an unchanged etag. Two defects:
