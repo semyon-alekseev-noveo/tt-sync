@@ -1,3 +1,12 @@
+### Iteration 2026-12-05 14:05 UTC
+
+- Context: #336 merged (`570eb4b`) and CI green; #334 still required prove-twice on the pilot.
+- Target: live-prove the fix ×2 with a causal control, record it, and close #334.
+- Actions log: backed up the pilot (`/tmp/opencode/pilot-backup/tts-test-pre-334-20261205.tgz`); hot-swapped the merged `main.js` (`sha256 3768309c…c9689`) and `app:reload`. **Control** on the stale module grew the region **4→5**; the fixed build collapsed **5→1**, and a second full pull stayed **1**. Sibling 3-URL-copy task → 1. Classic block removed. 168 (`abyss-active`) + 28 (scope folders) unique ids conserved; TT body unchanged (`ticktick_fetch`). Evidence `docs/pilot/results/UX-OBS-TT-SOAK/55-note-body-accumulate-prove.md` + INDEX row 55; TEST_PLAN/AF rows → **pass ×2**; PROJECT_STATE/PO_STATUS updated; #334 closed.
+- Validation: two full-pull Synchronize runs on the pilot; counts from file inspection. Manifest still `2.0.99` (only `main.js` swapped).
+- Problems: the first run reproduced the bug because `disablePlugin`+`enablePlugin` does not re-read `main.js`; only `app:reload` loads it. Recorded, not counted as a pass.
+- References: #334, #336, `55-note-body-accumulate-prove.md`
+
 ### Iteration 2026-12-04 06:00 UTC
 
 - Context: **#334** — a pilot task's `- >` body had grown to 5 copies (98 lines) plus the legacy classic note dialect, while TickTick stayed at one clean copy. `abyssRegionEnd` stopped at the first whitespace-only line (`'  '`), and `Math.min(indent)` let the classic two-space block define the classification base, demoting the real `- >` lines to `keep`.

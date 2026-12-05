@@ -22,7 +22,7 @@ Unit: `src/test/bugNoteBodyAccumulate.test.ts` (region span, classification besi
 | BUG-NOTE-BODY-ACCUMULATE region | Unit: task line + one Abyss copy + classic block (blank lines `'  '`) + two more Abyss copies + sibling task; `abyssRegionEnd`. | Region ends at the sibling task, not at the classic block's first blank line. | unit **pass** (red → green) |
 | BUG-NOTE-BODY-ACCUMULATE replace | Unit: `mergeAbyssBlock` with the TickTick body above. | Exactly one `- >` copy; classic delimiter and raw two-space body gone; nested `- [ ]` and `---` kept once; a second merge is unchanged. | unit **pass** |
 | BUG-NOTE-BODY-ACCUMULATE local edit | Unit: add a local `- >` line absent from TickTick before the region; merge with base. | Local line kept; no duplicate resurrection. | unit **pass** |
-| BUG-NOTE-BODY-ACCUMULATE live | Pilot: open the affected note, **Reset local sync cache** → **Synchronize**, twice. | `- >` copies = 1 after each run; TickTick body unchanged. | **not run** |
+| BUG-NOTE-BODY-ACCUMULATE live | Pilot: force a full pull (checkpoint 0) → **Synchronize**, twice, on the affected note. | `- >` copies = 1 after each run; classic block gone; TickTick body unchanged; no task ids lost. | **pass ×2 + control** 2026-12-05 (`55-note-body-accumulate-prove.md`): stale build grew 4→5, fixed build 5→1, second pull stayed 1 |
 
 ## BUG-TT-TAGFILTER-INBOX — task from a TT tag-filtered view lands in the note (#299)
 
