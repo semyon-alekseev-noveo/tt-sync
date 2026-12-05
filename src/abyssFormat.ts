@@ -150,24 +150,36 @@ export function abyssRegionEnd(lines: string[], taskIdx: number): number {
 	if (taskIdx < 0 || taskIdx >= lines.length) return taskIdx;
 	const w = indentWidth(lines[taskIdx]);
 	let j = taskIdx + 1;
-	while (j < lines.length && lines[j].trim() !== '' && indentWidth(lines[j]) > w && !TT_ID.test(lines[j])) j++;
+	// BUG-NOTE-BODY-ACCUMULATE: a whitespace-only line indented deeper than the task is
+	// still part of its child block (a body can carry blank lines; the classic note
+	// dialect writes them as the two-space prefix). Stopping there left the rest of the
+	// body orphaned, so every relink appended another copy. Only a line at or above the
+	// task indent (or a child TickTick marker) still ends the region.
+	while (j < lines.length && indentWidth(lines[j]) > w && !TT_ID.test(lines[j])) j++;
 	return j - 1;
 }
 
 /** Classify each child line. Base level = shallowest indent in the region. */
-export function classifyChildren(lines: string[]): ChildKind[] {
+export function classifyChildren(lines: string[], baseIndent?: number): ChildKind[] {
 	if (!lines.length) return [];
-	const base = Math.min(...lines.map(indentWidth));
+	// BUG-NOTE-BODY-ACCUMULATE: callers that know the block's real child indent (e.g.
+	// the generated Abyss block) pass it, so a shallower legacy dialect (the classic
+	// two-space note body) cannot redefine the base and demote the real `- >` lines.
+	const base = baseIndent ?? Math.min(...lines.map(indentWidth));
 	let owner: ChildKind = 'keep';
 	return lines.map(l => {
 		const t = l.trim();
-		if (indentWidth(l) === base) {
+		const w = indentWidth(l);
+		if (w === base) {
 			if (isCheckbox(l)) owner = ITEM_ID.test(l) ? 'item' : 'keep';
 			else if (t === '- >' || t.startsWith('- > ')) owner = 'desc';
 			else if (t.startsWith('- ')) owner = 'comment';
 			else owner = 'keep';
 			return owner;
 		}
+		// shallower than the block's base level: foreign/legacy content at another
+		// level — never a continuation of the current owner.
+		if (w < base) return 'keep';
 		// deeper / continuation line
 		if (owner === 'comment' || owner === 'desc') return 'cont';
 		return owner === 'item' ? 'keep' : owner; // children of subtasks/items are preserved
@@ -285,15 +297,34 @@ export function localLwwRewriteBase(oldChild: string[]): string {
  */
 export function mergeAbyssBlock(newText: string, oldChild: string[], base?: string, ticktick?: TickTickCommentSync): string {
 	const [head, ...gen] = newText.split('\n');
-	const genKinds = classifyChildren(gen);
+	// BUG-NOTE-BODY-ACCUMULATE: the generated block's direct-child indent is the real
+	// base level. A legacy classic note body (written while the flag was OFF) sits at a
+	// shallower indent; letting it set the base demoted every real `- >` line to `keep`,
+	// so each relink appended another copy instead of replacing the region.
+	const genBase = (() => {
+		const lead = gen.filter(l => l.trim().length > 0);
+		return lead.length ? Math.min(...lead.map(indentWidth)) : undefined;
+	})();
+	const genKinds = classifyChildren(gen, genBase);
 	const pick = (k: ChildKind[]) => gen.filter((_, i) => k.includes(genKinds[i]));
-	const oldKinds = classifyChildren(oldChild);
-	const kept = oldChild.filter((_, i) => oldKinds[i] === 'keep');
+	const oldKinds = classifyChildren(oldChild, genBase);
 	const genDescs = gen.filter((_, i) => genKinds[i] === 'desc');
+	const genDescBodies = new Set(genDescs.map(descBody));
+	// Drop the duplicated classic-block lines: the OFF-era body is the same TickTick
+	// description in another dialect (`noteDelimiter` + two-space prefix). Keep any
+	// shallow line that is neither that delimiter nor a copy of a generated body.
+	const legacyDuplicate = (line: string): boolean => {
+		if (genBase === undefined || indentWidth(line) >= genBase) return false;
+		const t = line.trim();
+		if (!t) return true;
+		if (/^[-=*_]{10,}$/.test(t)) return true;
+		if (t === '- >' || t.startsWith('- > ')) return false;
+		return genDescBodies.has(t);
+	};
+	const kept = oldChild.filter((l, i) => oldKinds[i] === 'keep' && !legacyDuplicate(l));
 	const localDescs = oldChild.filter((_, i) => oldKinds[i] === 'desc');
 	const commentsIdx = base?.indexOf(COMMENTS_HEADER) ?? -1;
 	const baseDesc = base === undefined ? undefined : (commentsIdx >= 0 ? base.slice(0, commentsIdx) : base);
-	const genDescBodies = new Set(genDescs.map(descBody));
 	const unpushedDesc = localDescs.some(line => {
 		const body = descBody(line);
 		if (genDescBodies.has(body)) return false;

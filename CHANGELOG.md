@@ -1,3 +1,12 @@
+### Iteration 2026-12-04 06:00 UTC
+
+- Context: **#334** — a pilot task's `- >` body had grown to 5 copies (98 lines) plus the legacy classic note dialect, while TickTick stayed at one clean copy. `abyssRegionEnd` stopped at the first whitespace-only line (`'  '`), and `Math.min(indent)` let the classic two-space block define the classification base, demoting the real `- >` lines to `keep`.
+- Target: a relink replaces the body region instead of appending; existing duplicates collapse; nested `- [ ]` + `---` bodies are handled.
+- Actions log: `abyssRegionEnd` now continues over whitespace-only lines indented deeper than the task (only a line at/above the task indent or a child TT marker ends the region); `classifyChildren(lines, baseIndent?)` treats shallower lines as foreign `keep`; `mergeAbyssBlock` derives the base from the generated block's direct-child indent and drops duplicated classic-dialect lines (`noteDelimiter` + body copies) at a shallower indent. New `src/test/bugNoteBodyAccumulate.test.ts` (red → green: region span, classification, replace-not-append, idempotency, local-edit keep). `TEST_PLAN.md` section + `ABYSS_FIRST_CASES.md` row.
+- Validation: `npx vitest run` → **1043 passed / 146 files**; `npm run build` OK; `check:cycles` 56; `check:sizes` 0 exceptions. Real pilot region re-checked read-only (task `6ae42373…`, 97-line region, 4 in-region copies + classic block) → merged output has **1** copy and no classic lines.
+- Problems: pilot prove **not run** (needs Reset → Synchronize ×2 on the pilot). The live migration drops the classic-dialect duplicate by design; a local edit in the old classic block is not re-pushed (it was already unreadable to the Abyss parser).
+- References: #334, `src/abyssFormat.ts`, `bugNoteBodyAccumulate.test.ts`, `TEST_PLAN.md`
+
 ### Iteration 2026-12-04 05:40 UTC
 
 - Context: after #330/#331 merged (tip `d9cc4af`), the status snapshots still named `737a20a` / 11 open issues and treated #291/#202 as closed; three new issues (#332/#333/#334) were recorded nowhere.

@@ -6,6 +6,24 @@ Manual cases for behavior changes. Automated tests do not replace a row here.
 
 Pilot means `<pilot-vault>`, manual **Synchronize**, plugin id `tickticksync-abyss`. Do not use `<live-vault>`. A cloud agent does not mark a row passed. Status stays **not run** until a person or a local agent on that Obsidian records what they saw.
 
+## BUG-NOTE-BODY-ACCUMULATE — Abyss `- >` body must be replaced, not appended, on relink (#334)
+
+Issue [#334](https://github.com/semyon-alekseev-noveo/tt-sync/issues/334). Real shape: task `6ae42373d07c7a23f9eed4e5` in `00 Inbox/abyss-active.md` held **5 copies** of the `# Context / # Plan / Result Review` body (98 lines) plus the legacy classic-format block (`noteDelimiter` + two-space prefix, with whitespace-only blank lines), while TickTick had one clean copy with an unchanged etag. Two defects:
+
+1. `abyssRegionEnd` stopped at the first whitespace-only line (`'  '`), so only the first `- >` copy was in the region; the classic block and every later copy stayed orphaned and untouched.
+2. `classifyChildren` used `Math.min(indent)` (2, from the classic block), so the real `- >` lines at indent 4 were classified `keep` and could never be collapsed.
+
+Fix (this PR): the region continues through whitespace-only lines indented deeper than the task; `classifyChildren` accepts the generated block's base indent; `mergeAbyssBlock` classifies against that base and drops the duplicated classic-dialect lines (delimiter + body copies) at a shallower indent. Genuine local description edits are still kept.
+
+Unit: `src/test/bugNoteBodyAccumulate.test.ts` (region span, classification beside the classic block, replace-not-append, idempotency, local-edit keep).
+
+| Case | Steps | Expected | Pilot |
+|------|-------|----------|-------|
+| BUG-NOTE-BODY-ACCUMULATE region | Unit: task line + one Abyss copy + classic block (blank lines `'  '`) + two more Abyss copies + sibling task; `abyssRegionEnd`. | Region ends at the sibling task, not at the classic block's first blank line. | unit **pass** (red → green) |
+| BUG-NOTE-BODY-ACCUMULATE replace | Unit: `mergeAbyssBlock` with the TickTick body above. | Exactly one `- >` copy; classic delimiter and raw two-space body gone; nested `- [ ]` and `---` kept once; a second merge is unchanged. | unit **pass** |
+| BUG-NOTE-BODY-ACCUMULATE local edit | Unit: add a local `- >` line absent from TickTick before the region; merge with base. | Local line kept; no duplicate resurrection. | unit **pass** |
+| BUG-NOTE-BODY-ACCUMULATE live | Pilot: open the affected note, **Reset local sync cache** → **Synchronize**, twice. | `- >` copies = 1 after each run; TickTick body unchanged. | **not run** |
+
 ## BUG-TT-TAGFILTER-INBOX — task from a TT tag-filtered view lands in the note (#299)
 
 Issue [#299](https://github.com/semyon-alekseev-noveo/tt-sync/issues/299). Case `BUG-TT-TAGFILTER-INBOX`. Live-read verdict 2026-11-12: task `test-task-10-34` (`6aee9c60ec5e9b3831175146`) created in the tag-filtered view of note `don-253` → **scenario A confirmed** (TT kept the filter tag `note/don-253` on the new task; `parentId` null; project inbox).
