@@ -1,3 +1,12 @@
+### Iteration 2026-12-04 05:40 UTC
+
+- Context: after #330/#331 merged (tip `d9cc4af`), the status snapshots still named `737a20a` / 11 open issues and treated #291/#202 as closed; three new issues (#332/#333/#334) were recorded nowhere.
+- Target: refresh the status surfaces to the real tip and issue set; no engine change.
+- Actions log: `PROJECT_STATE.md` — tip `d9cc4af`, CI green on `d9cc4af`/`2e2b873`, suite 1037/145 (local run), open issues 14, R1+R2 recorded `merged-tip` with pilot prove `not run`, #334/#332/#333 added, To-Be-Done items 10–13 (renumbered) with #334 first; corrected the stale "closed" reading of #291/#202 (both still open on GitHub). `PO_STATUS.md` — same snapshot in RU, problem table gains #334/#332/#333, BUG-CREATE-MATCH-UNDEF row corrected to shipped + live ×2 with the issue still open, TBD items 10–13.
+- Validation: docs-only. Local `npx vitest run` → **1037 passed / 145 files** on `d9cc4af`; CI green on `d9cc4af` (`test`/`build`/`cycles`/`sizes`). Issue states verified via `gh issue view` on 2026-12-04 (#202/#291 open; #332/#333/#334 open).
+- Problems: none new. Open queue unchanged in substance: #334 (data-integrity) → #332 → #333; Decision #1 still blocks Step 8.
+- References: #330, #331, #332, #333, #334, #201, #291, #202, `PROJECT_STATE.md`, `PO_STATUS.md`
+
 ### Iteration 2026-11-22 06:10 UTC
 
 - Context: owner answers arrived — #202 Tasks-folder copy glance **pass** (Abyss row, 2.0.99), decision sheet **accept all** (R1, R2 bundled, R3, R6); Decision #1 re-explained plainly, answer pending.
