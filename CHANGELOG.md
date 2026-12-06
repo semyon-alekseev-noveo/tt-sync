@@ -1,3 +1,12 @@
+### Iteration 2026-12-06 14:15 UTC
+
+- Context: #342 merged (`5f3c0a8`); 2.0.99 could not be used for Step 8 because it predates #334 and R1–R3.
+- Target: publish **2.0.100**, align the pilot, and fix the Step 8 pin.
+- Actions log: tagged `2.0.100` on `5f3c0a8` (one tag, no retag); release workflow green; GitHub Release is non-prerelease with `main.js`, `manifest.json`, `styles.css`, zip; `main.js` sha256 `70880221…7bf7ca` (byte-identical to the build proved in `55-…`/`56-…`). Pilot plugin aligned to 2.0.100 (manifest + `main.js` from the release asset) and reloaded — reports `2.0.100`. Runbook pin/sha now 2.0.100/`70880221…`; status docs updated (release, pilot build, tip). #201 noted as **closed since 2026-11-12** (it was never open in this window; R1–R6 are child issues).
+- Validation: release workflow `completed/success`; assets present; pilot `manifest.version` 2.0.100.
+- Problems: R2/R3 remain `blocked-owner` (#332) — the only FMT-OFF item left before Step 8.
+- References: #342, release 2.0.100, #201, `STEP8-LIVE-GATE-RUNBOOK.md`
+
 ### Iteration 2026-12-05 16:40 UTC
 
 - Context: the tip carries fixes that 2.0.99 (docs-only) does not: the #334 body-accumulate fix (#336) and the R1 modal fix (#341), plus R1+R2 (#330) and R3 (#338). Step 8 must not pin 2.0.99.

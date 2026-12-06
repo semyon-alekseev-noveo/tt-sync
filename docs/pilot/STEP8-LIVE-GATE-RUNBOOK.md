@@ -11,7 +11,7 @@
 
 - [x] Required-CI gate on `abyss-mapping` (#172) — ruleset 27795106, verified 2026-11-21.
 - [x] All proof tails closed: `25`/`36` (#317), `41` (#318), `42` (#319), `#291` (#320), `#305`/`#306` live ×2 (#316/#324).
-- [ ] **A release carrying #334 + R1–R3 exists and is installed.** 2.0.99 predates them and does **not** include the #334 body fix or the R1 modal fix; do not pin 2.0.99. Update this box + the pin/sha below when the release is cut.
+- [x] **Release 2.0.100 exists and is installed.** Tag `2.0.100` = `5f3c0a8`, non-prerelease, `main.js` sha256 `70880221…7bf7ca`. It contains #334 + R1–R3 (2.0.99 did not).
 - [x] **#202 glance** — Abyss-mode «Tasks folder» copy confirmed by eye 2026-11-22; classic/save rows unit-covered (#202 closed 2026-12-05).
 - [x] **Decision #1** — **A, decided 2026-12-05**: keep `taskIgnoreQuery` **empty** (narrow to legacy stub paths only if needed); do not rely on it for Inbox. Pilot is already `""` with Abyss Inbox `#inbox`. Recorded in `docs/pilot/results/UX-OBS-TT-SOAK/06-decision-ticktick-vs-abyss.md` and re-checked in live `data.json` before the first sync. Option B stays a later prod change.
 - [ ] **NOTE-L3b + CTX-D2 soak** — the two remaining pilot cases run on `<pilot-vault>` **in this same sitting, before** touching live (they are part of the combined gate, not separate tickets).
@@ -20,8 +20,8 @@
 
 ## 1. Install (live vault)
 
-1. BRAT add `tickticksync-abyss` from `semyon-alekseev-noveo/tt-sync` — pinned to the release that includes #334 + R1–R3, **not** 2.0.99, not prerelease.
-2. Verify bytes against that release's `main.js` sha256 (update after the tag; 2.0.99's `a3113a4b…` is pre-fix).
+1. BRAT add `tickticksync-abyss` from `semyon-alekseev-noveo/tt-sync` — pinned **2.0.100** release, not prerelease.
+2. Verify bytes: `sha256(main.js)` = `70880221…7bf7ca`.
 3. Do **not** enable sync yet; apply the production preset (plan **8.1**): real list names in `syncedLists`, `syncScopeFolders` = the production folders, `syncEnabled` stays **false** (manual Synchronize only for the whole gate).
 
 ## 2. Pilot pre-flight (same sitting, `<pilot-vault>`)
