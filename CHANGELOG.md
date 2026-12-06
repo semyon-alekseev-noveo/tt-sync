@@ -1,3 +1,12 @@
+### Iteration 2026-12-06 14:45 UTC
+
+- Context: owner glance at Settings on the pilot (2.0.100).
+- Target: record R3 and close #332.
+- Actions log: **R3 pass** — with `abyssTasksFormat` OFF the status → list table is visible, titled «(inactive)», and read-only; back ON it is editable. #332 closed (completed). TEST_PLAN/AF/INDEX/56 updated; status: open issues **9**. **R2 remains pending** (the report described the R3 table; the toggle label + four-effect copy still needs a one-line confirmation). Pilot flag is back ON, no stubs; TickTick body intact (no OFF sync was run).
+- Validation: owner observation; no code change. `ticktick_fetch` body intact; pilot `data.json` flag true; no OFF stubs.
+- Problems: R2 confirmation only.
+- References: #332, #201, `56-fmt-off-warn-prove.md`
+
 ### Iteration 2026-12-06 14:15 UTC
 
 - Context: #342 merged (`5f3c0a8`); 2.0.99 could not be used for Step 8 because it predates #334 and R1–R3.

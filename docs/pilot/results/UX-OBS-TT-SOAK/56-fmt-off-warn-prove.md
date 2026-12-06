@@ -56,6 +56,11 @@ Both are Settings-window visuals. The plugin Settings render in a separate OS wi
 4. Scope folders unique ids **28 → 30**: the +2 are old prove fixtures `BUG-LISTROOT-PROVE-A/B` (`6aebe1d0…`, `6aebe1f7…`) re-pulled into `30 Tasks/Projects.md`; no duplicates, no losses.
 5. TickTick body restored and re-verified after the final sync.
 
+## Owner glance (2026-12-06, pilot 2.0.100)
+
+- **R3: pass.** With `abyssTasksFormat` OFF the status → list table is **visible**, titled «Status → list mapping (inactive)», and **read-only**; toggling the flag back ON makes it editable again.
+- **R2: pending.** The owner's report described the R3 table, so the R2 toggle label + four-effect copy still needs a one-line confirmation.
+
 ## Notes
 
 - The pilot `manifest.json` remains 2.0.99; only `main.js` is hot-swapped. The release that carries this fix must include it before Step 8 (the runbook pin must change).
