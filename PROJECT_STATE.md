@@ -38,12 +38,12 @@ Snapshot refreshed 2026-12-05 against `abyss-mapping` @ `2d49a7d` (merge of #340
 | Branch tip | `abyss-mapping` @ `5f3c0a8` — merge of #342 (release 2.0.100); tag **2.0.100** = `5f3c0a8` |
 | CI on tip | **GREEN** on `5f3c0a8` (release 2.0.100 run: test / build / cycles / sizes) and the prior 2.0.100 PR; previously green on `9b824db`, `2d49a7d`, `3393bed`, `cc55185`, `570eb4b`, `d9cc4af`, `737a20a`, and the 2.0.99 release `0381a98`. `PROC-CI-CYCLES-RED` fixed (#300, allowlist 118 → 56) |
 | Unit tests | **1052 passed / 147 files** on the R1-fix branch (local `npx vitest run`; +1 modal regression) |
-| Open issues | 10 |
+| Open issues | 9 |
 | Open PRs | 0 |
 
 Consequence: **2.0.98 fixes the #299 regression that 2.0.97 shipped.** Live prove on 2.0.97 routed a task tagged `note/don-253` into `00 Inbox/abyss-active.md`; on 2.0.98 the same scenario lands in `DON-253.md` twice over. Two defects were behind it: the tag lookup compared a slug against a basename that still carried `.md`, and the routing was only wired into the orphan-Add modal, not the normal pull path. #299 is now closed. **#305 is closed too** — live pass ×2 on the OFF path (2026-11-14, isolated scratch vault). **#306 closed 2026-11-21** — live pass ×2 + causal negative control on the pilot with real default-project fixtures (`UX-OBS-TT-SOAK/54-…`); the 2026-11-14 scratch run could not reach the path (flat stubs have no default project). `PROC-PR-STACK-MISBASE` is recorded: #302 merged into the stacked base and was re-landed by #303 (`ec91fec`). **2.0.99 is a docs-only release** (proof-tail evidence + #243/#244 collapse); its bundle is byte-identical to 2.0.98.
 
-**Released in 2.0.100 (tag `5f3c0a8`):** R1+R2 (#330), R3 (#338), R6 (#339), the **#334** fix (#336), and the **R1 modal fix** (#341). Live evidence: #334 ×2 + control (`55-…`), R1 fail→fixed→pass (`56-…`); **R2/R3 are `blocked-owner`** (Settings window). The OFF session **live-confirmed S2** (OFF cleared the TT body; restored from the vault). #291, #202 closed. **Decision #1 = A.** Remaining: R2/R3 owner glance (10 s) and Step 8.
+**Released in 2.0.100 (tag `5f3c0a8`):** R1+R2 (#330), R3 (#338), R6 (#339), the **#334** fix (#336), and the **R1 modal fix** (#341). Live evidence: #334 ×2 + control (`55-…`), R1 fail→fixed→pass (`56-…`). **R3 pass** (owner glance 2026-12-06: visible, «(inactive)», read-only; #332 closed). **R2 still needs a one-line label check.** The OFF session **live-confirmed S2** (OFF cleared the TT body; restored). #291, #202 closed. **Decision #1 = A.** Remaining: R2 confirmation, then Step 8.
 
 ## Context
 
@@ -144,9 +144,9 @@ Ordered. Do not start Step 8 before 1–3 are green.
 6. **#213** — shipped in 2.0.97 (#301, `00ff923`). Pilot rows in `TEST_PLAN.md` stay `not run`.
 7. **[done 2026-11-22] #202** — shipped in 2.0.97 (#303, `ec91fec`); Abyss-copy pilot row **pass** by owner glance 2026-11-22; classic/save rows not run (unit-covered predicate).
 8. **[done 2026-11-21] #172** — ruleset `abyss-mapping required CI` (27795106) active: the CI **`test` job** required as check-run context `"test"` (integration 15368), strict. A red tip cannot merge.
-9. **#201** — **analysis published 2026-11-12** (`docs/pilot/ABYSS-FORMAT-OFF-MATRIX.md`); the issue was **closed 2026-11-12** and R1–R6 are tracked by child issues/PRs. **All landed and released in 2.0.100** (`5f3c0a8`): R1+R2 #330, R3 #338, R6 #339, R4 #305, R5 #306. R1 live pass; R2/R3 blocked-owner (#332).
+9. **#201** — **analysis published 2026-11-12** (`docs/pilot/ABYSS-FORMAT-OFF-MATRIX.md`); the issue was **closed 2026-11-12** and R1–R6 are tracked by child issues/PRs. **All landed and released in 2.0.100** (`5f3c0a8`): R1+R2 #330, R3 #338, R6 #339, R4 #305, R5 #306. R1 live pass; R3 pass (owner 2026-12-06); R2 label check pending.
 10. **[done 2026-12-05] #334 BUG-NOTE-BODY-ACCUMULATE** — fixed (#336, `570eb4b`); live pass ×2 + causal control on the pilot (`55-…`). Region replaced not appended, classic-dialect duplicate collapsed, ids conserved.
-11. **[done 2026-12-05] #332 R3 / #333 R6** — R3 read-only status→list table (#338, `cc55185`); R6 docs page (#339, `3393bed`); #333 closed. **#332 stays open only for its `blocked-owner` Settings glance** — close after the owner looks (≈10 s).
+11. **[done 2026-12-06] #332 R3 / #333 R6** — R3 read-only status→list table (#338); **R3 pilot pass by owner glance 2026-12-06**, #332 closed. R6 docs page (#339, `3393bed`), #333 closed. Only **R2's toggle-label line** remains unconfirmed by the owner.
 12. **Optional / parked:** #218 (or close #214), #185, #159, #86, #78, #33.
 13. **Step 8 live gate** — runbook drafted 2026-11-22 (`docs/pilot/STEP8-LIVE-GATE-RUNBOOK.md`); still **closed**. **Decision #1 is decided (A, 2026-12-05)** — live `taskIgnoreQuery` empty. Remaining preconditions: NOTE-L3b/CTX-D2 pre-flight, live backup + 8.0 credentials in the same sitting. (#202 glance done.)
 

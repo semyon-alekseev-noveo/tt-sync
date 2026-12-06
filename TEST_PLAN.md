@@ -19,7 +19,7 @@ Unit: `src/test/uxSetStatusOffRo.test.ts` (predicate matrix, R1-agreement, visib
 | UX-SET-STATUS-OFF-RO predicate | Unit: flag OFF/ON × scheme × map × scope. | Inactive only when OFF + all three config parts; matches `fmtOffWarnPredicate`. | unit **pass** (red → green) |
 | UX-SET-STATUS-OFF-RO visible | Unit: `statusListTableVisible`. | True when ON; true when OFF+config; false when OFF without config. | unit **pass** |
 | UX-SET-STATUS-OFF-RO wiring | Source assert on `NotesSettings.svelte`. | Table outside the format-only block; `readonly={statusListInactive}`, `aria-disabled`, inactive label/banner present. | unit **pass** |
-| UX-SET-STATUS-OFF-RO live | Pilot with the flag OFF: open Settings → Notes; flip the format flag ON. | While OFF: table visible, read-only, «inactive» badge. After ON: editable, no badge. | **blocked-owner** — Settings is a separate OS window, unreachable by CLI (`56-…`) |
+| UX-SET-STATUS-OFF-RO live | Pilot with the flag OFF: open Settings → Notes; flip the format flag ON. | While OFF: table visible, read-only, «inactive» badge. After ON: editable, no badge. | **pass** 2026-12-06 (owner glance, 2.0.100): visible, «(inactive)», read-only; editable after ON |
 
 ## BUG-NOTE-BODY-ACCUMULATE — Abyss `- >` body must be replaced, not appended, on relink (#334)
 
