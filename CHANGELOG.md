@@ -1,3 +1,12 @@
+### Iteration 2026-12-05 15:20 UTC
+
+- Context: Decision #1 (`#ticktick` vs Abyss `taskIgnoreQuery`) was the last unanswered Step 8 precondition. Owner chose **A**.
+- Target: record A, tick the runbook precondition, and remove the blocker from status.
+- Actions log: verified the pilot Abyss config — `taskIgnoreQuery` is already `""`, `inbox.tag` is `#inbox`, so A is in effect and no config edit was needed. `06-decision-ticktick-vs-abyss.md` status → **decided A** with the live-preset requirement; INDEX row 6 updated; runbook §0 Decision #1 checked; PROJECT_STATE/PO_STATUS remove Decision #1 as a blocker. Option B stays a later prod change; C/D rejected.
+- Validation: pilot `abyss-tasks/data.json` inspected (`taskIgnoreQuery: ""`, tag inbox). Abyss UI smoke on a TT-origin project **not run** (decision is config-only; pilot already had the value).
+- Problems: none. Step 8 now waits only on NOTE-L3b/CTX-D2 pre-flight, live backup and 8.0 credentials.
+- References: Decision #1, `06-decision-ticktick-vs-abyss.md`, `STEP8-LIVE-GATE-RUNBOOK.md`
+
 ### Iteration 2026-12-05 15:05 UTC
 
 - Context: #338 (R3) and #339 (R6) merged; CI green on `3393bed`. #333 closed; #201 cannot close yet (no release carries R1–R6).

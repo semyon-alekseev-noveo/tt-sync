@@ -7,8 +7,10 @@
 | Plugin (soak) | tickticksync-abyss **2.0.94** |
 | Abyss (soak) | **2.2.3** |
 | Vault | Thinkpad-tts-test (pilot) |
-| Status | **done** (analysis); **parked** until after Reset/NOTICE live + before Step 8 (see Relevance 2026-11-05) |
-| When | 2026-10-27 |
+| Status | **decided — A** (2026-12-05); analysis done 2026-10-27; unblocked Step 8 |
+| When | 2026-10-27 (analysis); 2026-12-05 (decision) |
+
+**Decision (2026-12-05): Option A.** The Abyss vault setting `taskIgnoreQuery` stays **empty** (or, on other vaults, narrowed to legacy stub paths) so `#ticktick` provenance on TT-origin project notes no longer hides them from Abyss. Abyss Inbox already uses `#inbox`, so the old ignore is an obsolete Option B tail. The pilot vault already has `taskIgnoreQuery: ""`; the live preset must be the same before the first Step 8 sync. Option B (stop stamping `#ticktick`) stays a **prod-shaped later** change, not a blocker; C/D rejected. Abyss UI smoke on a TT-origin project is **not run** in this decision.
 
 ## Meta
 
@@ -173,7 +175,7 @@ Vault: 10 Projects/<title>.md
 | Mitigated in tip? | **Not mitigated** (config A still unapplied; code B not shipped). |
 | Park until after Step 8 (`ABYSS_FIRST_PLAN` live vault)? | **Yes for code B**; config **A** can wait until owner next needs Abyss edit on a TT-pulled project, and must be decided **before** Step 8 prod gate. |
 
-**Owner one-liner:** Decision #1 still valid, not tip-fixed — park product work; clear Abyss `taskIgnoreQuery` on pilot when you next edit a TT-origin project in Abyss (before Step 8).
+**Owner one-liner (updated 2026-12-05):** Decision #1 is **decided — A**. Keep Abyss `taskIgnoreQuery` empty; the pilot is already `""` with Abyss Inbox `#inbox`. The live preset must match before the first Step 8 sync. Tip still stamps note `#ticktick`, which is now harmless to Abyss membership. Option B is a later prod-shaped change.
 
 ## Рекомендация
 

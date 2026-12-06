@@ -43,7 +43,7 @@ Snapshot refreshed 2026-12-05 against `abyss-mapping` @ `3393bed` (merge of #339
 
 Consequence: **2.0.98 fixes the #299 regression that 2.0.97 shipped.** Live prove on 2.0.97 routed a task tagged `note/don-253` into `00 Inbox/abyss-active.md`; on 2.0.98 the same scenario lands in `DON-253.md` twice over. Two defects were behind it: the tag lookup compared a slug against a basename that still carried `.md`, and the routing was only wired into the orphan-Add modal, not the normal pull path. #299 is now closed. **#305 is closed too** — live pass ×2 on the OFF path (2026-11-14, isolated scratch vault). **#306 closed 2026-11-21** — live pass ×2 + causal negative control on the pilot with real default-project fixtures (`UX-OBS-TT-SOAK/54-…`); the 2026-11-14 scratch run could not reach the path (flat stubs have no default project). `PROC-PR-STACK-MISBASE` is recorded: #302 merged into the stacked base and was re-landed by #303 (`ec91fec`). **2.0.99 is a docs-only release** (proof-tail evidence + #243/#244 collapse); its bundle is byte-identical to 2.0.98.
 
-**Merged-tip, not released:** R1+R2 (#330), R3 (#338) and R6 (#339) of #201 are landed. R1/R2/R3 are unit-covered; their **pilot rows are `not run`** (all three need one flag-OFF session). **#334** (#336) is fixed and live-proven ×2 + control (2026-12-05). #201 stays open until a release carries R1–R6. Remaining queue: flag-OFF pilot smoke, then **Decision #1** for Step 8.
+**Merged-tip, not released:** R1+R2 (#330), R3 (#338) and R6 (#339) of #201 are landed. R1/R2/R3 are unit-covered; their **pilot rows are `not run`** (all three need one flag-OFF session). **#334** (#336) is fixed and live-proven ×2 + control (2026-12-05). #201 stays open until a release carries R1–R6. **Decision #1 is decided (A, 2026-12-05)**. Remaining queue: flag-OFF pilot smoke, then Step 8.
 
 ## Context
 
@@ -124,8 +124,8 @@ Resolved / closed (keep as history, do not re-open):
 - **RISK-PULL-WINS-LOCAL** [#174](https://github.com/semyon-alekseev-noveo/tt-sync/issues/174) / **RISK-DUAL-STORE** [#175](https://github.com/semyon-alekseev-noveo/tt-sync/issues/175) — closed with unit-only coverage, pilot never run → `risk-accepted` (see `PO_STATUS.md`).
 - **TECH-API-1** — live API risk stays in `PO_STATUS.md`; not closed by tests.
 - Comments family #25/#27/#28/#29 resolved on 2.0.76/2.0.79/2.0.80 and proved on 2.0.89.
-- Pilot `taskIgnoreQuery: #ticktick` leftover from superseded Option B — blocks Abyss edit on TT-origin project notes (`parked` until owner needs Abyss on TT-origin / before Step 8).
-- Decision #1 Abyss vs `#ticktick` — `parked`; tip still stamps note `#ticktick` (`06-…`).
+- Pilot `taskIgnoreQuery` leftover from superseded Option B — **resolved 2026-12-05, Decision A**: the pilot is already `""` with Abyss Inbox `#inbox`; the live preset must match before Step 8. No TTS code change.
+- Decision #1 Abyss vs `#ticktick` — **decided A (2026-12-05)** (`06-…`): keep `taskIgnoreQuery` empty; tip still stamps note `#ticktick`, which is now harmless to Abyss membership. Option B (stop stamping) deferred to a later prod change.
 
 ## To Be Done
 
@@ -148,7 +148,7 @@ Ordered. Do not start Step 8 before 1–3 are green.
 10. **[done 2026-12-05] #334 BUG-NOTE-BODY-ACCUMULATE** — fixed (#336, `570eb4b`); live pass ×2 + causal control on the pilot (`55-…`). Region replaced not appended, classic-dialect duplicate collapsed, ids conserved.
 11. **[done 2026-12-05] #332 R3 / #333 R6** — R3 read-only status→list table (#338, `cc55185`); R6 `docs/pilot/LEAVING-ABYSS-MODE.md` + mkdocs page (#339, `3393bed`); #333 closed. **#332 stays open** only for its `not run` flag-OFF pilot row — close it after that session.
 12. **Optional / parked:** #218 (or close #214), #185, #159, #86, #78, #33.
-13. **Step 8 live gate** — runbook drafted 2026-11-22 (`docs/pilot/STEP8-LIVE-GATE-RUNBOOK.md`); still **closed**. Remaining preconditions: **Decision #1** (`taskIgnoreQuery`, still unanswered), NOTE-L3b/CTX-D2 pre-flight, live backup + 8.0 credentials in the same sitting. (#202 glance is done.)
+13. **Step 8 live gate** — runbook drafted 2026-11-22 (`docs/pilot/STEP8-LIVE-GATE-RUNBOOK.md`); still **closed**. **Decision #1 is decided (A, 2026-12-05)** — live `taskIgnoreQuery` empty. Remaining preconditions: NOTE-L3b/CTX-D2 pre-flight, live backup + 8.0 credentials in the same sitting. (#202 glance done.)
 
 ## Doc drift fixed in this rewrite
 
