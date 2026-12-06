@@ -59,6 +59,7 @@
 | 53 | BUG-CREATE-MATCH-UNDEF create Notice ([#291](https://github.com/semyon-alekseev-noveo/tt-sync/issues/291)) | `53-bug-create-match-undef-prove.md` | **live pass ×2** (2026-11-17, 2.0.98) — single create Notice, no `.match` failure |
 | 54 | AF-FMT-OFF-LIST-MOVE ([#306](https://github.com/semyon-alekseev-noveo/tt-sync/issues/306)) | `54-fmt-off-list-move-prove.md` | **live pass ×2 + negative control** (2026-11-21, 2.0.99) — line stays with the gate, relocates without it; real default-project fixture |
 | 55 | BUG-NOTE-BODY-ACCUMULATE ([#334](https://github.com/semyon-alekseev-noveo/tt-sync/issues/334)) | `55-note-body-accumulate-prove.md` | **live pass ×2 + causal negative control** (2026-12-05, fixed build) — stale build grew 4→5, fixed build 5→1, second pull stays 1; classic block collapsed; ids conserved |
+| 56 | AF-FMT-OFF-WARN / R2 / R3 (#201) | `56-fmt-off-warn-prove.md` | **R1 fail → fixed → pass** (modal used non-existent `Modal.on`; Cancel/Accept behavior proven); **R2/R3 blocked-owner** (Settings window); **S2 confirmed live** — OFF cleared the TT body, restored from vault |
 | 34 | #208 held post-restore + AZ wipe root cause | `34-held-post-restore-az-wipe.md` | **root cause**; rematch fix shipped |
 | 35 | #208 Rematch prove ×2 | `35-bug-208-rematch-prove.md` | **pass** prove 1+2; issue closed |
 | — | Identity chain follow-up (rebind epic) | [`../ID-CHAIN-REBIND/`](../ID-CHAIN-REBIND/) | **DoR** epic [#214](https://github.com/semyon-alekseev-noveo/tt-sync/issues/214); Rematch insert ≠ vault-wide rebind |

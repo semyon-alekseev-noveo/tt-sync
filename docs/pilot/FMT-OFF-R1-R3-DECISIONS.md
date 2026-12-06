@@ -61,6 +61,6 @@ Accepted rows become issues referencing this sheet; each PR updates `ABYSS_FIRST
 
 Landed:
 
-- **R1 + R2** → #330 (`d9cc4af`), merged-tip; pilot rows **not run** (need a flag-OFF session).
-- **R3** → #332 / #338 (`cc55185`); unit-covered, pilot row **not run**.
+- **R1 + R2** → #330 (`d9cc4af`), merged-tip. R1 then **failed live** (modal used a non-existent `Modal.on`; OFF-mode manual sync aborted silently), was fixed to `onClose` + settle guard, and **re-proven live 2026-12-05** (`UX-OBS-TT-SOAK/56-…`: Cancel no-run / not remembered, Accept remembered). R2 copy **blocked-owner** (Settings window).
+- **R3** → #332 / #338 (`cc55185`); unit-covered, pilot row **blocked-owner** (Settings window).
 - **R6** → #333, this page: `docs/pilot/LEAVING-ABYSS-MODE.md` + user page `docs-src/configuration/leaving-abyss-mode.md` (mkdocs nav).

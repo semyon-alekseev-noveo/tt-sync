@@ -140,6 +140,20 @@ describe('AF-FMT-OFF-WARN wiring (source asserts, precedent uxSyncConfirmRebind)
 		const sched = main.match(/async scheduledSynchronization[\s\S]*?\n\t\}/)?.[0] ?? '';
 		expect(sched).not.toContain('confirmFmtOffSyncBeforeRun');
 	});
+
+	it('AF-FMT-OFF-WARN modal uses Modal.onClose, not a Component.on event', () => {
+		// Regression: `modal.on('close', ...)` throws "on is not a function" on Obsidian
+		// Modal and aborted every OFF-mode manual sync before the warning rendered
+		// (pilot 2026-12-05). The modal must resolve via `onClose` with a settle guard,
+		// and the button must resolve before close so its choice wins.
+		const src = read('../sync/fmtOffWarn.ts');
+		expect(src).toContain('modal.onClose');
+		expect(src).not.toMatch(/modal\.on\(/);
+		expect(src).toContain('if (settled) return;');
+		const syncBtn = src.match(/setButtonText\(FMT_OFF_WARN_SYNC_ANYWAY\)[\s\S]*?\n\t\t\t\t\t\}/)?.[0] ?? '';
+		expect(syncBtn.indexOf('finish(true)')).toBeGreaterThan(-1);
+		expect(syncBtn.indexOf('finish(true)')).toBeLessThan(syncBtn.indexOf('modal.close()'));
+	});
 });
 
 describe('UX-SET-FMT-OFF-COPY toggle rename + effects summary (R2)', () => {
