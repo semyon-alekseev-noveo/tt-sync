@@ -1,3 +1,12 @@
+### Iteration 2026-12-05 16:40 UTC
+
+- Context: the tip carries fixes that 2.0.99 (docs-only) does not: the #334 body-accumulate fix (#336) and the R1 modal fix (#341), plus R1+R2 (#330) and R3 (#338). Step 8 must not pin 2.0.99.
+- Target: release **2.0.100** from `abyss-mapping`.
+- Actions log: bumped `manifest.json` / `package.json` / `package-lock.json` / `versions.json` to **2.0.100**. Release content: #334 region replace + classic-dialect collapse; AF-FMT-OFF-WARN modal (`onClose`) fix; R1 once-per-session OFF confirm; R2 toggle copy; R3 read-only status→list table; R6 docs page; status/evidence updates.
+- Validation: `npx vitest run` → **1052 passed / 147 files**; build OK; `check:cycles` 56; `check:sizes` 0 exceptions. Release workflow re-runs tests, version match, ancestor, no-retag.
+- Problems: none. After the tag, update the Step 8 runbook pin/sha and the pilot build row (still hot-swapped `main.js` under a 2.0.99 manifest until BRAT updates).
+- References: #330, #336, #338, #339, #341, `55-…`, `56-…`, release 2.0.100
+
 ### Iteration 2026-12-05 16:10 UTC
 
 - Context: the flag-OFF pilot session (R1/R2/R3 of #201) on the pilot, with the Abyss config present.
