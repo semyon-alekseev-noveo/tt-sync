@@ -42,6 +42,13 @@ type Ask = () => Promise<boolean>;
 function openModal(app: App): Promise<boolean> {
 	return new Promise(resolve => {
 		const modal = new Modal(app);
+		let settled = false;
+		// Resolve before closing so the button choice wins over the close handler below.
+		const finish = (value: boolean) => {
+			if (settled) return;
+			settled = true;
+			resolve(value);
+		};
 		modal.titleEl.setText(FMT_OFF_WARN_TITLE);
 		modal.contentEl.createEl('p', { text: FMT_OFF_WARN_BODY });
 		new Setting(modal.contentEl)
@@ -50,18 +57,21 @@ function openModal(app: App): Promise<boolean> {
 					.setButtonText(FMT_OFF_WARN_SYNC_ANYWAY)
 					.setCta()
 					.onClick(() => {
+						finish(true);
 						modal.close();
-						resolve(true);
 					}),
 			)
 			.addButton(btn =>
 				btn.setButtonText(FMT_OFF_WARN_CANCEL).onClick(() => {
+					finish(false);
 					modal.close();
-					resolve(false);
 				}),
 			);
-		// Dismissing via Esc must not silently proceed; a settled promise ignores the late resolve.
-		modal.on('close', () => resolve(false));
+		// Dismissing via Esc must not silently proceed. Obsidian's Modal exposes
+		// `onClose` (not a `Component.on('close')` event): calling `.on` throws and
+		// aborted every OFF-mode manual sync before the warning could render
+		// (found in the 2026-12-05 pilot session).
+		modal.onClose = () => finish(false);
 		modal.open();
 	});
 }

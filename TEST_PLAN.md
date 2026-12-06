@@ -19,7 +19,7 @@ Unit: `src/test/uxSetStatusOffRo.test.ts` (predicate matrix, R1-agreement, visib
 | UX-SET-STATUS-OFF-RO predicate | Unit: flag OFF/ON × scheme × map × scope. | Inactive only when OFF + all three config parts; matches `fmtOffWarnPredicate`. | unit **pass** (red → green) |
 | UX-SET-STATUS-OFF-RO visible | Unit: `statusListTableVisible`. | True when ON; true when OFF+config; false when OFF without config. | unit **pass** |
 | UX-SET-STATUS-OFF-RO wiring | Source assert on `NotesSettings.svelte`. | Table outside the format-only block; `readonly={statusListInactive}`, `aria-disabled`, inactive label/banner present. | unit **pass** |
-| UX-SET-STATUS-OFF-RO live | Pilot with the flag OFF: open Settings → Notes; flip the format flag ON. | While OFF: table visible, read-only, «inactive» badge. After ON: editable, no badge. | **not run** (needs a flag-OFF session) |
+| UX-SET-STATUS-OFF-RO live | Pilot with the flag OFF: open Settings → Notes; flip the format flag ON. | While OFF: table visible, read-only, «inactive» badge. After ON: editable, no badge. | **blocked-owner** — Settings is a separate OS window, unreachable by CLI (`56-…`) |
 
 ## BUG-NOTE-BODY-ACCUMULATE — Abyss `- >` body must be replaced, not appended, on relink (#334)
 
@@ -2122,10 +2122,12 @@ Behavior change: manual Synchronize can now be blocked by a one-time confirm. Ex
 
 | Case | Steps | Expected | Pilot |
 |------|-------|----------|-------|
-| R1 warn once | Flag OFF + Abyss config (scheme + status→list + push scope). Palette **Synchronize**. | Modal «Abyss format is OFF…»; **Cancel** → nothing runs (no journal write, no Notice). **Sync anyway** → sync runs normally. | **not run** |
-| R1 session memory | After accepting, Synchronize again in the same session. | No second modal. Plugin reload → asks again. | **not run** |
-| R1 no false gate | Flag ON; palette/ribbon/Maintenance Synchronize. | No modal, sync identical to before. | **not run** |
+| R1 warn once | Flag OFF + Abyss config (scheme + status→list + push scope). Palette **Synchronize**. | Modal «Abyss format is OFF…»; **Cancel** → nothing runs (no journal write, no Notice). **Sync anyway** → sync runs normally. | **fail → fixed → pass** 2026-12-05 (`56-…`): first run threw `n.on is not a function` (no modal, sync aborted); after the `onClose` fix the modal rendered and both buttons behaved |
+| R1 session memory | After accepting, Synchronize again in the same session. | No second modal. Plugin reload → asks again. | **pass** 2026-12-05 (`56-…`): Cancel not remembered (asked again); Accept remembered (no second modal) |
+| R1 no false gate | Flag ON; palette/ribbon/Maintenance Synchronize. | No modal, sync identical to before. | **pass** (observed across the ON cleanup syncs, `56-…`) |
+| R1 modal API regression | Unit/source: modal resolves via `Modal.onClose`, never `modal.on(`; button resolves before close. | No throw before `open()`; button choice wins over the close handler. | unit **pass** (`afFmtOffWarn.test.ts`, added with the fix) |
 | R1 background paths | With flag OFF + config and `syncEnabled` on: interval tick / open-note settle fires. | No modal ever for non-manual triggers. | **not run** (unit wiring asserts) |
-| R2 label | Settings → Task & note format. | Label «Abyss Tasks format — turning this off changes how lists and symbols sync» + effects summary visible; toggle works as before. | **not run** |
+| R2 label | Settings → Task & note format. | Label «Abyss Tasks format — turning this off changes how lists and symbols sync» + effects summary visible; toggle works as before. | **blocked-owner** — Settings is a separate OS window, unreachable by CLI (`56-…`) |
+| R3 read-only table | Settings → Notes, flag OFF + Abyss config. | Status → list table visible, read-only, «inactive» badge; editable after ON. | **blocked-owner** — same Settings-window limitation (`56-…`) |
 
-Unit: `src/test/afFmtOffWarn.test.ts` (14 cases: predicate truth table, session-once with injected ask, Cancel-not-remembered, main.ts + Maintenance wiring source asserts, no-gate on `scheduledSynchronization`, R2 copy asserts). Gate: full suite 1037 / 145; `check:cycles` 56; `check:sizes` 0 exceptions; build OK.
+Unit: `src/test/afFmtOffWarn.test.ts` (predicate truth table, session-once with injected ask, Cancel-not-remembered, main.ts + Maintenance wiring source asserts, no-gate on `scheduledSynchronization`, modal `onClose`/settle-order regression, R2 copy asserts). `src/test/uxSetStatusOffRo.test.ts` covers R3. Gate: see the PR body for the current suite count.

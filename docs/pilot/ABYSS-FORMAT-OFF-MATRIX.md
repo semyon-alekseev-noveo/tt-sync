@@ -1,6 +1,6 @@
 # `abyssTasksFormat` OFF on a configured Abyss pilot — ON vs OFF matrix
 
-**Status:** analysis (docs only, no engine change) — [#201](https://github.com/semyon-alekseev-noveo/tt-sync/issues/201)
+**Status:** analysis published 2026-11-12 (docs only); **R1–R6 implemented** — R4 #305, R5 #306, R1+R2 #330, R3 #338, R6 #339. — [#201](https://github.com/semyon-alekseev-noveo/tt-sync/issues/201)
 **Written:** 2026-11-12 · tip `ec91fec`
 **Vault scope:** `<pilot-vault>` only. Nothing here was run on `<live-vault>`.
 **Method:** static read of the code on the tip. Every claim names the file and line. Anything that needs a human in Obsidian is marked **verify in pilot**, not asserted.

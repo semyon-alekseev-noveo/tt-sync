@@ -28,22 +28,22 @@ Project stage is a separate axis: **pilot soak → Step 8 live gate**. The live 
 
 ## Current status (2026-12-05)
 
-Snapshot refreshed 2026-12-05 against `abyss-mapping` @ `3393bed` (merge of #339; CI green; suite 1051/147).
+Snapshot refreshed 2026-12-05 against `abyss-mapping` @ `2d49a7d` (merge of #340); the R1 modal fix lands in the PR after this one. CI green; suite 1052/147.
 
 | Field | Value |
 |-------|-------|
 | Stage | Pilot soak on `<pilot-vault>`; Step 8 live-vault gate **closed** |
-| Pilot build | **2.0.99** — the pilot vault plugin was updated after the tag (`manifest.json` 2.0.99, 2026-11-20); `main.js` is byte-identical to the 2.0.98/2.0.99 release assets (`sha256 a3113a4b…88e347` — docs-only release, same bytes), the build that passed the #299/#305/#306 live proves and all proof tails. |
+| Pilot build | **2.0.99 manifest**, but `main.js` is **hot-swapped** to the local fix build (`sha256 70880221…7bf7ca`: #334 fix + the R1 modal fix) after the 2026-12-05 session. The released 2.0.99 bytes (`a3113a4b…`) do **not** contain #334 or R1–R3; a new release is required before Step 8. |
 | Last release | **2.0.99**, 2026-11-20 (non-prerelease, docs-only) — https://github.com/semyon-alekseev-noveo/tt-sync/releases/tag/2.0.99 |
-| Branch tip | `abyss-mapping` @ `3393bed` — merge of #339 (R6 docs page) on top of #338 (R3 read-only table), #336 (#334 fix), #335, #330 (R1+R2), #331; tag **2.0.99** = `0381a98` |
+| Branch tip | `abyss-mapping` @ `2d49a7d` — merge of #340 (status + Decision #1 A) on top of #339 (R6), #338 (R3), #336 (#334), #330 (R1+R2); tag **2.0.99** = `0381a98` |
 | CI on tip | **GREEN** on `3393bed`, `cc55185`, `570eb4b`, `bd699f2` (runs 2026-12-05); previously green on `d9cc4af`, `2e2b873`, `274fddf`, `6c59665`, `bfa3f5e`, `8e1f9d8`, `41e97f9`, `737a20a`, and on the 2.0.99 release commit `0381a98`. `PROC-CI-CYCLES-RED` fixed (#300, allowlist 118 → 56) |
-| Unit tests | **1051 passed / 147 files** on `3393bed` (local `npx vitest run`; +6 `bugNoteBodyAccumulate`, +8 `uxSetStatusOffRo`) |
-| Open issues | 12 |
+| Unit tests | **1052 passed / 147 files** on the R1-fix branch (local `npx vitest run`; +1 modal regression) |
+| Open issues | 10 |
 | Open PRs | 0 |
 
 Consequence: **2.0.98 fixes the #299 regression that 2.0.97 shipped.** Live prove on 2.0.97 routed a task tagged `note/don-253` into `00 Inbox/abyss-active.md`; on 2.0.98 the same scenario lands in `DON-253.md` twice over. Two defects were behind it: the tag lookup compared a slug against a basename that still carried `.md`, and the routing was only wired into the orphan-Add modal, not the normal pull path. #299 is now closed. **#305 is closed too** — live pass ×2 on the OFF path (2026-11-14, isolated scratch vault). **#306 closed 2026-11-21** — live pass ×2 + causal negative control on the pilot with real default-project fixtures (`UX-OBS-TT-SOAK/54-…`); the 2026-11-14 scratch run could not reach the path (flat stubs have no default project). `PROC-PR-STACK-MISBASE` is recorded: #302 merged into the stacked base and was re-landed by #303 (`ec91fec`). **2.0.99 is a docs-only release** (proof-tail evidence + #243/#244 collapse); its bundle is byte-identical to 2.0.98.
 
-**Merged-tip, not released:** R1+R2 (#330), R3 (#338) and R6 (#339) of #201 are landed. R1/R2/R3 are unit-covered; their **pilot rows are `not run`** (all three need one flag-OFF session). **#334** (#336) is fixed and live-proven ×2 + control (2026-12-05). #201 stays open until a release carries R1–R6. **Decision #1 is decided (A, 2026-12-05)**. Remaining queue: flag-OFF pilot smoke, then Step 8.
+**Merged-tip, not released:** R1+R2 (#330), R3 (#338), R6 (#339) landed; **#334** (#336) live-proven ×2. The 2026-12-05 flag-OFF session found a real **R1 bug** (`Modal.on` does not exist → OFF-mode manual sync aborted silently); fixed to `onClose` + settle guard and **re-proven live** (Cancel no-run, Cancel not remembered, Accept remembered). **R2/R3 are `blocked-owner`** (Settings is a separate OS window). The session also **live-confirmed S2**: an OFF sync cleared the TickTick body; it was restored from the vault and re-verified. #291 and #202 closed. **Decision #1 = A.** Remaining: a release carrying #334 + R1–R3, then Step 8.
 
 ## Context
 
@@ -64,11 +64,11 @@ Consequence: **2.0.98 fixes the #299 regression that 2.0.97 shipped.** Live prov
 ## Validation
 
 - Build: `npm run build` in repo root; CI on `abyss-mapping` via `.github/workflows/ci.yml`.
-- Unit tests: `npx vitest run` — **1016 passed / 143 files** on 2026-11-13 (tip `1421e17`). CI also runs `check:cycles` (allowlist may only shrink) and `check:sizes` (≤30 KB or listed).
+- Unit tests: `npx vitest run` — **1052 passed / 147 files** on the R1-fix branch. CI also runs `check:cycles` (allowlist may only shrink) and `check:sizes` (≤30 KB or listed).
 - **`npm run check` (`tsc --noEmit`) is NOT green and is NOT part of CI:** 35 errors on the tip (e.g. `taskModification/newTasks.ts`, `scan.ts`, `syncModule.ts`, `settingsVaultMigrate.ts`). Treat `tsc` as advisory until someone owns that cleanup; the build (esbuild/vite) does not typecheck.
 - Manual pilot: **`SMOKE_TESTS.md`**; palette **Synchronize** only; full TT pull on plugin load. Context tags **2.0.41** (`syncNoteContextTags`).
 - Pilot evidence: `docs/pilot/results/`; index `docs/pilot/results/UX-OBS-TT-SOAK/INDEX.md`.
-- **Validation debt:** `TEST_PLAN.md` still has ~202 `not run` markers against ~177 `pass` mentions. Many are older sections, but the count is not shrinking by itself — do not read it as coverage.
+- **Validation debt:** `TEST_PLAN.md` has **201** `not run` markers against **145** `pass` mentions and **3** `blocked-owner` rows. Many are older sections; do not read the count as coverage.
 - BRAT installs: release assets from `.github/workflows/release.yml` (see `docs/BRAT_INSTALL.md`). Publish requires tag = `manifest.json` = `package.json` = `versions.json`, refuses an existing Release, and runs CI `test` first.
 - Release **2.0.97** (2026-11-13) is the current shipped baseline. `2.0.96` is the previous published release; `2.0.95` exists as a tag **without** a GitHub Release; `2.0.94` before that.
 
@@ -85,7 +85,7 @@ Process (open):
 Open bugs:
 
 - **BUG-NOTE-BODY-ACCUMULATE** [#334](https://github.com/semyon-alekseev-noveo/tt-sync/issues/334) — **fixed in 2.0.99+tip (#336, `570eb4b`); live pass ×2 + causal control 2026-12-05** (`UX-OBS-TT-SOAK/55-…`); issue closed. On relink the vault `- >` region had gained duplicate copies instead of being replaced. Root cause: `abyssRegionEnd` stopped at the first whitespace-only line (the classic dialect writes blanks as a two-space prefix), and `Math.min(indent)` let the shallower classic block define the base, demoting the real `- >` lines to `keep`. Fix: region continues over indented whitespace; base comes from the generated block; `mergeAbyssBlock` drops the duplicated classic-dialect lines. Real pilot: 4 copies + classic → **1** copy; two full pulls stayed 1; 168/28 scope ids conserved; TT unchanged.
-- **BUG-CREATE-MATCH-UNDEF** [#291](https://github.com/semyon-alekseev-noveo/tt-sync/issues/291) — dual Notice on open-note create (`created` + `Failed to add … 'match'`). Fix merged (#293, unit `bugCreateMatchUndef.test.ts`). **Live re-prove ×2 pass** 2026-11-17 on 2.0.98 (`UX-OBS-TT-SOAK/53-…`) → `shipped` (verified). **GitHub issue #291 is still OPEN** (2026-12-04) — code shipped, prove done; only the issue close is outstanding.
+- **BUG-CREATE-MATCH-UNDEF** [#291](https://github.com/semyon-alekseev-noveo/tt-sync/issues/291) — dual Notice on open-note create (`created` + `Failed to add … 'match'`). Fix merged (#293, unit `bugCreateMatchUndef.test.ts`). **Live re-prove ×2 pass** 2026-11-17 on 2.0.98 (`UX-OBS-TT-SOAK/53-…`) → `shipped` (verified). **Issue closed 2026-12-05.**
 - **BUG-TT-TAGFILTER-INBOX** [#299](https://github.com/semyon-alekseev-noveo/tt-sync/issues/299) — task added in a TT tag-filtered view lands in Inbox instead of the linked note. Filed 2026-11-07. Triage 2026-11-12: AF row written, code facts recorded (context tags are push-only; no pull routing by `note/<slug>`; orphan fallback = `00 Inbox/abyss-active.md`). Live read 2026-11-12 confirmed **scenario A** (task kept the `note/don-253` tag). **The 2.0.97 fix shipped inert** (#308, `ffd5065`): live prove on the pilot vault 2026-11-13 routed a task tagged `note/don-253` into `00 Inbox/abyss-active.md`; journal `tt->obs line create`, `DON-253.md` never written. Two defects: (1) `FileMetadataService.getFilepathForNoteTag` compared the tag slug (`don-253`) with a `db.files` basename that still carried `.md` → always `undefined`; (2) the routing was only wired into the orphan-Add **modal** (`checkDatabase.ts`), never the normal pull path (`VaultSyncCoordinator.determineTargetFile` → `fileForNewTickTickTask`). **Fixed on `fix/issue-299-note-tag-ext`:** both lookup sides go through `slugForContextTag`; `fileForNewTickTickTask` takes a resolved `contextNoteFile` ahead of the capture/list file and `determineTargetFile` resolves it from the task's `note/` · `proj/` tag. Regression `src/test/bugTagfilterInbox.test.ts` red → green; **live prove ×2 passes** on the 2.0.98 build (`PROVE-299-C` → `DON-253.md:98`, `PROVE-299-D` → `DON-253.md:99`, `abyss-active.md` untouched). **Shipped in 2.0.98 (#313, `6a91fdf`), issue closed 2026-11-13.**
 - **BUG-CONFIRM-REBIND-DUP** — post-#273 Confirm Rebind `InsertLine` dups beside live same-title siblings; `allowDisplaceLiveSameTitle` fix shipped in 2.0.97 (#273). **Live re-prove ×2 pass** 2026-11-17 on 2.0.98 (`UX-OBS-TT-SOAK/41-…`) → `shipped` (verified). Observation: the displaced id re-offers on the next run (Link tombstone is same-run only).
 - **BUG-OPENNOTE-DELETE-CONFIRM** — Delete/Backspace mid-edit opened PushDeleteTT Confirm; keyup `deletedTaskCheck` dropped, re-prove **not run** (`UX-OBS-TT-SOAK/42-…`) → `unit-only`.
@@ -96,7 +96,7 @@ Open bugs:
 Open UX / product:
 
 - **UX-NOTICE-*** — create vs reattach Notices + modal cache wording; owner live glance **pass** 2026-11-14 on 2.0.98 (`UX-OBS-TT-SOAK/36-…`, #317; single run, labels refreshed in `50-…`) → `resolved`.
-- **UX-SET-TASKS-FOLDER-COPY** [#202](https://github.com/semyon-alekseev-noveo/tt-sync/issues/202) — GTD «Tasks folder» help read like classic per-list mode. **Fixed 2026-11-12:** `tasksFolderHelp()` returns Abyss copy when scheme + Abyss format + push scope are on; classic copy otherwise. Unit `uxSetTasksFolderCopy.test.ts`. #302 merged into the stacked base instead of `abyss-mapping` (`PROC-PR-STACK-MISBASE`); **re-landed by #303 (`ec91fec`), shipped in 2.0.97**; owner glance **pass** on the Abyss row 2026-11-22 (2.0.99); classic/save rows remain `not run` (30 s if in Settings; unit covers the predicate). **GitHub issue #202 is still OPEN** — keep it open only for the classic/save rows, or close with those rows `not run` and unit coverage noted.
+- **UX-SET-TASKS-FOLDER-COPY** [#202](https://github.com/semyon-alekseev-noveo/tt-sync/issues/202) — GTD «Tasks folder» help read like classic per-list mode. **Fixed 2026-11-12:** `tasksFolderHelp()` returns Abyss copy when scheme + Abyss format + push scope are on; classic copy otherwise. Unit `uxSetTasksFolderCopy.test.ts`. #302 merged into the stacked base instead of `abyss-mapping` (`PROC-PR-STACK-MISBASE`); **re-landed by #303 (`ec91fec`), shipped in 2.0.97**; owner glance **pass** on the Abyss row 2026-11-22 (2.0.99); classic/save rows remain `not run` (30 s if in Settings; unit covers the predicate). **Issue closed 2026-12-05** (Abyss path done; classic/save unit-covered).
 - **Project-identity layers** [#243](https://github.com/semyon-alekseev-noveo/tt-sync/issues/243) / [#244](https://github.com/semyon-alekseev-noveo/tt-sync/issues/244) (duplicate: parent scheme vs `proj/` tags vs GTD stage naming) and [#245](https://github.com/semyon-alekseev-noveo/tt-sync/issues/245) (real product decision: parent vs tags-only mode). Tip has **no** tags-only identity mode; parent scheme is SoT → `triage`.
 - **FEAT-NOTEBOOK** [#159](https://github.com/semyon-alekseev-noveo/tt-sync/issues/159) — MVP live **pass** ×2; bi-directional still open → `triage`.
 - **Abyss status source** [#185](https://github.com/semyon-alekseev-noveo/tt-sync/issues/185) — read `taskStatuses` / `projectStatuses` from the Abyss Tasks plugin settings. Spec only (`docs/pilot/UX-ABYSS-STATUS-SRC.md`), pilot **not run** → `triage`.
@@ -146,7 +146,7 @@ Ordered. Do not start Step 8 before 1–3 are green.
 8. **[done 2026-11-21] #172** — ruleset `abyss-mapping required CI` (27795106) active: the CI **`test` job** required as check-run context `"test"` (integration 15368), strict. A red tip cannot merge.
 9. **#201** — **analysis published 2026-11-12** (`docs/pilot/ABYSS-FORMAT-OFF-MATRIX.md`). **R4 → #305 live-proven ×2 and closed; R5 → #306 live-proven ×2 + control and closed** (`54-…`). **R1–R3 + R6 accepted 2026-11-22 and all landed:** R1+R2 #330 (`d9cc4af`), R3 #338 (`cc55185`), R6 #339 (`3393bed`); pilot rows `not run`. Do not close #201 until a release carries R1–R6.
 10. **[done 2026-12-05] #334 BUG-NOTE-BODY-ACCUMULATE** — fixed (#336, `570eb4b`); live pass ×2 + causal control on the pilot (`55-…`). Region replaced not appended, classic-dialect duplicate collapsed, ids conserved.
-11. **[done 2026-12-05] #332 R3 / #333 R6** — R3 read-only status→list table (#338, `cc55185`); R6 `docs/pilot/LEAVING-ABYSS-MODE.md` + mkdocs page (#339, `3393bed`); #333 closed. **#332 stays open** only for its `not run` flag-OFF pilot row — close it after that session.
+11. **[done 2026-12-05] #332 R3 / #333 R6** — R3 read-only status→list table (#338, `cc55185`); R6 docs page (#339, `3393bed`); #333 closed. **#332 stays open only for its `blocked-owner` Settings glance** — close after the owner looks (≈10 s).
 12. **Optional / parked:** #218 (or close #214), #185, #159, #86, #78, #33.
 13. **Step 8 live gate** — runbook drafted 2026-11-22 (`docs/pilot/STEP8-LIVE-GATE-RUNBOOK.md`); still **closed**. **Decision #1 is decided (A, 2026-12-05)** — live `taskIgnoreQuery` empty. Remaining preconditions: NOTE-L3b/CTX-D2 pre-flight, live backup + 8.0 credentials in the same sitting. (#202 glance done.)
 
@@ -159,7 +159,7 @@ Ordered. Do not start Step 8 before 1–3 are green.
 - CI red was not recorded anywhere in the status docs.
 - **Post-2.0.97 pass (2026-11-13):** the snapshot still said "2.0.97 prepared, pending owner merge + tag" and listed #299/#305/#306 as `merged-tip` after the release had shipped. Corrected to `shipped`, branch tip `1421e17`, open PRs 0, pilot build 2.0.97 (sha256-verified against the release asset).
 - **Post-live-prove correction (2026-11-13):** #299 was recorded as `shipped` but its live prove **failed** — 2.0.97 shipped the fix inert. The table above, the #299 entry, and the To-Be-Done item now record the failure, the two root causes, the fix branch, and the pass ×2 on 2.0.98. Lesson: `shipped` for #299 required a live prove, and reading-only validation was not enough.
-- **Post-#330/#331 refresh (2026-12-04):** the snapshot still named tip `737a20a` and 11 open issues, and treated #291/#202 as closed. Corrected to tip `d9cc4af`, open issues **14** (+#332/#333/#334), suite **1037/145**. Both #291 and #202 are still **open on GitHub** although their code shipped — «shipped» in this file must not be read as «issue closed».
+- **Post-#330/#331 refresh (2026-12-04):** the snapshot still named tip `737a20a` and 11 open issues, and treated #291/#202 as closed. Corrected to tip `d9cc4af`, open issues **14** (+#332/#333/#334), suite **1037/145**. Both #291 and #202 were still open then; they are closed now (2026-12-05). «shipped» must not be read as «issue closed».
 
 ## References
 

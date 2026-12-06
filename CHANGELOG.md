@@ -1,3 +1,12 @@
+### Iteration 2026-12-05 16:10 UTC
+
+- Context: the flag-OFF pilot session (R1/R2/R3 of #201) on the pilot, with the Abyss config present.
+- Target: prove the OFF protections; record honestly; fix what fails.
+- Actions log: **R1 failed live** — the confirmation modal called `modal.on('close')`, but Obsidian `Modal` has no `.on`, so every OFF-mode manual Synchronize aborted silently (`n.on is not a function`). Fixed to `modal.onClose` + a settle guard (button resolves before close); re-proven live: modal renders, **Cancel** runs nothing and is not remembered, **Sync anyway** runs, Accept is remembered. **R2/R3 blocked-owner** (Settings is a separate OS window; CLI cannot read it). Session **confirmed S2 live**: the OFF sync cleared the TickTick body of `6ae42373…`; restored from the vault via the plugin API and re-verified. Cleanup: flag ON, six OFF stubs deleted, local Dexie cleared, checkpoint 0, full Synchronize — main task 1 body copy, `abyss-active` ids 168→168, scope ids 28→30 (2 old prove fixtures re-pulled), no stubs. Evidence `UX-OBS-TT-SOAK/56-…` + INDEX row 56; AF/TEST_PLAN rows updated; runbook pin marked pre-release; #291 and #202 closed; labels added (#332/#245/#243/#201/#185).
+- Validation: `npx vitest run` → **1052 passed / 147 files**; build OK; `check:cycles` 56; `check:sizes` 0 exceptions. Live: R1 pass; TickTick body restored and stable.
+- Problems: **a release is required before Step 8** — 2.0.99 predates #334 and R1–R3; runbook pin updated to “release carrying the fixes”, not 2.0.99. R2/R3 need a 10-second owner glance.
+- References: #201, #332, `56-fmt-off-warn-prove.md`, `src/sync/fmtOffWarn.ts`, `afFmtOffWarn.test.ts`
+
 ### Iteration 2026-12-05 15:20 UTC
 
 - Context: Decision #1 (`#ticktick` vs Abyss `taskIgnoreQuery`) was the last unanswered Step 8 precondition. Owner chose **A**.
