@@ -1,3 +1,21 @@
+### Iteration 2026-12-05 15:20 UTC
+
+- Context: Decision #1 (`#ticktick` vs Abyss `taskIgnoreQuery`) was the last unanswered Step 8 precondition. Owner chose **A**.
+- Target: record A, tick the runbook precondition, and remove the blocker from status.
+- Actions log: verified the pilot Abyss config — `taskIgnoreQuery` is already `""`, `inbox.tag` is `#inbox`, so A is in effect and no config edit was needed. `06-decision-ticktick-vs-abyss.md` status → **decided A** with the live-preset requirement; INDEX row 6 updated; runbook §0 Decision #1 checked; PROJECT_STATE/PO_STATUS remove Decision #1 as a blocker. Option B stays a later prod change; C/D rejected.
+- Validation: pilot `abyss-tasks/data.json` inspected (`taskIgnoreQuery: ""`, tag inbox). Abyss UI smoke on a TT-origin project **not run** (decision is config-only; pilot already had the value).
+- Problems: none. Step 8 now waits only on NOTE-L3b/CTX-D2 pre-flight, live backup and 8.0 credentials.
+- References: Decision #1, `06-decision-ticktick-vs-abyss.md`, `STEP8-LIVE-GATE-RUNBOOK.md`
+
+### Iteration 2026-12-05 15:05 UTC
+
+- Context: #338 (R3) and #339 (R6) merged; CI green on `3393bed`. #333 closed; #201 cannot close yet (no release carries R1–R6).
+- Target: refresh the status surfaces and record the lane state.
+- Actions log: `PROJECT_STATE.md` / `PO_STATUS.md` — tip `3393bed`, suite **1051/147**, open issues **12**, R1+R2 (#330), R3 (#338), R6 (#339) all landed with pilot rows `not run`, #201 gated on a release; #332 kept open only for the flag-OFF pilot row. #333 closed with evidence; #201 got a status comment (not closed).
+- Validation: CI green on `3393bed`; local suite 1051/147.
+- Problems: none. Remaining before Step 8: one flag-OFF pilot session (R1/R2/R3 rows) and Decision #1.
+- References: #330, #332, #333, #338, #339, #201
+
 ### Iteration 2026-12-05 14:55 UTC
 
 - Context: R6 of the FMT-OFF matrix (#201 → #333) — the safe sequence for turning `abyssTasksFormat` OFF existed only as a short paragraph in the matrix §4, not as a page a user could follow.

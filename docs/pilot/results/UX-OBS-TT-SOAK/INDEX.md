@@ -24,7 +24,7 @@
 | 3 | Researcher (try to use) | `03-researcher-try.md` | done |
 | 4 | Fool's test | `04-fools-test.md` | done |
 | 5 | Synthesis | `05-synthesis.md` | done |
-| 6 | Decision #1: Abyss vs `#ticktick` | `06-decision-ticktick-vs-abyss.md` | done (analysis); **parked** — tip still stamps note `#ticktick`; clear Abyss ignore when needed / before Step 8 |
+| 6 | Decision #1: Abyss vs `#ticktick` | `06-decision-ticktick-vs-abyss.md` | **decided A 2026-12-05** — `taskIgnoreQuery` empty; pilot already `""`, Abyss Inbox `#inbox`; live preset must match before Step 8 |
 | 7 | Owner Q: `30 Tasks/TickTick` stubs / duplicates | `07-ticktick-folder-stubs.md` | done |
 | 8 | Post-#179 stub cleanup prove ×2 | `08-stub-cleanup-prove.md` | **pass** ×2 |
 | 14 | Task status → TT list map (spec) | `14-task-status-to-list-map.md` | done (code #182) |

@@ -13,7 +13,7 @@
 - [x] All proof tails closed: `25`/`36` (#317), `41` (#318), `42` (#319), `#291` (#320), `#305`/`#306` live ×2 (#316/#324).
 - [x] Regression fixes shipped and live-proven up to release **2.0.99** (pilot = live candidate bytes `a3113a4b…`).
 - [ ] **#202 glance** — Abyss-mode «Tasks folder» copy confirmed by eye (TEST_PLAN row), else fix before Step 8.
-- [ ] **Decision #1** — `#ticktick` vs Abyss: decide whether the live config keeps `taskIgnoreQuery` unset (current pilot state: `null`; tip still stamps note `#ticktick` per `06-…`). Record the decision in `ABYSS_FIRST_CASES.md` § Decision #1 and in live `data.json` before first sync.
+- [x] **Decision #1** — **A, decided 2026-12-05**: keep `taskIgnoreQuery` **empty** (narrow to legacy stub paths only if needed); do not rely on it for Inbox. Pilot is already `""` with Abyss Inbox `#inbox`. Recorded in `docs/pilot/results/UX-OBS-TT-SOAK/06-decision-ticktick-vs-abyss.md` and re-checked in live `data.json` before the first sync. Option B stays a later prod change.
 - [ ] **NOTE-L3b + CTX-D2 soak** — the two remaining pilot cases run on `<pilot-vault>` **in this same sitting, before** touching live (they are part of the combined gate, not separate tickets).
 - [ ] Live vault backup exists and is restorable (tar or file-versioning), taken at the moment of install.
 - [ ] Credentials per plan **8.0**: session cookie only, no `tp_…` in anything, autologin off preferred; if on — exclude the plugin `data.json` from any vault file sync.
