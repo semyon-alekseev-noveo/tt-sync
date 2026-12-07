@@ -4,7 +4,7 @@
 |-------|--------|
 | Gate | UX-OBS-TT-SOAK |
 | Cases | `AF-FMT-OFF-WARN` (R1), `UX-SET-FMT-OFF-COPY` (R2), `UX-SET-STATUS-OFF-RO` (R3) |
-| Status | **R1 fail → fixed → pass**; **R2/R3 blocked-owner** (Settings window) |
+| Status | **R1 fail → fixed → pass**; **R2 pass** (owner glance); **R3 pass** (owner glance) |
 | Plugin | tickticksync-abyss manifest **2.0.99**; `main.js` hot-swapped from `abyss-mapping` @ `2d49a7d` + the R1 fix (`sha256 70880221…7bf7ca` at the end) |
 | Vault | Thinkpad-tts-test (pilot only) |
 | Runner | agent — `obsidian-cli` + `obsidian-cli eval` + TickTick read/update via the plugin session |
@@ -59,7 +59,7 @@ Both are Settings-window visuals. The plugin Settings render in a separate OS wi
 ## Owner glance (2026-12-06, pilot 2.0.100)
 
 - **R3: pass.** With `abyssTasksFormat` OFF the status → list table is **visible**, titled «Status → list mapping (inactive)», and **read-only**; toggling the flag back ON makes it editable again.
-- **R2: pending.** The owner's report described the R3 table, so the R2 toggle label + four-effect copy still needs a one-line confirmation.
+- **R2: pass.** The toggle label is the long sentence «Abyss Tasks format — turning this off changes how lists and symbols sync» and the help block lists the four OFF effects.
 
 ## Notes
 

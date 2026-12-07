@@ -1,3 +1,12 @@
+### Iteration 2026-12-06 15:10 UTC
+
+- Context: owner confirmed the last FMT-OFF row.
+- Target: record R2 pass and close the lane.
+- Actions log: **R2 pass** (owner glance 2026-12-06, 2.0.100): the toggle label is «Abyss Tasks format — turning this off changes how lists and symbols sync» with the four-effect summary. TEST_PLAN/AF/INDEX/56 updated; status tip `1f1ec80`, R1/R2/R3 all pass. The FMT-OFF lane is fully closed; only Step 8 remains.
+- Validation: owner observation; no code change. Open issues 9.
+- Problems: none.
+- References: #201, `56-fmt-off-warn-prove.md`
+
 ### Iteration 2026-12-06 14:45 UTC
 
 - Context: owner glance at Settings on the pilot (2.0.100).
