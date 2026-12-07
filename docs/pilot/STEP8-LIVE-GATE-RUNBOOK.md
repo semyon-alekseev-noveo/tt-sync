@@ -5,6 +5,8 @@
 **Vault:** `<live-vault>` (Thinkpad). `<pilot-vault>` used only for the pre-flight soak below.
 **Time estimate:** 60–90 min including two syncs and the soak.
 
+**Пошаговая версия (RU, «куда зайти / что добавить / куда нажать»):** [`STEP8-CLICK-BY-STEP.md`](STEP8-CLICK-BY-STEP.md).
+
 ---
 
 ## 0. Preconditions (resolve before starting)
