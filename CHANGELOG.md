@@ -1,3 +1,12 @@
+### Iteration 2026-12-06 15:30 UTC
+
+- Context: Step 8 is the last milestone; the runbook is a table-first document, not a click-by-click guide.
+- Target: an owner-operable checklist in Russian — where to click, what to add, what to verify.
+- Actions log: new `docs/pilot/STEP8-CLICK-BY-STEP.md` — backup, 2.0.100 install + sha check, settings by tab (Access Control / Sync Control / Task Settings / Task & note format / Maintenance), how to run Synchronize and where to look in TickTick, pilot pre-flight (NOTE-L3b, CTX-D2), the 10 gate rows with exact steps, result file, stop conditions, rollback, sign-off. Linked from the runbook header.
+- Validation: docs-only; labels checked against `SettingsTabs.svelte`, `SyncControlSettings`, `ManualSyncOperations`, `GtdSection` and the 2.0.89 CTX-D2 evidence.
+- Problems: DEL row kept `not run` unless the owner chooses to Reset live; `Undo last sync` still not soaked (#78).
+- References: `STEP8-LIVE-GATE-RUNBOOK.md`, `STEP8-CLICK-BY-STEP.md`, #78
+
 ### Iteration 2026-12-06 15:10 UTC
 
 - Context: owner confirmed the last FMT-OFF row.
