@@ -157,7 +157,7 @@ describe('UX-SET-GLOSSARY (Phase 1 surface)', () => {
 		expect(terms).toMatch(/reset/);
 		const held = DELETION_GLOSSARY_TERMS.find((t) => /held|discrepan/i.test(t.term));
 		expect(held?.summary.toLowerCase()).toMatch(/rebind/);
-		expect(held?.summary.toLowerCase()).toMatch(/avoid after restore|not apply|apply once/);
+		expect(held?.summary.toLowerCase()).toMatch(/avoid after (a )?restore|not apply|apply once/);
 		expect(held?.summary.toLowerCase()).toMatch(/check sync cache|not a second sync/);
 		const confirm = DELETION_GLOSSARY_TERMS.find((t) => /confirm/i.test(t.term));
 		expect(confirm?.term.toLowerCase()).toMatch(/rebind/);

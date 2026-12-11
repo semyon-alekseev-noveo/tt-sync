@@ -7,6 +7,7 @@ import {
 	REBIND_BUTTON_DESC,
 	REBIND_BUTTON_LABEL,
 	REBIND_VAULT_WIPE_HINT,
+	deletionCountLabel,
 } from '@/sync/massDeleteGuard';
 import { confirmOffersRematch } from '@/sync/confirmRematchOffer';
 
@@ -16,6 +17,10 @@ export const PROMPT_TIMEOUT_MS = { value: 15_000 };
 
 export function deletionPromptTimeoutMs(itemCount: number): number {
 	return Math.min(180_000, Math.max(PROMPT_TIMEOUT_MS.value, 15_000 + itemCount * 400));
+}
+/** Same value the timer uses, so the modal/Notice cannot claim a shorter window than the real one. */
+export function deletionPromptSeconds(itemCount: number): number {
+	return Math.round(deletionPromptTimeoutMs(itemCount) / 1000);
 }
 /** Deletions skipped by timeout, for the user to review later. */
 export const pendingDeletions: DeletionItem[] = [];
@@ -44,17 +49,15 @@ export interface DeletionItem {
 
 /**
  * ARCH-SYNC #259 + UX-SYNC-CONFIRM-REBIND — Confirm PushDeleteTT shares Sync
- * discrepancies (окно расхождений) with held: Don’t delete / Rebind / Apply once
+ * discrepancies (окно расхождений) with held: Don’t delete / Rebind / Delete in TickTick
  * when vault→TT rematch candidates exist.
  */
 export class TaskDeletionModal extends Modal {
 	title = SYNC_DISCREPANCY_MODAL_TITLE;
-
-	message = `${SYNC_DISCREPANCY_CONFIRM_LEAD} Reason: `;
 	cancelLabel = SYNC_DISCREPANCY_SKIP_LABEL;
 	confirmLabel = SYNC_DISCREPANCY_APPLY_LABEL;
 	items: DeletionItem [] = [];
-	result!: boolean;
+	result = false;
 	rematchChosen = false;
 	reason: string;
 	onSubmit: (result: boolean) => void;
@@ -76,7 +79,11 @@ export class TaskDeletionModal extends Modal {
 
 		titleEl.setText(this.title);
 
-		contentEl.createEl('p', { text: `${this.message}${this.reason}` });
+		const count = this.items.length;
+		contentEl.createEl('p', {
+			text: `${count} task${count === 1 ? '' : 's'} in TickTick would be deleted. Nothing has been deleted yet.`,
+		});
+		contentEl.createEl('p', { text: SYNC_DISCREPANCY_CONFIRM_LEAD });
 
 		const offerRematch = confirmOffersRematch(this.items);
 		if (offerRematch) {
@@ -106,6 +113,16 @@ export class TaskDeletionModal extends Modal {
 		}
 
 
+		// Technical reason is diagnostic, not part of the decision: keep it out of the lead.
+		const details = contentEl.createEl('details');
+		details.createEl('summary', { text: 'Technical details' });
+		details.createEl('p', { text: `Reason: ${this.reason}` });
+
+		contentEl.createEl('p', {
+			text: `This window closes in ${deletionPromptSeconds(count)}s. If it closes, nothing is deleted.`,
+			attr: { style: 'font-size: smaller; opacity: 0.7;' },
+		});
+
 		new Setting(contentEl).addButton(cancelBtn => {
 			cancelBtn.setClass('ts_button');
 			cancelBtn.setButtonText(this.cancelLabel);
@@ -122,7 +139,6 @@ export class TaskDeletionModal extends Modal {
 				.setDesc(REBIND_BUTTON_DESC)
 				.addButton(button => {
 					button.setButtonText(REBIND_BUTTON_LABEL);
-					button.setCta();
 					button.onClick(() => {
 						this.rematchChosen = true;
 						this.result = false;
@@ -135,7 +151,7 @@ export class TaskDeletionModal extends Modal {
 		new Setting(contentEl).addButton(confirmBtn => {
 			confirmBtn.setClass('ts_button');
 			confirmBtn.buttonEl.addClass('mod-destructive');
-			confirmBtn.setButtonText(this.confirmLabel);
+			confirmBtn.setButtonText(deletionCountLabel(count));
 			confirmBtn.onClick(() => {
 				this.rematchChosen = false;
 				this.result = true;
@@ -170,7 +186,7 @@ export class TaskDeletionModal extends Modal {
 				this.rematchChosen = false;
 				this.result = false;
 				for (const it of this.items) if (!pendingDeletions.some(p => p.id === it.id)) pendingDeletions.push(it);
-				new Notice(`TickTickSync: deletion of ${this.items.length} task(s) skipped (no answer within ${PROMPT_TIMEOUT_MS.value / 1000}s). Sync again to retry.`, 10000);
+				new Notice(`TickTickSync: no answer in ${deletionPromptSeconds(this.items.length)}s — nothing was deleted. Run Synchronize to try again.`, 10000);
 				this.close();
 			}, deletionPromptTimeoutMs(this.items.length));
 			this.resolvePromise = (v) => {

@@ -165,31 +165,50 @@ export function formatPlannedDeletionLabel(item: PlannedDeletion): string {
 }
 
 /** ID-REBIND-UX (#217) — held modal / notices */
-export const REBIND_BUTTON_LABEL = 'Rebind vault to TickTick (no TT deletes)';
+export const REBIND_BUTTON_LABEL = 'Rebind vault lines (TickTick unchanged)';
 /** ARCH-SYNC #259: Rebind = Link (+ InsertLine); not a PushDeleteTT dialect. */
 export const REBIND_BUTTON_DESC =
-	'Link (привязка маркера): rewrite/bind vault markers from TickTick/local cache; insert a line only when none matches. Does not delete TickTick tasks.';
+	'Link these vault lines to the existing TickTick tasks. Inserts a line only when none matches. Deletes nothing.';
 export const REBIND_VAULT_WIPE_HINT =
-	'Lines labeled “Would delete from TickTick” mean the vault is missing line markers — Apply once would wipe those tasks in TickTick. After a restore, prefer Don’t delete or Rebind — not Apply once.';
+	'Lines marked “Would delete from TickTick” have no marker in the vault. “Delete in TickTick” would remove those tasks. After a restore, prefer “Don’t delete anything” or Rebind — never Delete.';
 export const REBIND_GUARD_NOTICE =
 	'Rebinding vault markers (TickTick kept). Deletions skipped.';
 
 /** UX-SYNC-ONE-FLOW / ARCH-SYNC #259 — held + Confirm framed as Sync discrepancies. */
-export const SYNC_DISCREPANCY_MODAL_TITLE = 'Sync discrepancies';
+export const SYNC_DISCREPANCY_MODAL_TITLE = 'Sync discrepancies — confirm deletions';
 export const SYNC_DISCREPANCY_MODAL_LEAD =
-	'Synchronize paused residual destructive deletes (PullStripVault / PushDeleteTT) after identity work. Mismatch ≠ auto-delete. List below is wipe candidates only — not DetachMarker (снять id, текст оставить). Creates and updates still run; the checkpoint stays until you apply deletions.';
-export const SYNC_DISCREPANCY_SKIP_LABEL = 'Don’t delete (keep as-is)';
-export const SYNC_DISCREPANCY_APPLY_LABEL = 'Apply once';
+	'Synchronize found lines in the vault that no longer match TickTick. Nothing has been deleted yet. Review the list, then choose what to do. Creates and updates have already run.';
+export const SYNC_DISCREPANCY_SKIP_LABEL = 'Don’t delete anything';
+export const SYNC_DISCREPANCY_APPLY_LABEL = 'Delete in TickTick';
 export const SYNC_DISCREPANCY_REPORT_LABEL = 'Open details';
 export const SYNC_DISCREPANCY_NOTIFY_HINT =
 	'Run Synchronize for Don’t delete / Rebind choices.';
 /** Confirm (PushDeleteTT authorize) shares the same Sync discrepancies surface. */
 export const SYNC_DISCREPANCY_CONFIRM_LEAD =
-	'Authorize deleting these tasks in TickTick (PushDeleteTT). Mismatch ≠ auto-delete. Don’t delete keeps TickTick as-is.';
+	'Deletion in TickTick happens only if you confirm. Closing this window deletes nothing.';
+
+/** "Delete N tasks in TickTick" — the count makes the destructive action explicit. */
+export function deletionCountLabel(count: number): string {
+	return `Delete ${count} task${count === 1 ? '' : 's'} in TickTick`;
+}
+
+/** Human wording for GuardReason codes. Reports keep the raw code. */
+export function guardReasonText(reason: GuardReason): string {
+	const map: Record<GuardReason, string> = {
+		'allow': 'within the safety threshold',
+		'disabled': 'safety checks are disabled',
+		'empty-dexie': 'the local sync cache is empty',
+		'incomplete-index': 'the local index is incomplete',
+		'empty-vault': 'the vault has no tracked tasks',
+		'empty-ticktick': 'TickTick returned no tasks',
+		'threshold': 'above the mass-delete safety threshold',
+	};
+	return map[reason] ?? reason;
+}
 
 /** ID-TEXT-NO-MARKER (#233): unmarked checkboxes bind only via Rebind — never silent auto-bind. */
 export const TEXT_NO_MARKER_POLICY =
-	'Unmarked checkboxes that match TickTick are not auto-bound on Synchronize. Use Rebind (or insert on Rematch) — never Apply once to “fix” missing markers.';
+	'Unmarked checkboxes that match TickTick are not auto-bound on Synchronize. Use Rebind (or insert on Rematch) — never “Delete in TickTick” to “fix” missing markers.';
 
 /**
  * ID-TT-GONE-DETACH / ID-MISSING-FROM-TT-BACKUP / ID-TT-RESTORE-OMITTED (#233):
@@ -560,7 +579,7 @@ export function guardNotice(decision: GuardDecision, choice: GuardChoice): strin
 			: choice === 'notify-only'
 				? `Nothing destructive was applied. Checkpoint unchanged. ${SYNC_DISCREPANCY_NOTIFY_HINT}`
 				: 'Nothing destructive was applied. Checkpoint unchanged.';
-	return `TickTickSync: ${decision.taskDeletions} task deletion(s) and ${decision.commentDeletions} comment deletion(s) held (${decision.reason}). ${held}`;
+	return `TickTickSync: ${decision.taskDeletions} task deletion(s) and ${decision.commentDeletions} comment deletion(s) held (${guardReasonText(decision.reason)}). ${held}`;
 }
 
 export function deletionReportPath(now: Date): string {

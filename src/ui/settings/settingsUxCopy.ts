@@ -30,7 +30,7 @@ export const SYNCED_LISTS_REMOVE_STALE = 'Remove from allow-list';
 export const PURGE_TRASH_DB_LABEL = 'Purge soft-deleted cache rows';
 export const PURGE_TRASH_DB_BUTTON = 'Purge soft-deleted cache rows';
 export const PURGE_TRASH_DB_HELP =
-	`When sync detaches or removes a task link, the plugin may keep a soft-deleted row in the ${LOCAL_SYNC_CACHE} for a while (retention days below). This button permanently deletes those soft-deleted rows only. It does not delete live TickTick tasks, vault lines, held deletions, or Skip/Apply once.`;
+	`When sync detaches or removes a task link, the plugin may keep a soft-deleted row in the ${LOCAL_SYNC_CACHE} for a while (retention days below). This button permanently deletes those soft-deleted rows only. It does not delete live TickTick tasks, vault lines, held deletions, or Don’t delete / Delete in TickTick choices.`;
 
 /** UX-SET-MAINT-SYNC-PRIMARY */
 export const MAINT_SYNC_PRIMARY_LABEL = 'Synchronize';
@@ -64,19 +64,19 @@ export type DeletionGlossaryTerm = {
 
 export const DELETION_GLOSSARY_HEADING = 'Deletion glossary';
 export const DELETION_GLOSSARY_INTRO =
-	'Safe exits: Don’t delete · Rebind (Link, no TT deletes) · Apply once only when authorizing a wipe. Unmarked lines bind only via Rebind (not silent auto-bind). Gone from TT / not in backup → detach markers, keep text — never invent TickTick from vault. After restore prefer Rebind/Don’t delete — not Apply once.';
+	'Safe exits: Don’t delete · Rebind (link lines, TickTick unchanged) · Delete in TickTick only when you mean to remove tasks. Unmarked lines bind only via Rebind (not silent auto-bind). Gone from TT / not in backup → detach markers, keep text — never invent TickTick from vault. After a restore prefer Rebind / Don’t delete — not Delete.';
 
 export const DELETION_GLOSSARY_TERMS: readonly DeletionGlossaryTerm[] = [
 	{
-		term: 'Sync discrepancies → Don’t delete / Rebind / Apply once',
+		term: 'Sync discrepancies → Don’t delete / Rebind / Delete in TickTick',
 		summary:
-			'One window (held + Confirm) for residual destructives after identity work. Don’t delete = keep as-is; Rebind = Link (+ InsertLine), no TT deletes; Apply once = PushDeleteTT wipe — avoid after restore. List shows wipe candidates only (not DetachMarker). Check sync cache is rare diagnostic, not a second sync.',
+			'One window (held + Confirm) for destructive changes after identity work. Don’t delete = keep TickTick as-is; Rebind = link vault lines to existing tasks (deletes nothing); Delete in TickTick = remove the listed tasks — avoid after a restore. The list shows only tasks that would be deleted (not detached lines). Check sync cache is a rare diagnostic, not a second sync.',
 		not: 'Not Purge; not Reset; not silent auto-bind; not Check sync cache.',
 	},
 	{
-		term: 'Confirm (PushDeleteTT) → Don’t delete / Rebind / Apply once',
+		term: 'Confirm (PushDeleteTT) → Don’t delete / Rebind / Delete in TickTick',
 		summary:
-			'Same Sync discrepancies surface under threshold: Don’t delete; Rebind = Link (+ InsertLine) when vault→TT rows have id+filePath (no TT deletes); Apply once = PushDeleteTT. Check residual Confirm uses the same buttons.',
+			'Same window under the threshold: Don’t delete; Rebind = link vault lines to existing tasks when vault→TT rows have id+filePath (deletes nothing); Delete in TickTick = PushDeleteTT. Check residual Confirm uses the same buttons.',
 		not: 'Not Skip-only held wording; not Purge; Rebind is not held-only.',
 	},
 	{

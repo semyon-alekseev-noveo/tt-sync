@@ -32,9 +32,9 @@ describe('UX-SYNC-ONE-FLOW', () => {
 
 	it('discrepancy modal copy is clear and wired into MassDeleteGuardModal', () => {
 		expect(SYNC_DISCREPANCY_MODAL_TITLE.toLowerCase()).toContain('discrepan');
-		expect(SYNC_DISCREPANCY_MODAL_LEAD.toLowerCase()).toMatch(/mismatch|destructive|residual/);
+		expect(SYNC_DISCREPANCY_MODAL_LEAD.toLowerCase()).toMatch(/nothing has been deleted/);
 		expect(SYNC_DISCREPANCY_SKIP_LABEL.toLowerCase()).toMatch(/don.?t delete/);
-		expect(SYNC_DISCREPANCY_APPLY_LABEL.toLowerCase()).toContain('apply once');
+		expect(SYNC_DISCREPANCY_APPLY_LABEL.toLowerCase()).toContain('delete');
 		expect(SYNC_DISCREPANCY_REPORT_LABEL.toLowerCase()).toMatch(/detail/);
 		const modal = readFileSync(join(__dirname, '../modals/MassDeleteGuardModal.ts'), 'utf8');
 		expect(modal).toContain('SYNC_DISCREPANCY_MODAL_TITLE');

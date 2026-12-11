@@ -3,6 +3,7 @@ import { deletionPromptTimeoutMs } from '@/modals/TaskDeletionModal';
 import {
 	canOfferRematch,
 	formatPlannedDeletionLabel,
+	guardReasonText,
 	isRestoreShapedHold,
 	previewItems,
 	REBIND_BUTTON_DESC,
@@ -50,9 +51,12 @@ export class MassDeleteGuardModal extends Modal {
 		const restoreShaped = isRestoreShapedHold(this.items);
 		contentEl.createEl('p', { text: SYNC_DISCREPANCY_MODAL_LEAD });
 		contentEl.createEl('p', {
-			text: `${this.decision.taskDeletions} task deletion(s) and ${this.decision.commentDeletions} comment deletion(s) (${this.decision.reason}). `
+			text: `${this.decision.taskDeletions} task deletion(s) and ${this.decision.commentDeletions} comment deletion(s) — `
 				+ `${this.decision.percent.toFixed(1)}% of ${this.decision.trackedTasks} tracked task(s).`,
 		});
+		const details = contentEl.createEl('details');
+		details.createEl('summary', { text: 'Technical details' });
+		details.createEl('p', { text: `Reason: ${guardReasonText(this.decision.reason)}` });
 		if (vaultWipeTt) {
 			contentEl.createEl('p', { text: REBIND_VAULT_WIPE_HINT });
 		}
@@ -78,14 +82,13 @@ export class MassDeleteGuardModal extends Modal {
 				.setDesc(REBIND_BUTTON_DESC)
 				.addButton(button => {
 					button.setButtonText(REBIND_BUTTON_LABEL);
-					button.setCta();
 					button.onClick(() => this.finish('rematch'));
 				});
 		}
 		new Setting(contentEl)
 			.setDesc(
 				restoreShaped
-					? 'Not recommended after restore/reset — wipes TickTick for missing vault markers.'
+					? 'Not recommended after a restore or reset: it deletes TickTick tasks whose vault marker is missing.'
 					: '',
 			)
 			.addButton(button => {

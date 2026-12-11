@@ -388,8 +388,8 @@ describe('EMPTY-SIDE-GUARD', () => {
 			{ id: 'x', kind: 'task', direction: 'ticktick-to-vault', action: 'detach' },
 		])).toBe(false);
 		expect(REBIND_BUTTON_LABEL.toLowerCase()).toContain('rebind');
-		expect(REBIND_BUTTON_LABEL.toLowerCase()).toContain('no tt deletes');
-		expect(REBIND_VAULT_WIPE_HINT.toLowerCase()).toMatch(/not apply once/);
+		expect(REBIND_BUTTON_LABEL.toLowerCase()).toContain('ticktick unchanged');
+		expect(REBIND_VAULT_WIPE_HINT.toLowerCase()).toMatch(/delete in ticktick/);
 		expect(guardNotice(
 			{ block: true, reason: 'threshold', taskDeletions: 2, commentDeletions: 0, percent: 50, trackedTasks: 4 },
 			'rematch',

@@ -438,12 +438,13 @@ describe('ARCH-SYNC-INTENT-IDENTITY (#259 Sync discrepancies UI)', () => {
 		expect(residual.some(p => plannedDeletionToSyncIntent(p).kind === 'DetachMarker')).toBe(false);
 	});
 
-	it('held + Confirm share Sync discrepancies Don’t delete / Apply once / Rebind=Link copy', () => {
+	it('held + Confirm share Sync discrepancies Don’t delete / Delete / Rebind copy', () => {
 		expect(SYNC_DISCREPANCY_MODAL_TITLE.toLowerCase()).toContain('discrepan');
 		expect(SYNC_DISCREPANCY_SKIP_LABEL.toLowerCase()).toMatch(/don.?t delete/);
-		expect(SYNC_DISCREPANCY_APPLY_LABEL.toLowerCase()).toContain('apply once');
-		expect(SYNC_DISCREPANCY_MODAL_LEAD.toLowerCase()).toMatch(/residual|destructive|pullstrip|pushdelete/);
-		expect(SYNC_DISCREPANCY_CONFIRM_LEAD.toLowerCase()).toMatch(/pushdelete|ticktick/);
+		expect(SYNC_DISCREPANCY_APPLY_LABEL.toLowerCase()).toContain('delete');
+		expect(SYNC_DISCREPANCY_MODAL_LEAD.toLowerCase()).toMatch(/nothing has been deleted/);
+		expect(SYNC_DISCREPANCY_MODAL_LEAD.toLowerCase()).not.toMatch(/pullstrip|pushdeletet|detachmarker|wipe candidates|identity work/);
+		expect(SYNC_DISCREPANCY_CONFIRM_LEAD.toLowerCase()).toMatch(/ticktick/);
 		expect(REBIND_BUTTON_DESC.toLowerCase()).toMatch(/link/);
 		expect(mismatchImpliesAutoPushDeleteTT()).toBe(false);
 
