@@ -6,7 +6,7 @@
  * system and an ordinary note in the other.
  */
 import { describe, expect, it } from 'vitest';
-import { compileProjectQuery } from '@/projectQuery';
+import { compileProjectQuery, projectQueryRequirements } from '@/projectQuery';
 
 const evalQuery = (query: string, input: Parameters<NonNullable<ReturnType<typeof compileProjectQuery>>>[0]) => {
 	const fn = compileProjectQuery(query);
@@ -53,5 +53,22 @@ describe('AF-PROJECT-QUERY', () => {
 		expect(compileProjectQuery('   ')).toBeUndefined();
 		expect(compileProjectQuery('#a and')).toBeUndefined();
 		expect(compileProjectQuery('(#a')).toBeUndefined();
+	});
+
+	it('derives what a newly created project note must carry', () => {
+		expect(projectQueryRequirements('#system/project and "10 Projects/"')).toEqual({
+			tags: ['system/project'], prefixes: ['10 Projects/'], frontmatter: {}, guaranteed: true,
+		});
+		expect(projectQueryRequirements('#project')).toMatchObject({ tags: ['project'], guaranteed: true });
+		expect(projectQueryRequirements('status=active and #area/work')).toMatchObject({
+			tags: ['area/work'], frontmatter: { status: 'active' }, guaranteed: true,
+		});
+	});
+
+	it('flags queries it cannot guarantee by editing a note', () => {
+		expect(projectQueryRequirements('#a or #b')?.guaranteed).toBe(false);
+		expect(projectQueryRequirements('not #inbox')?.guaranteed).toBe(false);
+		expect(projectQueryRequirements('"10 Projects/**"')?.guaranteed).toBe(false);
+		expect(projectQueryRequirements('')).toBeUndefined();
 	});
 });

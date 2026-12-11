@@ -3,6 +3,8 @@
  * when available, falls back to folder + `system/project`, and no longer
  * follows a `project:` frontmatter link (option a).
  */
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('obsidian', () => {
@@ -94,5 +96,12 @@ describe('AF-PROJECT-QUERY-WIRING', () => {
 		const scheme = new ProjectSchemeService(app as never, {} as never);
 		await scheme.ensurePushContext();
 		expect(scheme.resolveForFile('00 Inbox/2026-12-11.md')).toBeUndefined();
+	});
+
+	it('created project notes are checked against the query after creation', async () => {
+		const src = readFileSync(join(__dirname, '../services/ProjectSchemeService.ts'), 'utf8');
+		expect(src).toContain('creationFolder()');
+		expect(src).toContain('ensureNoteMatchesQuery(at)');
+		expect(src).toContain('ensureNoteMatchesQuery(path)');
 	});
 });

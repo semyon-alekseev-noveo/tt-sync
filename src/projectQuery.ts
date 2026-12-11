@@ -180,3 +180,57 @@ export function compileProjectQuery(query: string | undefined): ProjectQueryEval
 		try { return evaluate(ast, input); } catch { return false; }
 	};
 }
+
+export interface ProjectQueryRequirements {
+	/** Positive tags required by the query (`#tag` atoms outside `not`/`or`). */
+	tags: string[];
+	/** Positive path prefixes (`folder/` atoms outside `not`/`or`). */
+	prefixes: string[];
+	/** Frontmatter `key=value` requirements outside `not`/`or`. */
+	frontmatter: Record<string, string>;
+	/** False when the query has `or`/`not`/glob parts we cannot guarantee by editing a note. */
+	guaranteed: boolean;
+}
+
+function addRequirement(value: string, out: ProjectQueryRequirements): void {
+	const term = unquote(value);
+	if (!term) return;
+	if (term.startsWith('#')) {
+		const tag = term.slice(1);
+		if (tag && !out.tags.includes(tag)) out.tags.push(tag);
+		return;
+	}
+	const eq = term.indexOf('=');
+	if (eq >= 0) {
+		const key = term.slice(0, eq).trim();
+		if (key) out.frontmatter[key] = unquote(term.slice(eq + 1).trim());
+		return;
+	}
+	if (term.endsWith('/')) {
+		if (!out.prefixes.includes(term)) out.prefixes.push(term);
+		return;
+	}
+	// Glob or other path form: we cannot guarantee it by editing one note.
+	out.guaranteed = false;
+}
+
+/** What a newly created project note must carry to satisfy the query. */
+export function projectQueryRequirements(query: string | undefined): ProjectQueryRequirements | undefined {
+	const q = query?.trim();
+	if (!q) return undefined;
+	const tokens = tokenize(q);
+	if (!tokens?.length) return undefined;
+	const ast = new Parser(tokens).parse();
+	if (!ast) return undefined;
+	const out: ProjectQueryRequirements = { tags: [], prefixes: [], frontmatter: {}, guaranteed: true };
+	const visit = (node: Node, required: boolean): void => {
+		switch (node.type) {
+			case 'and': visit(node.left, required); visit(node.right, required); break;
+			case 'or': out.guaranteed = false; visit(node.left, false); visit(node.right, false); break;
+			case 'not': out.guaranteed = false; visit(node.child, false); break;
+			case 'atom': if (required) addRequirement(node.value, out); break;
+		}
+	};
+	visit(ast, true);
+	return out;
+}
