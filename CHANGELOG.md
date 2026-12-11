@@ -1,3 +1,12 @@
+### Iteration 2026-12-11 09:10 UTC
+
+- Context: Step 8 is signed off, but `PROJECT_STATE.md` / `PO_STATUS.md` still said the gate was closed and pinned 2.0.100.
+- Target: refresh the canonical status snapshot to 2.0.102 / gate signed off.
+- Actions log: both status docs now record **2.0.102** (`e8a889b`, `main.js` `a06809fc…f5dd`), tip `1d67440`, suite **1065/150**, AF-6 pass, AF-5 B / DEL accepted not-run; release paragraphs for 2.0.101 and 2.0.102 added.
+- Validation: docs-only; values cross-checked against the release assets and the gate evidence.
+- Problems: none.
+- References: `PROJECT_STATE.md`, `PO_STATUS.md`, `STEP8-LIVE-GATE/`, release 2.0.102
+
 ### Iteration 2026-12-11 08:50 UTC
 
 - Context: owner directed the live AF-6 row to run on the pilot; 2.0.102 is the released build.
