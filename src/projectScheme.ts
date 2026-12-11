@@ -26,9 +26,10 @@ export function isProjectParentDuplicateLine(
 	fm: Record<string, unknown> | undefined,
 	folder: string,
 	lineTaskId: string,
+	isProject: (path: string, fm: Record<string, unknown> | undefined) => boolean = (p, f) => isProjectNote(p, f, folder),
 ): boolean {
 	if (!lineTaskId?.trim() || !fm?.ticktick_id) return false;
-	if (!isProjectNote(path, fm, folder)) return false;
+	if (!isProject(path, fm)) return false;
 	return String(fm.ticktick_id).trim() === lineTaskId.trim();
 }
 
