@@ -221,8 +221,8 @@ Pass only with evidence: the note path, the `ticktick_id`, and either the journa
 
 | Date (UTC) | Vault | Build | Runner | Item | Result | Evidence |
 |------------|-------|-------|--------|------|--------|----------|
-| 2026-12-11 | Thinkpad-tts-test | 2.0.101 + PR build `a06809fc` | agent (CLI + REST) | Step 8 AF-6 (TT-side title/comment) | **pilot pass ×2 + control** | A/B: title + one TT comment → both in the note on the first Synchronize; C control: title only → no comment line. `BUG-COMMENT-TT-ONLY-WRITE-SKIP`. Evidence: `docs/pilot/results/STEP8-LIVE-GATE/2026-12-11-af6-reproof.md`. Live re-proof on 2.0.102 **blocked-owner**. |
-| 2026-12-11 | `<live-vault>` | 2.0.100 | owner + agent | Step 8 gate | **in progress**: AF-1–AF-4, AF-7, AF-8, NOTE-L3b **pass**; AF-5 A **pass**; AF-6 **fail**; AF-5 B / DEL **not run** | AF-6 → #348, fix #349 merged; re-proof pending on 2.0.101. Evidence: `docs/pilot/results/STEP8-LIVE-GATE/2026-12-11-run.md`. |
+| 2026-12-11 | Thinkpad-tts-test | 2.0.101 PR build + released 2.0.102 | agent (CLI + REST) | Step 8 AF-6 (TT-side title/comment) | **gate pass** | A/B title + one TT comment → both in the note on the first Synchronize; C control title only → no comment line; released-2.0.102 gate run D/E (title + comment) + F control pass. `BUG-COMMENT-TT-ONLY-WRITE-SKIP`. Gate **signed off** (owner-directed pilot run). Evidence: `docs/pilot/results/STEP8-LIVE-GATE/2026-12-11-af6-reproof.md`. |
+| 2026-12-11 | `<live-vault>` | 2.0.100 | owner + agent | Step 8 gate | **signed off**: AF-1–AF-4, AF-7, AF-8, NOTE-L3b **pass**; AF-5 A **pass**; AF-6 **pass on 2.0.102** (pilot); AF-5 B / DEL **not run** (accepted) | AF-6 → #348, fixed by #349 + #353. Evidence: `docs/pilot/results/STEP8-LIVE-GATE/2026-12-11-run.md`. |
 | 2026-11-06 | Thinkpad-tts-test | tip `76cf71c` / 2.0.96 (#296) | agent (CLI+MCP) | BUG-SYNC-OFF-REACTIVE-CREATE | **pass ×2 on initialized runtime**; first hot-swap **fail** | DON-253 unmarked line → no TT create; marked-line tag edit → same TT tags/etag/mtime; no new `edit-` journal; fixed-runtime reload also silent. Initial `plugin:reload` from pre-fix bundle leaked `6aedeaa7…` via stale handler (removed). No Apply once. `UX-OBS-TT-SOAK/52-…`. |
 | 2026-11-06 | Thinkpad-tts-test | tip 2.0.96 Sync off | owner + agent | BUG-SYNC-OFF-REACTIVE-CREATE | **fail** | `syncEnabled=false`; journal `edit-` create `6aedaecd…` + tag update on DON-253; toast looked like update-only. #295. `UX-OBS-TT-SOAK/52-…`. |
 | 2026-11-06 | Thinkpad-tts-test | tip `a1946a6` / 2.0.96 (#293) | agent (CLI+MCP) | BUG-GHOST-MARKER-AFTER-RESET | **pass** ×2 | Prove1 DON-253 Synchronize → nine `6ad332…` → `%%tt-detached%%`, keep `6aec9007…`; prove2 planted ghost on Законспектировать… → detach; no invent TT / no Apply once. Create `.match` live **not run**. `UX-OBS-TT-SOAK/51-…`. |
@@ -325,9 +325,9 @@ Pass only with evidence: the note path, the `ticktick_id`, and either the journa
 | 2026-10-24 | unit | tip (#104) | agent | TP-COMMENT-TT-DELETE | pass (unit) | Equal-key link stores the TickTick id; delete does not re-POST. Live re-prove **not run**. Evidence: `TP-COMMENT-TT-DELETE/104-api-seed-map.md`. |
 | 2026-10-23 | Thinkpad-tts-test | 2.0.85 | agent | TP-DELTA-MCP-RENAME / COMMENT / CLOSE-DELETE | pass / pass(MCP) / pass | App rename/comment **not run**. Evidence: `PERF-DELTA/84-tp-delta-pilot.md`. #84. |
 | 2026-10-26 | unit | #63 branch | agent | GAP-COMMENT-EDIT | pass (unit) | PUT for one vault-origin key change and for a linked title mismatch. Failed PUT falls back to delete+add. Remote-origin comment is not overwritten. Live **not run**. |
-| | `<live-vault>` | 2.0.100 | owner + agent | Step 8 | **in progress** | AF-6 pilot re-proof pass on the fix build; live re-proof pending on 2.0.102. |
+| | `<live-vault>` | 2.0.100 | owner + agent | Step 8 | **signed off** | AF-6 pass on 2.0.102 (pilot, owner-directed); AF-5 B / DEL accepted not-run. |
 
-Keep the result column honest until AF-6 is re-proved on `<live-vault>` with 2.0.102.
+Step 8 is signed off. AF-5 B (tag mode) and DEL remain `not run`.
 
 ## Live-vault rollout
 

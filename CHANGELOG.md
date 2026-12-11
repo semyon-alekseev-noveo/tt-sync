@@ -1,3 +1,12 @@
+### Iteration 2026-12-11 08:50 UTC
+
+- Context: owner directed the live AF-6 row to run on the pilot; 2.0.102 is the released build.
+- Target: run the gate row and sign Step 8 off honestly.
+- Actions log: gate fixture on `<pilot-vault>` with released **2.0.102** — D/E (title + one TT comment) and F (control): one Synchronize pulled both titles and both comments; F got no comment line. `2026-12-11-run.md` AF-6 → **pass**, gate → **signed off**; reproof file, INDEX and `ABYSS_FIRST_CASES` updated. AF-5 B (tag mode) and DEL remain `not run`.
+- Validation: `main.js` sha256 `a06809fc…f5dd`; `npx vitest run` → **1065 passed / 150 files** (docs-only change after the release).
+- Problems: AF-5 B still needs its own tag-mapping test; DEL was not exercised on live (accepted).
+- References: release 2.0.102, `2026-12-11-af6-reproof.md`, #348, #353
+
 ### Iteration 2026-12-11 08:40 UTC
 
 - Context: 2.0.102 is released (`e8a889b`, `main.js` sha256 `a06809fc…f5dd`), but the Step 8 docs still pinned 2.0.100.
