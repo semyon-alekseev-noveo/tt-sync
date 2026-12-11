@@ -1,3 +1,12 @@
+### Iteration 2026-12-11 08:40 UTC
+
+- Context: 2.0.102 is released (`e8a889b`, `main.js` sha256 `a06809fc…f5dd`), but the Step 8 docs still pinned 2.0.100.
+- Target: point the live-gate runbook at 2.0.102 and record the AF-6 live result honestly.
+- Actions log: runbook / click-by-step / detailed-test pins → **2.0.102** + `a06809fc…`; AF-6 re-proof evidence records pilot ×2 + control **pass** and live **blocked-owner** (the agent machine has only the pilot vault); INDEX + `ABYSS_FIRST_CASES` updated.
+- Validation: docs-only; release assets checked (`2.0.102`, non-prerelease, `main.js` sha matches the build).
+- Problems: the gate remains **unsigned** until the owner runs AF-6 on `<live-vault>`.
+- References: release 2.0.102, #353, `2026-12-11-af6-reproof.md`, AF-6
+
 ### Iteration 2026-12-11 08:20 UTC
 
 - Context: `abyss-mapping` carries the second half of the #348 comment fix (#353). 2.0.101 carries only the probe (#349), so AF-6 still fails on it.

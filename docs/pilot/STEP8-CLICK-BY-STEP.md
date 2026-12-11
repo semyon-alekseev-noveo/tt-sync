@@ -23,21 +23,21 @@
 
 ---
 
-## 2. Установка 2.0.100 в живой vault
+## 2. Установка 2.0.102 в живой vault
 
 1. Obsidian → **Settings** (шестерёнка внизу слева) → **Community plugins**.
 2. Убедитесь, что **BRAT** установлен. Откройте BRAT → **Add a beta plugin**.
-3. Вставьте `https://github.com/semyon-alekseev-noveo/tt-sync`, нажмите **Add plugin** — BRAT поставит последний **non-prerelease** (2.0.100).
+3. Вставьте `https://github.com/semyon-alekseev-noveo/tt-sync`, нажмите **Add plugin** — BRAT поставит последний **non-prerelease** (2.0.102).
 4. **Settings → Community plugins** → включите **TickTickSync (Abyss fork)**.
-5. Проверка версии: **Settings → Community plugins** → у плагина должно быть **2.0.100**.
+5. Проверка версии: **Settings → Community plugins** → у плагина должно быть **2.0.102**.
 
-> Если BRAT ставит pre-release — не продолжайте. Нужен именно релиз 2.0.100.
+> Если BRAT ставит pre-release — не продолжайте. Нужен именно релиз 2.0.102.
 
 ### 2.1. Проверка байтов (10 секунд)
 
 1. Откройте папку плагина: `<live-vault>/.obsidian/plugins/tickticksync-abyss/`.
 2. Найдите `main.js`, посмотрите размер/хэш. Ожидаемый `sha256`:
-   `70880221…7bf7ca` (полное значение — в runbook §1).
+   `a06809fc…f5dd` (полное значение — в runbook §1).
 3. Если хэш другой — **стоп**, записать и не синхронизировать.
 
 ---
@@ -79,7 +79,7 @@
 
 ## 5. Pre-flight на пилоте (до живого vault)
 
-Откройте `<pilot-vault>`, плагин 2.0.100, ручной Synchronize.
+Откройте `<pilot-vault>`, плагин 2.0.102, ручной Synchronize.
 
 ### 5.1. NOTE-L3b — комментарий доезжает
 
@@ -175,7 +175,7 @@
 | Поле | Значение |
 |---|---|
 | Дата/время | |
-| Версия / `main.js` sha256 | 2.0.100 / `70880221…` |
+| Версия / `main.js` sha256 | 2.0.102 / `a06809fc…` |
 | Бэкап | путь, размер |
 | AF-1…AF-8 | pass / fail / not run |
 | DEL | pass / not run |

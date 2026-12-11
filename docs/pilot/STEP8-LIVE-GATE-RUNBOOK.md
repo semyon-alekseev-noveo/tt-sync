@@ -13,7 +13,7 @@
 
 - [x] Required-CI gate on `abyss-mapping` (#172) — ruleset 27795106, verified 2026-11-21.
 - [x] All proof tails closed: `25`/`36` (#317), `41` (#318), `42` (#319), `#291` (#320), `#305`/`#306` live ×2 (#316/#324).
-- [x] **Release 2.0.100 exists and is installed.** Tag `2.0.100` = `5f3c0a8`, non-prerelease, `main.js` sha256 `70880221…7bf7ca`. It contains #334 + R1–R3 (2.0.99 did not).
+- [x] **Release 2.0.102 exists and is installed.** Tag `2.0.102` = `e8a889b`, non-prerelease, `main.js` sha256 `a06809fc…f5dd`. It contains #353 (2.0.101 carried only the #349 probe), plus #350/#351.
 - [x] **#202 glance** — Abyss-mode «Tasks folder» copy confirmed by eye 2026-11-22; classic/save rows unit-covered (#202 closed 2026-12-05).
 - [x] **Decision #1** — **A, decided 2026-12-05**: keep `taskIgnoreQuery` **empty** (narrow to legacy stub paths only if needed); do not rely on it for Inbox. Pilot is already `""` with Abyss Inbox `#inbox`. Recorded in `docs/pilot/results/UX-OBS-TT-SOAK/06-decision-ticktick-vs-abyss.md` and re-checked in live `data.json` before the first sync. Option B stays a later prod change.
 - [ ] **NOTE-L3b + CTX-D2 soak** — the two remaining pilot cases run on `<pilot-vault>` **in this same sitting, before** touching live (they are part of the combined gate, not separate tickets).
@@ -22,8 +22,8 @@
 
 ## 1. Install (live vault)
 
-1. BRAT add `tickticksync-abyss` from `semyon-alekseev-noveo/tt-sync` — pinned **2.0.100** release, not prerelease.
-2. Verify bytes: `sha256(main.js)` = `70880221…7bf7ca`.
+1. BRAT add `tickticksync-abyss` from `semyon-alekseev-noveo/tt-sync` — pinned **2.0.102** release, not prerelease.
+2. Verify bytes: `sha256(main.js)` = `a06809fc…f5dd`.
 3. Do **not** enable sync yet; apply the production preset (plan **8.1**): real list names in `syncedLists`, `syncScopeFolders` = the production folders, `syncEnabled` stays **false** (manual Synchronize only for the whole gate).
 
 ## 2. Pilot pre-flight (same sitting, `<pilot-vault>`)
