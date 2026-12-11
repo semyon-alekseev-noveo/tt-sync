@@ -6,6 +6,22 @@ Manual cases for behavior changes. Automated tests do not replace a row here.
 
 Pilot means `<pilot-vault>`, manual **Synchronize**, plugin id `tickticksync-abyss`. Do not use `<live-vault>`. A cloud agent does not mark a row passed. Status stays **not run** until a person or a local agent on that Obsidian records what they saw.
 
+## UX-MODAL-COPY — deletion modals say what the buttons do (AF-4 follow-up)
+
+Live finding (Step 8, AF-4, 2.0.100): the modal appeared and behaved correctly, but the copy was unclear — internal codenames in the lead, “Apply once” without a count, a Russian fragment inside English, and a timeout Notice that always said 15 s even when the timer was longer (`deletionPromptTimeoutMs` up to 180 s).
+
+Fix: `massDeleteGuard.ts` owns plain copy (`Sync discrepancies — confirm deletions`, `Don’t delete anything`, `Rebind vault lines (TickTick unchanged)`, `Delete in TickTick`), `deletionCountLabel(n)`, and `guardReasonText()`. `TaskDeletionModal` leads with the count, hides `Reason:` under “Technical details”, initializes `result = false`, and uses `deletionPromptSeconds()` in the footer and Notice. `MassDeleteGuardModal` shows a human reason and no longer marks Rebind as CTA. The Settings deletion glossary uses the same labels.
+
+Unit: `src/test/uxModalCopy.test.ts`; existing copy asserts updated in `archSyncIntentIdentity`, `uxSyncOneFlow`, `uxSyncConfirmRebind`, `massDeleteGuard`, `idChain233Honesty`, `uxSetPhase1.settingsCopy`.
+
+| Case | Steps | Expected | Pilot |
+|------|-------|----------|-------|
+| UX-MODAL-COPY lead | Unit: `SYNC_DISCREPANCY_MODAL_LEAD` + `CONFIRM_LEAD`. | Says “Nothing has been deleted yet”; no `PullStripVault` / `PushDeleteTT` / `DetachMarker` / “identity work” / “wipe candidates”. | unit **pass** (red → green) |
+| UX-MODAL-COPY count | Unit: `deletionCountLabel(1)` / `(3)`. | `Delete 1 task in TickTick` / `Delete 3 tasks in TickTick`; skip says “Don’t delete”. | unit **pass** |
+| UX-MODAL-COPY timeout | Unit: `deletionPromptSeconds(500)`. | Equals `Math.round(deletionPromptTimeoutMs(500)/1000)` (180), not the 15 s floor; modal source no longer divides `PROMPT_TIMEOUT_MS` directly. | unit **pass** |
+| UX-MODAL-COPY wiring | Source assert on `TaskDeletionModal.ts` / `MassDeleteGuardModal.ts`. | Count label used; `result = false`; guard reason rendered via `guardReasonText`. | unit **pass** |
+| UX-MODAL-COPY live | Pilot: delete a synced line → Synchronize → modal. | Lead reads as plain language; buttons `Don’t delete anything` / `Rebind vault lines (TickTick unchanged)` / `Delete 1 task in TickTick`; footer shows real seconds. | **not run** |
+
 ## UX-SET-STATUS-OFF-RO — status → list table read-only while the flag is OFF (R3, #332)
 
 Issue [#332](https://github.com/semyon-alekseev-noveo/tt-sync/issues/332), R3 of `docs/pilot/ABYSS-FORMAT-OFF-MATRIX.md` (accepted 2026-11-22). Previously the status → list editor lived only inside `{#if abyssTasksFormat}`, so turning the flag OFF hid it. R3: keep it **visible but read-only** when the flag is OFF and the Abyss config is present, with an «inactive» badge; rows become editable again when the flag is back on.

@@ -96,7 +96,7 @@ describe('UX-SYNC-CONFIRM-REBIND TaskDeletionModal / Confirm wiring', () => {
 		expect(REBIND_BUTTON_LABEL.toLowerCase()).toContain('rebind');
 		expect(SYNC_DISCREPANCY_MODAL_TITLE.toLowerCase()).toContain('discrepan');
 		expect(SYNC_DISCREPANCY_SKIP_LABEL.toLowerCase()).toMatch(/don.?t delete/);
-		expect(SYNC_DISCREPANCY_APPLY_LABEL.toLowerCase()).toContain('apply once');
+		expect(SYNC_DISCREPANCY_APPLY_LABEL.toLowerCase()).toContain('delete');
 	});
 
 	it('held + Confirm both wire Rebind button (tightens #259 copy-only hole)', () => {

@@ -20,7 +20,7 @@ describe('ID-TEXT-NO-MARKER', () => {
 		expect(TEXT_NO_MARKER_POLICY.toLowerCase()).toMatch(/not auto-bound/);
 		expect(TEXT_NO_MARKER_POLICY.toLowerCase()).toMatch(/rebind/);
 		expect(TEXT_NO_MARKER_POLICY.toLowerCase()).not.toMatch(/apply once to bind/);
-		expect(REBIND_BUTTON_LABEL.toLowerCase()).toContain('no tt deletes');
+		expect(REBIND_BUTTON_LABEL.toLowerCase()).toContain('ticktick unchanged');
 	});
 
 	it('unmarked matching Dexie → held Rebind path, not allow-by-default', () => {

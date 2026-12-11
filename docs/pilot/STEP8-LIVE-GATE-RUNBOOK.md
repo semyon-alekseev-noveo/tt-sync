@@ -41,7 +41,7 @@ Run in this order; record each row pass/fail/not-run in the results log (`docs/p
 | 1 | AF-1 | New checkbox in a scoped note, manual Synchronize | task lands in the mapped production list; marker written; one Notice |
 | 2 | AF-2 | Edit title + tags on a synced line | update lands; no duplicate task |
 | 3 | AF-3 | Reparent a line (Abyss nest) | TT `parentId` follows (see 137b) |
-| 4 | AF-4 | Delete a whole synced line, then Synchronize | **only here** may PushDeleteTT Confirm appear; choose Apply once → task deleted in TT — or Don't delete to keep |
+| 4 | AF-4 | Delete a whole synced line, then Synchronize | **only here** may PushDeleteTT Confirm appear; choose **Delete in TickTick** (the label shows the count) → task deleted in TT — or **Don’t delete anything** to keep |
 | 5 | AF-5 | `#gtd/*` stage tag change | mover-wins list + exactly one stage tag |
 | 6 | AF-6 | TT-side title/comment change → Synchronize | lands in the note, comment thread updated (NOTE-BODY paths intact) |
 | 7 | AF-7 | Out-of-scope folder line | untouched |
@@ -53,7 +53,7 @@ Between rows: check «Sync completed» notice, no silent red Notice (fail-closed
 
 ## 4. Stop conditions
 
-- Any PushDeleteTT/Sync discrepancies modal you cannot explain from the case table → **Don't delete**, stop, record, bring back to pilot.
+- Any PushDeleteTT/Sync discrepancies modal you cannot explain from the case table → **Don’t delete anything**, stop, record, bring back to pilot.
 - Journal shows `create` for a task that should have re-attached → stop (dup-create family, #279–#281 behavior should prevent; if not — stop).
 - Any Notice «Sync failed» → checkpoint is honest and held (fail-closed); note the message, re-run once, then stop.
 

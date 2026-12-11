@@ -445,7 +445,7 @@ export class TaskDeletionHandler {
 		if (!prompt.confirmed) {
 			if (!prompt.suppressedPending) {
 				const msg = prompt.timedOut
-					? 'TickTickSync: TickTick tasks were not deleted (dialog timed out). Run Synchronize again and choose Apply once on Sync discrepancies.'
+					? 'TickTickSync: TickTick tasks were not deleted (dialog timed out). Run Synchronize again and choose Delete in TickTick in the Sync discrepancies window.'
 					: 'TickTickSync: TickTick tasks were not deleted. Choose Don’t delete / Rebind on Sync discrepancies, restore the task lines in Obsidian, or delete the tasks in TickTick manually.';
 				new Notice(msg, 8000);
 			}

@@ -1,3 +1,12 @@
+### Iteration 2026-12-11 06:15 UTC
+
+- Context: Step 8 live gate, AF-4 — the deletion modal behaved correctly, but the owner could not tell what the buttons do. Lead used internal codenames (`PullStripVault` / `PushDeleteTT` / `DetachMarker`), the destructive button said “Apply once” with no count, and a Russian fragment sat inside English copy.
+- Target: plain-language copy for both deletion modals, the Settings glossary and the timeout Notice.
+- Actions log: `massDeleteGuard.ts` — title now «Sync discrepancies — confirm deletions», lead has no codenames, destructive label is `Delete in TickTick` (modal renders `Delete N task(s) in TickTick`), Rebind → `Rebind vault lines (TickTick unchanged)`, skip → `Don’t delete anything`; new `guardReasonText` maps guard codes to human text (reports keep the code); new `deletionCountLabel`. `TaskDeletionModal` shows the count, moves `Reason:` into “Technical details”, initializes `result = false`, and the timeout Notice/footer now use `deletionPromptSeconds()` — previously the Notice always claimed 15 s while the timer could run to 180 s. `MassDeleteGuardModal` drops `setCta` on Rebind. `settingsUxCopy.ts` glossary and `TaskDeletionHandler` timeout Notice use the same labels.
+- Validation: `npx vitest run` → **1062 passed / 149 files**; `npm run build` OK; `check:cycles` 56; `check:sizes` 0 exceptions.
+- Problems: `npm run check` (`tsc --noEmit`) reports **35 pre-existing errors** on this tip (`scan.ts` / `ITask` drift, `TaskDeletionHandler` host types) — same count on `faa9da7` without this diff; CI does not run it. Pilot glance of the new copy **not run** — AF-4 copy stays unverified until the next pilot pass.
+- References: `uxModalCopy.test.ts`, `massDeleteGuard.ts`, `TaskDeletionModal.ts`, `MassDeleteGuardModal.ts`, `settingsUxCopy.ts`, AF-4
+
 ### Iteration 2026-12-07 08:10 UTC
 
 - Context: Step 8 live gate, AF-6 — a TT-side comment added with a title edit did not arrive on the first Synchronize (arrived later after a vault edit). Filed as **#348**.
