@@ -1,3 +1,12 @@
+### Iteration 2026-12-11 08:20 UTC
+
+- Context: `abyss-mapping` carries the second half of the #348 comment fix (#353). 2.0.101 carries only the probe (#349), so AF-6 still fails on it.
+- Target: release **2.0.102** from `abyss-mapping`.
+- Actions log: bumped `manifest.json` / `package.json` / `package-lock.json` / `versions.json` to **2.0.102**. Release content: `BUG-COMMENT-TT-ONLY-WRITE-SKIP` — an empty vault with a known positive `remoteCommentCount` no longer skips the Comments GET, so TT-only comments reach the note; AF-6 pilot proof ×2 + control.
+- Validation: `npx vitest run` → **1065 passed / 150 files**; build OK; `check:cycles` 56; `check:sizes` 0 exceptions. Release workflow re-runs tests, version match, ancestor, no-retag.
+- Problems: AF-6 live re-proof on `<live-vault>` still **pending**; the gate stays unsigned.
+- References: #348, #353, `2026-12-11-af6-reproof.md`, release 2.0.102
+
 ### Iteration 2026-12-11 07:55 UTC
 
 - Context: the AF-6 re-proof on 2.0.101 (pilot) still lost a TT-only comment. The #349 probe ran (`write-trace` `reason: "behindComments"`), but the write-side skip dropped the comment before `_apiComments` reached `convertTaskToLine`.
