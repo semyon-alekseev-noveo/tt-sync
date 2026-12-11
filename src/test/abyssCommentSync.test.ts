@@ -104,6 +104,10 @@ describe('abyssCommentSync', () => {
 		// Slice 4: no Abyss bullets and no maps → no Comments GET on quiet sweep.
 		expect(canSkipAbyssCommentNetwork([], [], undefined)).toBe(true);
 		expect(canSkipAbyssCommentNetwork(['\t- > description only'], [], undefined)).toBe(true);
+		// BUG-COMMENT-TT-ONLY-WRITE-SKIP: a known positive count means TT-only comments,
+		// so the empty-vault skip must not fire (#348 follow-up, AF-6 live repro).
+		expect(canSkipAbyssCommentNetwork([], [], 1)).toBe(false);
+		expect(canSkipAbyssCommentNetwork([], [], 0)).toBe(true);
 	});
 
 	it('TP-IDLE-EMPTY-SWEEP: syncAbyssCommentsToTickTick skips GET when no threads and no maps', async () => {

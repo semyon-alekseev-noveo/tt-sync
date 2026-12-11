@@ -6,6 +6,23 @@ Manual cases for behavior changes. Automated tests do not replace a row here.
 
 Pilot means `<pilot-vault>`, manual **Synchronize**, plugin id `tickticksync-abyss`. Do not use `<live-vault>`. A cloud agent does not mark a row passed. Status stays **not run** until a person or a local agent on that Obsidian records what they saw.
 
+## BUG-COMMENT-TT-ONLY-WRITE-SKIP — TT-only comment dropped before the vault write (#348 follow-up)
+
+AF-6 failed live on 2.0.100; #349 fixed the probe, but the 2.0.101 pilot re-run still lost the comment. `write-trace.jsonl` showed `reason: "behindComments"`, so the GET ran — the write dropped it.
+
+Root cause: `canSkipAbyssCommentNetwork` returned `true` for “empty vault + no maps” regardless of a known positive `remoteCommentCount`, so `preparePersistNetwork` skipped the GET and `_apiComments` never reached `convertTaskToLine`.
+
+Fix: the empty-vault skip fires only when the count is `0` or unknown. Unknown still skips (TP-IDLE-ZERO quiet sweep); a known positive count means TT-only comments and must be fetched.
+
+Unit: `bugCommentTtOnlyWriteSkip.test.ts` + tightened cases in `abyssCommentSync.test.ts`.
+
+| Case | Steps | Expected | Pilot |
+|------|-------|----------|-------|
+| BUG-COMMENT-TT-ONLY-WRITE-SKIP predicate | Unit: `canSkipAbyssCommentNetwork([], [], n)`. | `1` / `3` → false; `0` / `undefined` → true. | unit **pass** (red → green) |
+| BUG-COMMENT-TT-ONLY-WRITE-SKIP wiring | Source assert on `fileOperation.ts`. | Predicate still gates `preparePersistNetwork`; idle skip still `continue`s. | unit **pass** |
+| BUG-COMMENT-TT-ONLY-WRITE-SKIP live | Pilot: title edit + one TT comment → **one** Synchronize; control: title only. | A/B: title and comment line on the first run; C: no comment line. | **pass ×2 + control** 2026-12-11 (`2026-12-11-af6-reproof.md`) |
+| BUG-COMMENT-TT-ONLY-WRITE-SKIP live-vault | Same fixture on `<live-vault>` with 2.0.102. | Same as pilot. | **not run** |
+
 ## UX-MODAL-COPY — deletion modals say what the buttons do (AF-4 follow-up)
 
 Live finding (Step 8, AF-4, 2.0.100): the modal appeared and behaved correctly, but the copy was unclear — internal codenames in the lead, “Apply once” without a count, a Russian fragment inside English, and a timeout Notice that always said 15 s even when the timer was longer (`deletionPromptTimeoutMs` up to 180 s).
