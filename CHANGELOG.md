@@ -1,3 +1,12 @@
+### Iteration 2026-12-11 07:05 UTC
+
+- Context: `abyss-mapping` carries the #348 comment-lag fix (#349), the UX-MODAL-COPY rewrite (#350) and the Step 8 evidence / tag-mapping docs (#351). 2.0.100 does not carry the comment fix, so AF-6 cannot be re-proved on it.
+- Target: release **2.0.101** from `abyss-mapping`.
+- Actions log: bumped `manifest.json` / `package.json` / `package-lock.json` / `versions.json` to **2.0.101**. Release content: BUG-COMMENT-TT-ONLY-LAG (#348) — probe TickTick comments when a behind task has a known/stale `commentCount`; UX-MODAL-COPY (#350) — plain-language deletion modals, real timeout seconds in the Notice; docs (#351) — Step 8 live-gate evidence, tag-mapping vs `abyssTasksFormat` OFF analysis.
+- Validation: `npx vitest run` → **1062 passed / 149 files**; build OK; `check:cycles` 56; `check:sizes` 0 exceptions. Release workflow re-runs tests, version match, ancestor, no-retag.
+- Problems: live gate is **not signed off** — AF-6 must be re-proved on 2.0.101 (title + TickTick comment, one Synchronize); AF-5 B and DEL stay `not run`.
+- References: #348, #349, #350, #351, `STEP8-LIVE-GATE/2026-12-11-run.md`, release 2.0.101
+
 ### Iteration 2026-12-11 06:40 UTC
 
 - Context: the Step 8 live session ran on `<live-vault>` (2.0.100); the owner also asked to separate tag↔tag mapping from turning `abyssTasksFormat` off.
