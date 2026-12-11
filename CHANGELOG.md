@@ -1,3 +1,12 @@
+### Iteration 2026-12-11 10:20 UTC
+
+- Context: Abyss and TTS had two different project definitions (Abyss: `projects.membershipQuery` over path/tags/frontmatter; TTS: `projectsFolder` + `system/project`, plus `project:` links). The owner chose: TTS reads `membershipQuery`; `project:` links are no longer followed.
+- Target: one project resolver shared with Abyss.
+- Actions log: new `src/projectQuery.ts` (and/or/not, parentheses, `#tag` + children, `key=value`, `folder/`, glob) and `src/abyssPluginData.ts`; `ProjectSchemeService` hydrates the query in `ensurePushContext`/`run`, uses it for `projectNotes`/`resolveForFile`/duplicate-line guard, and falls back to folder + `system/project` when Abyss data is absent. `resolveForFile` no longer follows `project:` (option a). Created/adopted notes are now checked against the query: `creationFolder()` takes a single path prefix from the query, `ensureNoteMatchesQuery()` adds the required tags/frontmatter, and unguaranteeable queries (`or`/`not`/glob) produce a warning instead of a silent miss. New units `projectQuery.test.ts`, `projectSchemeQuery.test.ts`; `isProjectParentDuplicateLine` accepts an optional project predicate.
+- Validation: `npx vitest run` → **1075 passed / 152 files**; `check:cycles` / `check:sizes` clean. `npm run check` still has the same 35 pre-existing errors as the base tip.
+- Problems: live pilot row `AF-PROJECT-QUERY-LIVE` **not run**; an Abyss query that uses `or`/`not`/glob cannot be guaranteed on a created note (warning is shown, the note is left as-is).
+- References: `AF-PROJECT-QUERY`, `AF-PROJECT-CREATE-MATCH`, `projectQuery.test.ts`, `projectSchemeQuery.test.ts`
+
 ### Iteration 2026-12-11 09:40 UTC
 
 - Context: owner asked to formalize AF-5 B (tag↔tag mapping) and to clean the pilot fixtures.

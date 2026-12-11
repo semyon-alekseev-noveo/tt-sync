@@ -6,6 +6,24 @@ Manual cases for behavior changes. Automated tests do not replace a row here.
 
 Pilot means `<pilot-vault>`, manual **Synchronize**, plugin id `tickticksync-abyss`. Do not use `<live-vault>`. A cloud agent does not mark a row passed. Status stays **not run** until a person or a local agent on that Obsidian records what they saw.
 
+## AF-PROJECT-QUERY — project membership comes from Abyss `membershipQuery`
+
+Decision 2026-12-11 (owner): a project is whatever Abyss says it is. TTS stops using a separate folder+tag rule when Abyss data exists, and no longer follows `project:` frontmatter links (option a — the owner does not use them). Project status stays unsynced (TT has no project status).
+
+- `src/projectQuery.ts` — parser/evaluator for `and/or/not`, parentheses, `#tag` (+ children), `key=value`, `folder/`, glob.
+- `src/abyssPluginData.ts` — reads `.obsidian/plugins/abyss-tasks/data.json` (`projects.membershipQuery`, `projects.createFolder`, `inbox`).
+- `ProjectSchemeService` — hydrates the query in `ensurePushContext`/`run`; `isProjectPath` = query, else folder + `system/project`; `resolveForFile` no longer follows `project:`. Created/adopted notes: `creationFolder()` uses a single path prefix from the query; `ensureNoteMatchesQuery()` adds required tags/frontmatter and warns when the query has `or`/`not`/glob.
+
+Unit: `projectQuery.test.ts`, `projectSchemeQuery.test.ts`.
+
+| Case | Steps | Expected | Pilot |
+|------|-------|----------|-------|
+| AF-PROJECT-QUERY | Unit: query grammar matrix (tag/child, key=value, prefix, glob, and/or/not, parentheses, broken input). | Matches Abyss semantics; broken query → `undefined` (fallback). | unit **pass** (red → green) |
+| AF-PROJECT-QUERY-WIRING | Unit: Abyss query `#myproj`; note outside `10 Projects/` with that tag and `ticktick_id`. | `resolveForFile` returns the parent. A folder+`system/project` note rejected by the query is **not** a project. | unit **pass** |
+| AF-PROJECT-NO-LINK | Unit: ordinary note with `project: [[Kitchen]]` and `ticktick_id`. | `resolveForFile` is `undefined` (option a). | unit **pass** |
+| AF-PROJECT-CREATE-MATCH | Unit: `projectQueryRequirements` + source assert on the creation path. | A created/adopted project note is checked against the query; required tags/frontmatter are added; a single query prefix becomes the folder; `or`/`not`/glob → warning, not a silent miss. | unit **pass** |
+| AF-PROJECT-QUERY-LIVE | Pilot: with the Abyss query active, resolve a project note and synchronize a child. | Project parent link still resolves; no `project:` routing; no duplicate parents. | **not run** |
+
 ## AF-5 B — `tagMappings` (tag↔tag) pilot run (2.0.102)
 
 Formalizes the tag-mapping scenario from `docs/pilot/TAG-MAPPING-AND-FMT-OFF.md` §5. `tagMappings` is a transport rename and is independent of `abyssTasksFormat`; this run covers push, pull and the stage guard.

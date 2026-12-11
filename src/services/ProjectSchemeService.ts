@@ -9,9 +9,11 @@ import log from '@/utils/logger';
 import { commitFrontMatter, commitVaultText, readNoteForWrite, syncRead } from '@/sync/vault-io';
 import { traceWrite } from '@/services/writeTrace';
 import {
-	isProjectNote, isSchemeParentTask, isProjectParentDuplicateLine, linkTarget, isDoneStatus, planProjects, renderProjectNote, renderProjectTemplate, sanitizeTitle, pickProjectNote, planTitle,
+	isProjectNote, isSchemeParentTask, isProjectParentDuplicateLine, isDoneStatus, planProjects, renderProjectNote, renderProjectTemplate, sanitizeTitle, planTitle, fmTags,
 	STATUS_ACTIVE, STATUS_DONE, repairProjectNoteTasks, type NoteSide, type ParentSide, type Snap, stripFileLinks,
 } from '@/projectScheme';
+import { compileProjectQuery, projectQueryRequirements, type ProjectQueryEvaluator } from '@/projectQuery';
+import { readAbyssPluginData } from '@/abyssPluginData';
 import { formatTaskCreateSkippedNotice, formatTaskReattachedNotice } from '@/ui/notices/taskLifecycleNotices';
 
 export class ProjectSchemeService {
@@ -21,6 +23,9 @@ export class ProjectSchemeService {
 	/** Projects list is not in syncedLists: the scheme does nothing (no pull, no push). */
 	private blocked = false;
 	private parentLimit: TaskSyncLimitOptions = {};
+	/** Abyss `projects.membershipQuery`; undefined = legacy folder+tag rule. */
+	private projectQuery?: ProjectQueryEvaluator;
+	private projectQuerySource?: string;
 
 	constructor(private app: App, private plugin: PluginContext) {}
 
@@ -34,6 +39,7 @@ export class ProjectSchemeService {
 	 */
 	async ensurePushContext(): Promise<void> {
 		if (!this.enabled()) return;
+		await this.hydrateProjectQuery();
 		const lists = await getAllProjects();
 		const pl = resolveProjectsList(lists, getSettings().projectsListName, getSettings().projectsListId);
 		this.listId = pl?.id ?? '';
@@ -46,13 +52,76 @@ export class ProjectSchemeService {
 		this.parents = next;
 	}
 	private folder() { return (getSettings().projectsFolder ?? '10 Projects').replace(/^\/+|\/+$/g, ''); }
+
+	/** Read Abyss project membership once per sync; fall back to folder+tag when absent. */
+	private async hydrateProjectQuery(): Promise<void> {
+		const data = await readAbyssPluginData(this.app);
+		const q = data?.membershipQuery?.trim();
+		this.projectQuerySource = q;
+		this.projectQuery = q ? compileProjectQuery(q) : undefined;
+	}
+
+	/** All tags Abyss would see: frontmatter + inline tags from the metadata cache. */
+	private noteTags(path: string, fm: Record<string, unknown> | undefined): string[] {
+		const out = new Set(fmTags(fm));
+		const f = this.app.vault.getAbstractFileByPath(path);
+		if (f instanceof TFile) {
+			const cache = this.app.metadataCache.getFileCache(f);
+			for (const t of cache?.tags ?? []) out.add(t.tag.replace(/^#/, '').trim().toLowerCase());
+		}
+		return [...out];
+	}
+
+	/** Project membership: Abyss query when available, else the legacy folder+`system/project` rule. */
+	private isProjectPath(path: string, fm: Record<string, unknown> | undefined): boolean {
+		if (this.projectQuery) {
+			return this.projectQuery({ path, tags: this.noteTags(path, fm), frontmatter: fm });
+		}
+		return isProjectNote(path, fm, this.folder());
+	}
+
+	/** Folder for new project notes: a single path prefix from the query, else `projectsFolder`. */
+	private creationFolder(): string {
+		const req = projectQueryRequirements(this.projectQuerySource);
+		const prefix = req?.prefixes.length === 1 ? req.prefixes[0] : undefined;
+		return (prefix ?? this.folder()).replace(/^\/+|\/+$/g, '');
+	}
+
+	/** Best effort: make a TTS-created/adopted note satisfy the Abyss query. */
+	private async ensureNoteMatchesQuery(path: string): Promise<void> {
+		if (!this.projectQuery) return;
+		const fm = this.fm(path);
+		if (this.isProjectPath(path, fm)) return;
+		const req = projectQueryRequirements(this.projectQuerySource);
+		const f = this.app.vault.getAbstractFileByPath(path);
+		if (!(f instanceof TFile) || !req?.guaranteed) {
+			log.warn(`ProjectScheme: «${path}» does not satisfy Abyss membershipQuery; adjust the query or the note`);
+			new Notice(`Project note «${path}» does not match the Abyss project query.`, 10000);
+			return;
+		}
+		await commitFrontMatter(this.app, f, front => {
+			const cur = Array.isArray(front.tags) ? front.tags.map(String) : [];
+			const add = req.tags.filter(t => !cur.includes(t));
+			if (add.length) front.tags = [...cur, ...add];
+			for (const [k, v] of Object.entries(req.frontmatter)) if (front[k] === undefined) front[k] = v;
+		});
+		const merged = { ...(fm ?? {}) } as Record<string, unknown>;
+		for (const [k, v] of Object.entries(req.frontmatter)) if (merged[k] === undefined) merged[k] = v;
+		const tags = new Set(fmTags(merged));
+		for (const t of req.tags) tags.add(t.replace(/^#/, '').toLowerCase());
+		const ok = this.projectQuery({ path, tags: [...tags], frontmatter: merged });
+		if (!ok) {
+			log.warn(`ProjectScheme: «${path}» still does not satisfy Abyss membershipQuery after tagging`);
+			new Notice(`Project note «${path}» still does not match the Abyss project query.`, 10000);
+		}
+	}
 	private tags() { return getSettings().projectTaskTags?.length ? getSettings().projectTaskTags : ['project', 'obsidian']; }
 
 	isParentId(id: string | undefined | null): boolean { return !!id && this.parents.has(id); }
 	noteForParent(id: string | undefined | null): string | undefined { return id ? this.parents.get(id) : undefined; }
 	/** Checkbox line that reuses the note's `ticktick_id` (invalid; parent is not a line). */
 	lineDuplicatesProjectParent(path: string, lineTaskId: string): boolean {
-		return isProjectParentDuplicateLine(path, this.fm(path), this.folder(), lineTaskId);
+		return isProjectParentDuplicateLine(path, this.fm(path), this.folder(), lineTaskId, (p, f) => this.isProjectPath(p, f));
 	}
 	/** A TickTick task that represents a project (never written as a line). */
 	isParentTask(t: ITask): boolean {
@@ -69,21 +138,9 @@ export class ProjectSchemeService {
 	/** Project of a file: the note itself, or the note its `project:` frontmatter links to. */
 	resolveForFile(path: string): { parentId: string; listId: string } | undefined {
 		if (!this.enabled() || !this.listId || this.blocked) return undefined;
-		let fm = this.fm(path);
-		let projPath = path;
-		if (!fm || !isProjectNote(path, fm, this.folder())) {
-			const target = linkTarget(fm?.project);
-			if (!target) return undefined;
-			const dest = this.app.metadataCache.getFirstLinkpathDest(target, path);
-			projPath = dest?.path ?? '';
-			fm = projPath ? this.fm(projPath) : undefined;
-			if (!projPath || !isProjectNote(projPath, fm, this.folder())) {
-				// same-named non-project note shadows the project: fall back to project notes by name
-				const alt = pickProjectNote(target, this.projectNotes().map(n => n.path));
-				if (!alt) return undefined;
-				projPath = alt; fm = this.fm(alt);
-			}
-		}
+		const fm = this.fm(path);
+		// Option (a): project membership is the note itself (Abyss containment), not a `project:` link.
+		if (!this.isProjectPath(path, fm)) return undefined;
 		const id = fm?.ticktick_id ? String(fm.ticktick_id) : '';
 		return id ? { parentId: id, listId: this.listId } : undefined;
 	}
@@ -107,7 +164,7 @@ export class ProjectSchemeService {
 
 	private projectNotes(): NoteSide[] {
 		return this.app.vault.getMarkdownFiles()
-			.filter(f => isProjectNote(f.path, this.fm(f.path), this.folder()))
+			.filter(f => this.isProjectPath(f.path, this.fm(f.path)))
 			.map(f => {
 				const fm = this.fm(f.path);
 				return { path: f.path, title: f.basename, id: fm?.ticktick_id ? String(fm.ticktick_id) : undefined, done: isDoneStatus(fm?.status) };
@@ -130,6 +187,7 @@ export class ProjectSchemeService {
 	/** Run before upstream processes `updated` (TickTick tasks changed since checkpoint). */
 	async run(updated: ITask[]): Promise<void> {
 		if (!this.enabled()) return;
+		await this.hydrateProjectQuery();
 		const lists = await getAllProjects();
 		const pl = resolveProjectsList(lists, getSettings().projectsListName, getSettings().projectsListId);
 		this.listId = pl?.id ?? '';
@@ -233,24 +291,27 @@ export class ProjectSchemeService {
 					snap[created.id] = { noteDone: a.note.done, ttDone: a.note.done };
 				} else if (a.type === 'createNote') {
 					const title = sanitizeTitle(a.parent.title) || a.parent.id;
-					const path = `${this.folder()}/${title}.md`;
+					const folder = this.creationFolder();
+					const path = `${folder}/${title}.md`;
 					// note already exists elsewhere (e.g. projects folder changed mid-run): adopt and move it, never duplicate
 					const existing = this.app.vault.getMarkdownFiles().find(f => String(this.fm(f.path)?.ticktick_id ?? '') === a.parent.id);
 					if (existing) {
-						if (!this.app.vault.getAbstractFileByPath(this.folder())) await this.app.vault.createFolder(this.folder());
+						if (!this.app.vault.getAbstractFileByPath(folder)) await this.app.vault.createFolder(folder);
 						let at = existing.path;
 						if (!this.app.vault.getAbstractFileByPath(path)) {
 							traceWrite(this.app, 'ProjectSchemeService', existing.path, 'vault.rename', { to: path, reason: 'adopt' });
 							await this.app.vault.rename(existing, path);
 							at = path;
 						}
+						await this.ensureNoteMatchesQuery(at);
 						log.info(`ProjectScheme: adopted existing project note ${existing.path} -> ${at}`);
 						this.parents.set(a.parent.id, at);
 						continue;
 					}
-					if (!this.app.vault.getAbstractFileByPath(this.folder())) await this.app.vault.createFolder(this.folder());
+					if (!this.app.vault.getAbstractFileByPath(folder)) await this.app.vault.createFolder(folder);
 					if (!this.app.vault.getAbstractFileByPath(path))
 						await this.app.vault.create(path, await this.renderNote({ title, ticktickId: a.parent.id, note: a.parent.content, done: a.parent.done, now: new Date() }));
+					await this.ensureNoteMatchesQuery(path);
 					this.parents.set(a.parent.id, path);
 					snap[a.parent.id] = { noteDone: a.parent.done, ttDone: a.parent.done };
 				} else if (a.type === 'setParentDone') {
