@@ -1,3 +1,12 @@
+### Iteration 2026-12-11 09:40 UTC
+
+- Context: owner asked to formalize AF-5 B (tag↔tag mapping) and to clean the pilot fixtures.
+- Target: run and document the tag-mapping scenario; record the adjacent defect.
+- Actions log: pilot fixtures (`00 Inbox/af6-*`, 6 TT tasks) removed and `tagMappings` restored to `[]`. AF-5 B on 2.0.102 — `area/work` → TT `work` (push), TT `office` → `#office` (pull), `#gtd/next` stripped with the list staying Inbox (stage guard): all **pass**. New evidence `docs/pilot/results/TAG-MAPPING/`; cases `AF-TAG-MAP-PUSH/PULL/STAGE-GUARD` added; `TEST_PLAN` section; spec §5 updated. Found `BUG-TAG-API-ONLY-REVERT` (**#357**): a tag-only REST edit does not bump `modifiedTime`, is not pulled, and is reverted by the next push.
+- Validation: docs-only; behaviour observed live on the pilot; `npx vitest run` → **1065 / 150**.
+- Problems: #357 open; tag-only **app** edits are expected to work (they bump `modifiedTime`) but were not re-proved separately.
+- References: #357, `TAG-MAPPING/2026-12-11-af5b.md`, `TAG-MAPPING-AND-FMT-OFF.md`
+
 ### Iteration 2026-12-11 09:10 UTC
 
 - Context: Step 8 is signed off, but `PROJECT_STATE.md` / `PO_STATUS.md` still said the gate was closed and pinned 2.0.100.
