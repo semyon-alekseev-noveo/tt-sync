@@ -1,25 +1,27 @@
 # Product owner brief — TickTickSync Abyss fork (project scheme)
 
-**Обновлено:** 2026-12-05  
+**Обновлено:** 2026-12-11  
 **Audience:** Product owner / decision maker  
 **Repo:** `tickticksync` branch `abyss-mapping`  
 **Test vault:** `<pilot-vault>` (copy only; live vault `<live-vault>` untouched)  
-**Install:** BRAT → `https://github.com/semyon-alekseev-noveo/tt-sync`; plugin id **`tickticksync-abyss`** — `docs/BRAT_INSTALL.md`. Pilot may track **latest** (that track includes pre-releases). Live vault stays **frozen** on the last non-prerelease tag (**2.0.100**) and must not track pre-releases. Preset: `00 Inbox/TTS-data-preset.json`.
+**Install:** BRAT → `https://github.com/semyon-alekseev-noveo/tt-sync`; plugin id **`tickticksync-abyss`** — `docs/BRAT_INSTALL.md`. Pilot may track **latest** (that track includes pre-releases). Live vault stays **frozen** on the last non-prerelease tag (**2.0.102**) and must not track pre-releases. Preset: `00 Inbox/TTS-data-preset.json`.
 
 История изменений — только в `CHANGELOG.md`; здесь — снимок для PO. Канонические значения статусов — в `PROJECT_STATE.md` (§ Status vocabulary).
 
-## Статус (снимок 2026-12-05)
+## Статус (снимок 2026-12-11)
 
 | Поле | Значение |
 |------|----------|
-| Стадия | Пилотный soak на `<pilot-vault>`; **Step 8 (живой vault) не открыт** |
-| Сборка на пилоте | **2.0.100** — выровнена с релизом 2026-12-05: `manifest.json` 2.0.100, `main.js` sha256 `70880221…7bf7ca` (байт-в-байт с релизным артефактом). Содержит #334 и R1–R3. |
-| Последний релиз | **2.0.100** (2026-12-06, non-prerelease) — https://github.com/semyon-alekseev-noveo/tt-sync/releases/tag/2.0.100 |
-| Верхушка ветки | `abyss-mapping` @ `1f1ec80` — merge #344 (R3 evidence) поверх #343/#342 (релиз 2.0.100); тег **2.0.100** = `5f3c0a8` |
-| CI на верхушке | **ЗЕЛЁНЫЙ** на `1f1ec80` и `5f3c0a8` (релизный прогон 2.0.100: test / build / cycles / sizes); ранее зелёные `9b824db`, `2d49a7d`, `3393bed`, `cc55185`, `570eb4b`, `d9cc4af`, `737a20a`, релизный 2.0.99 `0381a98`. `PROC-CI-CYCLES-RED` закрыт (#300, allowlist 118 → 56) |
-| Юнит-тесты | **1052 / 147 файлов** на ветке R1-фикса (локальный `npx vitest run`; +1 регресс модалки) |
+| Стадия | **Step 8 подписан 2026-12-11** (2.0.102, прогон на пилоте по решению владельца); AF-5 B (tag mode) и DEL — `not run` (приняты) |
+| Сборка на пилоте | **2.0.102** — выровнена с релизом 2026-12-11: `manifest.json` 2.0.102, `main.js` sha256 `a06809fc…f5dd` (байт-в-байт с релизным артефактом и с билдом, на котором прошёл AF-6) |
+| Последний релиз | **2.0.102** (2026-12-11, non-prerelease) — https://github.com/semyon-alekseev-noveo/tt-sync/releases/tag/2.0.102 |
+| Верхушка ветки | `abyss-mapping` @ `1d67440` — merge #355 (доки подписи Step 8) поверх #354/#353; тег **2.0.102** = `e8a889b` |
+| CI на верхушке | **ЗЕЛЁНЫЙ** на `1d67440` и `e8a889b`; ранее зелёные тег 2.0.101 `de58ca3` и цепочка 2.0.100. `PROC-CI-CYCLES-RED` закрыт (#300, allowlist 118 → 56) |
+| Юнит-тесты | **1065 / 150 файлов** (локальный `npx vitest run`) |
 | Открытых issue | 9 |
 | Открытых PR | 0 |
+
+**Итог 2026-12-11: Step 8 подписан.** 2.0.101 (`de58ca3`) дал probe-фикс #349, новый копирайт модалок #350 и документы гейта; на нём AF-6 всё ещё падал — комментарий терялся уже на записи. 2.0.102 (`e8a889b`) закрыл `BUG-COMMENT-TT-ONLY-WRITE-SKIP` (#353). На релизной 2.0.102 AF-6 прошёл на пилоте ×2 + контроль (D/E: заголовок + комментарий; F: только заголовок), гейт подписан. AF-5 B (tag mode) и DEL — `not run`, приняты.
 
 Практический вывод: **2.0.98 закрывает регрессию #299, которую выпустил 2.0.97.** На 2.0.97 живой prove отправлял задачу с тегом `note/don-253` в `00 Inbox/abyss-active.md`; на 2.0.98 тот же сценарий дважды попал в `DON-253.md`. Причин было две: поиск по тегу сравнивал слаг с basename, где остаётся `.md`, а маршрутизация была подключена только к модалке orphan-Add, а не к обычному pull-пути. Issue #299 закрыт. **#305 и #306 закрыты** — живой prove ×2 на OFF-пути (2026-11-14, изолированный scratch-vault) и ×2 + причинный контроль на пилоте с реальными default-project фикстурами (2026-11-21, `54-…`). **R1+R2 (#201) влиты в верхушку 2026-11-23 (#330, `d9cc4af`)** — юнит-покрытие есть, пилотный prove ещё `not run`. **#334 исправлен (#336, `570eb4b`) и live-proven ×2 + контроль 2026-12-05** (`55-…`: старая сборка росла 4→5, новая 5→1, второй pull остаётся 1). **R3 влит (#338), R6 влит (#339), всё вышло в 2.0.100** (`5f3c0a8`). **Сессия с флагом OFF 2026-12-05 нашла реальный баг R1** (`Modal.on` не существует → OFF-sync молча прерывался); исправлено на `onClose` + settle-guard и **live-proven** (Cancel — без запуска и не запоминается, Accept — запоминается). **R2/R3** — **R2 pass + R3 pass: owner glances 2026-12-06** (длинный label + четыре эффекта; таблица видна, «(inactive)», read-only; #332 закрыт). Сессия **подтвердила S2 live**: OFF-sync очистил тело в TickTick; восстановлено из vault и проверено. #291 и #202 закрыты. **Decision #1 = A.** FMT-OFF закрыт полностью; остался только **Step 8**. `PROC-PR-STACK-MISBASE` зафиксирован: #302 влился в промежуточную ветку и был пере-влит через #303 (`ec91fec`).
 
