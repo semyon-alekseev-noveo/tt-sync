@@ -60,6 +60,28 @@ export interface VaultLineBehindOptions {
 	localLwwWin?: boolean;
 }
 
+/**
+ * BUG-COMMENT-TT-ONLY-LAG (#348): TickTick comment writes may not create a new delta
+ * row, so a task already present for a title/tag change can carry a **stale**
+ * `commentCount` (0 while a comment exists). Probing only on count mismatch then skips
+ * the comment GET and the TT-only comment waits for an unrelated vault edit.
+ *
+ * Probe when the line is behind **and the remote count is known** (the stale-count
+ * case), plus the original mismatch/unknown/dup cases. A behind line with an unknown
+ * count is a local edit (idle/local-edit path) and must not add a GET.
+ */
+export function shouldProbeTaskComments(args: {
+	behind: boolean;
+	commentCount: number | undefined;
+	vaultThreads: number;
+	vaultDupKeys: boolean;
+}): boolean {
+	const known = typeof args.commentCount === 'number';
+	const mismatch = known && args.commentCount !== args.vaultThreads;
+	const unmapped = args.vaultThreads > 0 && !known;
+	return (args.behind && known) || mismatch || unmapped || args.vaultDupKeys;
+}
+
 /** Vault line differs from the Dexie copy. Idle sync does not call getTaskById (docs/TICKTICK_DELTA_API.md §3.2). */
 export async function vaultLineBehindTask(
 	deps: VaultLineBehindDeps,
@@ -143,12 +165,12 @@ export async function vaultLineBehindTask(
 	const vaultDupKeys = vaultHasDuplicateCommentKeys(taskLines);
 	const commentCountKnown = typeof commentCount === 'number';
 	const commentCountMismatch = commentCountKnown && commentCount !== vaultThreads;
-	const vaultHasUnmappedComments = vaultThreads > 0 && !commentCountKnown;
-	// TP-IDLE-ZERO / docs/TICKTICK_DELTA_API.md §3.2: do not GET comments merely because
-	// the vault already has threads. Probe only on count mismatch, unknown count with
-	// vault threads, or stamp twins (vaultDupKeys). Matched count + clean keys → idle skip.
-	const shouldProbeComments =
-		commentCountMismatch || vaultHasUnmappedComments || vaultDupKeys;
+	const shouldProbeComments = shouldProbeTaskComments({
+		behind,
+		commentCount,
+		vaultThreads,
+		vaultDupKeys,
+	});
 	if (useAbyssCommentsApi() && remote.projectId && shouldProbeComments) {
 		try {
 			const comments = await deps.plugin.tickTickRestAPI?.getTaskComments(remote.projectId, remote.id);

@@ -1,3 +1,12 @@
+### Iteration 2026-12-07 08:10 UTC
+
+- Context: Step 8 live gate, AF-6 — a TT-side comment added with a title edit did not arrive on the first Synchronize (arrived later after a vault edit). Filed as **#348**.
+- Target: probe comments when a behind task carries a known (possibly stale) `commentCount`.
+- Actions log: new `shouldProbeTaskComments` in `src/sync/vault-pull/vaultLineBehind.ts`; probe if `behind && count known`, plus the original mismatch / unknown-with-vault-threads / duplicate-key cases. A behind line with an unknown count is a local edit and still skips the GET (TP-IDLE-ZERO preserved). Unit `bugCommentTtOnlyLag.test.ts` (4 cases).
+- Validation: `npx vitest run` → **1057 passed / 148 files**; build OK; `check:cycles` 56; `check:sizes` 0 exceptions.
+- Problems: pilot prove **not run** yet — AF-6 stays fail until a title+comment fixture is re-run on the pilot. Pure comment-only TT edits with no task update may still wait for a sweep (recorded in #348).
+- References: #348, `vaultLineBehind.ts`, `bugCommentTtOnlyLag.test.ts`
+
 ### Iteration 2026-12-06 15:30 UTC
 
 - Context: Step 8 is the last milestone; the runbook is a table-first document, not a click-by-click guide.
