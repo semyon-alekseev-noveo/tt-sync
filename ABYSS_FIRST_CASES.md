@@ -221,6 +221,7 @@ Pass only with evidence: the note path, the `ticktick_id`, and either the journa
 
 | Date (UTC) | Vault | Build | Runner | Item | Result | Evidence |
 |------------|-------|-------|--------|------|--------|----------|
+| 2026-12-11 | `<live-vault>` | 2.0.100 | owner + agent | Step 8 gate | **in progress**: AF-1–AF-4, AF-7, AF-8, NOTE-L3b **pass**; AF-5 A **pass**; AF-6 **fail**; AF-5 B / DEL **not run** | AF-6 → #348, fix #349 merged; re-proof pending on 2.0.101. Evidence: `docs/pilot/results/STEP8-LIVE-GATE/2026-12-11-run.md`. |
 | 2026-11-06 | Thinkpad-tts-test | tip `76cf71c` / 2.0.96 (#296) | agent (CLI+MCP) | BUG-SYNC-OFF-REACTIVE-CREATE | **pass ×2 on initialized runtime**; first hot-swap **fail** | DON-253 unmarked line → no TT create; marked-line tag edit → same TT tags/etag/mtime; no new `edit-` journal; fixed-runtime reload also silent. Initial `plugin:reload` from pre-fix bundle leaked `6aedeaa7…` via stale handler (removed). No Apply once. `UX-OBS-TT-SOAK/52-…`. |
 | 2026-11-06 | Thinkpad-tts-test | tip 2.0.96 Sync off | owner + agent | BUG-SYNC-OFF-REACTIVE-CREATE | **fail** | `syncEnabled=false`; journal `edit-` create `6aedaecd…` + tag update on DON-253; toast looked like update-only. #295. `UX-OBS-TT-SOAK/52-…`. |
 | 2026-11-06 | Thinkpad-tts-test | tip `a1946a6` / 2.0.96 (#293) | agent (CLI+MCP) | BUG-GHOST-MARKER-AFTER-RESET | **pass** ×2 | Prove1 DON-253 Synchronize → nine `6ad332…` → `%%tt-detached%%`, keep `6aec9007…`; prove2 planted ghost on Законспектировать… → detach; no invent TT / no Apply once. Create `.match` live **not run**. `UX-OBS-TT-SOAK/51-…`. |
@@ -323,9 +324,9 @@ Pass only with evidence: the note path, the `ticktick_id`, and either the journa
 | 2026-10-24 | unit | tip (#104) | agent | TP-COMMENT-TT-DELETE | pass (unit) | Equal-key link stores the TickTick id; delete does not re-POST. Live re-prove **not run**. Evidence: `TP-COMMENT-TT-DELETE/104-api-seed-map.md`. |
 | 2026-10-23 | Thinkpad-tts-test | 2.0.85 | agent | TP-DELTA-MCP-RENAME / COMMENT / CLOSE-DELETE | pass / pass(MCP) / pass | App rename/comment **not run**. Evidence: `PERF-DELTA/84-tp-delta-pilot.md`. #84. |
 | 2026-10-26 | unit | #63 branch | agent | GAP-COMMENT-EDIT | pass (unit) | PUT for one vault-origin key change and for a linked title mismatch. Failed PUT falls back to delete+add. Remote-origin comment is not overwritten. Live **not run**. |
-| | `<live-vault>` | | | Step 8 | not run | Blocked until the four rows above are pass. |
+| | `<live-vault>` | 2.0.100 | owner + agent | Step 8 | **in progress** | AF-6 re-proof pending (see the 2026-12-11 row). |
 
-This branch did not run the gate. Leave the result column as **not run** until you do.
+Keep the result column honest until AF-6 is re-proved on a build that carries #349.
 
 ## Live-vault rollout
 
