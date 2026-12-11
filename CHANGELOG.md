@@ -1,3 +1,12 @@
+### Iteration 2026-12-11 06:40 UTC
+
+- Context: the Step 8 live session ran on `<live-vault>` (2.0.100); the owner also asked to separate tag↔tag mapping from turning `abyssTasksFormat` off.
+- Target: record the gate evidence and publish the tag-mapping / OFF analysis.
+- Actions log: new `docs/pilot/results/STEP8-LIVE-GATE/` (INDEX + `2026-12-11-run.md`) — AF-1…AF-4, AF-7, AF-8, NOTE-L3b **pass**; AF-5 A **pass**; **AF-6 fail** (#348 → fix #349); AF-5 B and DEL `not run`; gate **not signed off**. New `docs/pilot/TAG-MAPPING-AND-FMT-OFF.md` — `tagMappings` is independent of the format flag; `tagListMappings` is tag→list, not tag↔tag; after R4/R5, OFF keeps symbols and line placement but loses `- >` bodies, API comments, stub suppression and stage-tag hygiene. `ABYSS_FIRST_CASES.md` result log updated.
+- Validation: docs-only; claims cross-checked against `tagMapping.ts`, `convertToTask.ts`, `convertToLine.ts`, `listMapping.ts`, `statusListMapping.ts`, `settingsMigration.ts`. No code change.
+- Problems: AF-6 stays fail until re-proved on 2.0.101; AF-5 B (tag mode) needs its own test; DEL not run on live (accepted).
+- References: `STEP8-LIVE-GATE/2026-12-11-run.md`, `TAG-MAPPING-AND-FMT-OFF.md`, #348, #349, AF-4
+
 ### Iteration 2026-12-11 06:15 UTC
 
 - Context: Step 8 live gate, AF-4 — the deletion modal behaved correctly, but the owner could not tell what the buttons do. Lead used internal codenames (`PullStripVault` / `PushDeleteTT` / `DetachMarker`), the destructive button said “Apply once” with no count, and a Russian fragment sat inside English copy.
