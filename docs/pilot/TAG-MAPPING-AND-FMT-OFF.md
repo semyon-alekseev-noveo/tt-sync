@@ -118,6 +118,8 @@
 
 Ожидаемые ID кейсов для `ABYSS_FIRST_CASES.md`: `AF-TAG-MAP-PUSH`, `AF-TAG-MAP-PULL`, `AF-TAG-MAP-STAGE-GUARD` (последний — что пересечение с `tagListMappings` не переопределяет список).
 
+**Прогнано 2026-12-11 на пилоте, 2.0.102 — все три pass.** Evidence: `docs/pilot/results/TAG-MAPPING/2026-12-11-af5b.md`. Найден смежный дефект: правка **только тега** через REST не двигает `modifiedTime`, дельтой не приезжает и откатывается push-ем — **#357**.
+
 ---
 
 ## 6. Рекомендации

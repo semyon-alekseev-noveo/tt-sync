@@ -6,6 +6,21 @@ Manual cases for behavior changes. Automated tests do not replace a row here.
 
 Pilot means `<pilot-vault>`, manual **Synchronize**, plugin id `tickticksync-abyss`. Do not use `<live-vault>`. A cloud agent does not mark a row passed. Status stays **not run** until a person or a local agent on that Obsidian records what they saw.
 
+## AF-5 B — `tagMappings` (tag↔tag) pilot run (2.0.102)
+
+Formalizes the tag-mapping scenario from `docs/pilot/TAG-MAPPING-AND-FMT-OFF.md` §5. `tagMappings` is a transport rename and is independent of `abyssTasksFormat`; this run covers push, pull and the stage guard.
+
+Setup: `abyssTasksFormat: true`, status→list map set, `tagMappings: [{ obsidian: "area/work", ticktick: "work" }]`. Fixture: `TAGMAP-1 #area/work`, `TAGMAP-2 #gtd/next #area/work`.
+
+Evidence: `docs/pilot/results/TAG-MAPPING/2026-12-11-af5b.md`.
+
+| Case | Steps | Expected | Pilot |
+|------|-------|----------|-------|
+| AF-TAG-MAP-PUSH | Create the fixture → Synchronize; read TickTick tags. | `work`, not `area/work` / `area-work`; vault keeps `#area/work`. | **pass** 2026-12-11 |
+| AF-TAG-MAP-PULL | Set TT tags to `office` (unmapped) **with a title change** → Synchronize. | Vault `#office` replaces `#area/work`; next sync keeps `office`. | **pass** 2026-12-11 |
+| AF-TAG-MAP-STAGE-GUARD | `#gtd/next` + `[ ]` with status→list SoT. | Stage tag stripped, never pushed; list stays Inbox. | **pass** 2026-12-11 |
+| AF-TAG-MAP-PULL (tag-only API edit) | Change only tags via REST, no other field → Synchronize. | Not covered by the mapping; the remote edit is lost → **#357**. | **fail / filed** |
+
 ## BUG-COMMENT-TT-ONLY-WRITE-SKIP — TT-only comment dropped before the vault write (#348 follow-up)
 
 AF-6 failed live on 2.0.100; #349 fixed the probe, but the 2.0.101 pilot re-run still lost the comment. `write-trace.jsonl` showed `reason: "behindComments"`, so the GET ran — the write dropped it.
