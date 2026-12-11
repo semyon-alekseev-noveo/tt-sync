@@ -125,7 +125,13 @@ export function canSkipAbyssCommentNetwork(
 	if (opts?.obsidianRemovedCommentBullets) return false;
 	if (vaultHasDuplicateCommentKeys(taskLines)) return false;
 	const threads = extractAbyssCommentThreads(taskLines);
-	if (threads.length === 0 && maps.length === 0) return true;
+	// Slice 4 idle rule, tightened by BUG-COMMENT-TT-ONLY-WRITE-SKIP (#348 follow-up):
+	// an empty vault is idle only when TickTick has no comments (`commentCount === 0`)
+	// or the count is unknown (quiet sweep). A known positive count means TT-only
+	// comments exist; skipping here drops them before `_apiComments` reaches the write.
+	if (threads.length === 0 && maps.length === 0) {
+		return !(typeof remoteCommentCount === 'number' && remoteCommentCount > 0);
+	}
 	if (typeof remoteCommentCount !== 'number') return false;
 	if (threads.length !== remoteCommentCount) return false;
 	if (maps.length !== threads.length) return false;

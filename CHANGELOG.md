@@ -1,3 +1,12 @@
+### Iteration 2026-12-11 07:55 UTC
+
+- Context: the AF-6 re-proof on 2.0.101 (pilot) still lost a TT-only comment. The #349 probe ran (`write-trace` `reason: "behindComments"`), but the write-side skip dropped the comment before `_apiComments` reached `convertTaskToLine`.
+- Target: fix the write-side skip; prove AF-6 on the pilot.
+- Actions log: `canSkipAbyssCommentNetwork` no longer reports idle for an empty vault when `remoteCommentCount` is a known positive number (`0` / unknown still skip, so TP-IDLE-ZERO is preserved). New `BUG-COMMENT-TT-ONLY-WRITE-SKIP` unit `bugCommentTtOnlyWriteSkip.test.ts`; tightened cases in `abyssCommentSync.test.ts`. Evidence `docs/pilot/results/STEP8-LIVE-GATE/2026-12-11-af6-reproof.md`: A/B (title + one TT comment) land both on the first Synchronize; C control (title only) gets no comment line.
+- Validation: `npx vitest run` → **1065 passed / 150 files**; build OK; `check:cycles` 56; `check:sizes` 0 exceptions. Pilot bundle sha256 `a06809fc…f5dd`.
+- Problems: live re-proof still pending — AF-6 stays unsigned until 2.0.102 runs on `<live-vault>`. 2.0.101 was tagged before this fix was found.
+- References: #348, `2026-12-11-af6-reproof.md`, `BUG-COMMENT-TT-ONLY-WRITE-SKIP`
+
 ### Iteration 2026-12-11 07:05 UTC
 
 - Context: `abyss-mapping` carries the #348 comment-lag fix (#349), the UX-MODAL-COPY rewrite (#350) and the Step 8 evidence / tag-mapping docs (#351). 2.0.100 does not carry the comment fix, so AF-6 cannot be re-proved on it.
