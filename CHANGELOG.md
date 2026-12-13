@@ -1,3 +1,13 @@
+### Iteration 2026-12-13 08:35 UTC
+
+- Context: the first live P1 run (project-as-tag) showed a new TT-born task with `project/<slug>` pulled at indent 0 (`parentId:null`), then re-read as a child (`\t- [!] …`) two seconds later. The journal also showed the project note gaining one `\t`-only line per repair pass.
+- Target: flat project tasks stay at indent 0; repair must be idempotent.
+- Root cause: `repairProjectNoteTasks` treated the note’s trailing empty line (or a legacy whitespace-only child) as a child and forced at least one tab on it — each pass added another ghost line; `NewFileMap.addTask` then appended the flat task **after** those indented blanks, and a list parser read it as a child.
+- Actions log: `projectScheme.repairProjectNoteTasks` stops a task block at trailing blank lines (and preserves interior blanks), so repeats are idempotent; `NewFileMap.addTask` inserts before trailing whitespace-only lines; `persistToFile` clears `parentId` for any task carrying `project/<slug>` (tag = membership, flat by model). Case `AF-PROJ-FLAT-NO-PARENT` extended in `TEST_PLAN.md`; new unit `afProjFlatNoParent.test.ts`; catalog row updated.
+- Validation: red → green on the repair ghost-line test; `npx vitest run` → **1097 passed / 156 files**; `check:cycles` 56 allowlisted; `check:sizes` clean; `npm run build` OK. Pilot re-run after the fix: **not run** at commit time.
+- Problems: the live P1 note still has the legacy `\t- …` line (the next repair should flatten it); TT tasks from the failed run were not cleaned up yet.
+- References: `docs/pilot/results/PROJECT-AS-TAG/2026-12-13-live.md`, `afProjFlatNoParent.test.ts`, AF-PROJ-FLAT-NO-PARENT
+
 ### Iteration 2026-12-13 05:26 UTC
 
 - Context: owner locked the project-as-tag GTD model (project = marker task in the Projects list with `project/<slug>`; project tasks flat, linked by tag; stage = list; `#inbox` is not a tag) and asked for live probes before coding. Probes proved: (a) a tag-only update with an explicit `modifiedTime=now` is honored, without it the server keeps the old value (**#357**); (b) the API can move a subtask to another list and keep `parentId`, but the UI still renders it under the parent, so project tasks must be **flat**.

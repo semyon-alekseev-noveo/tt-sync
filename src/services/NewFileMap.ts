@@ -104,11 +104,10 @@ export class NewFileMap {
 				}
 			} else {
 				insertLine = this.fileLines.length;
-			}
-			// If inserting at the end and the last line is empty (from trailing \n),
-			// insert before it to avoid adding a blank line
-			if (insertLine === this.fileLines.length && this.fileLines.length > 0 && this.fileLines[this.fileLines.length - 1] === '') {
-				insertLine--;
+				// AF-PROJ-FLAT-NO-PARENT: never insert after trailing blank lines (the
+				// final newline, or legacy whitespace-only children). A task line right
+				// after an indented blank can be read as a child by list parsers.
+				while (insertLine > 0 && !this.fileLines[insertLine - 1].trim()) insertLine--;
 			}
 		}
 		const taskLines = taskLine.split('\n');

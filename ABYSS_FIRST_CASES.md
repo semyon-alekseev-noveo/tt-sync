@@ -202,7 +202,7 @@ Unit tests cover parts of AF-1, AF-5, AF-8, UX-STATUS-MAP-*, UX-RESET-1 / BUG-RE
 | AF-PROJ-MARKER | A project note (Abyss `membershipQuery`) owns one **marker task** in the Projects list carrying `project/<slug>`; the marker is not a checkbox line in the note. | unit **pass**; pilot **pass 2026-12-13** |
 | AF-PROJ-TAG-PUSH | A line inside a project note pushes `project/<slug>` to TickTick, **no `parentId`**, and the stage list from its checkbox symbol. | unit **pass**; pilot **pass 2026-12-13** |
 | AF-PROJ-TAG-PULL | A TickTick task carrying `project/<slug>` is routed to that project note’s Active Zone (legacy `parentId` still resolves during migration). | unit **pass**; pilot **pass 2026-12-13** |
-| AF-PROJ-FLAT-NO-PARENT | After sync, project tasks have **no `parentId`/`childIds`** and live on stage lists. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-FLAT-NO-PARENT | After sync, project tasks have **no `parentId`/`childIds`** and live on stage lists. In the note they stay at **indent 0**: repair must not grow tab-only lines, and a flat insert must not land after them. | unit **pass** (incl. 2026-12-13 live regression); pilot pass 2026-12-13 ×1, re-run after the fix **not run** |
 | AF-PROJ-DESC | Project frontmatter `description:` ↔ marker `desc` (push + pull; Obsidian wins on conflict). | unit **pass**; pilot **pass 2026-12-13** |
 | AF-PROJ-STATUS-TAG | Project frontmatter `status:` → `project-status/<name>` on the marker; `done` completes the marker. | unit **pass**; pilot **pass 2026-12-13** |
 

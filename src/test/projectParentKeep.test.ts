@@ -10,7 +10,7 @@ function mk(resolve: unknown, cached: unknown, noteForParent: (id: string) => st
 	p.plugin = { taskParser: p, fileMetadataService: { getFilepathForTask: () => 'x.md' },
 		fileTaskQueries: { getDefaultProjectIdForFilepath: async () => 'inbox' },
 		taskRepository: { loadTaskById: async () => cached },
-		projectScheme: { enabled: () => true, resolveForFile: () => resolve, isParentId: (id: string) => id === 'PARENT', noteForParent },
+		projectScheme: { enabled: () => true, resolveForFile: () => resolve, isParentId: (id: string) => id === 'PARENT', noteForParent, tagForPath: () => 'project/p' },
 		dateMan: { parseDates: () => ({}), stripDatesFromLine: (s: string) => s, formatDateToISO: () => '', addDatesToLine: (s: string) => s },
 		app: { vault: { getName: () => 'V' } } } as unknown as typeof p.plugin;
 	return p;

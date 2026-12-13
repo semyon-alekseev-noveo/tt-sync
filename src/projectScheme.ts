@@ -24,6 +24,49 @@ export function projectSlug(path: string): string {
 
 export const projectTagForPath = (path: string) => `${PROJECT_TAG_ROOT}/${projectSlug(path)}`;
 
+/** Deterministic short suffix for duplicate basenames (collision only). */
+export function projectSlugSuffix(path: string): string {
+	let h = 5381;
+	for (let i = 0; i < path.length; i++) h = ((h << 5) + h + path.charCodeAt(i)) >>> 0;
+	return h.toString(36).slice(0, 6);
+}
+
+/** Map every project note path to a unique `project/<slug>` tag (collisions get `-<hash>`). */
+export function projectTagsByPath(paths: string[]): Map<string, string> {
+	const byBase = new Map<string, string[]>();
+	for (const p of paths) {
+		const base = projectSlug(p);
+		const list = byBase.get(base);
+		if (list) list.push(p); else byBase.set(base, [p]);
+	}
+	const out = new Map<string, string>();
+	for (const [base, list] of byBase) {
+		for (const p of list) {
+			const suffix = list.length > 1 ? `-${projectSlugSuffix(p)}` : '';
+			out.set(p, `${PROJECT_TAG_ROOT}/${base}${suffix}`);
+		}
+	}
+	return out;
+}
+
+/** Tag-safe project-status name; `done` and empty are not status tags. */
+export function statusSlug(status: string | undefined | null): string | undefined {
+	const s = (status ?? '').trim().toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/-+/g, '-')
+		.replace(/^-|-$/g, '');
+	return !s || s === 'done' ? undefined : s;
+}
+
+/** Previously-paired markers whose project note disappeared (warn only, never delete). */
+export function orphanMarkerIds(
+	parents: { id: string }[],
+	noteIds: Set<string>,
+	snapshot: Record<string, unknown> | undefined,
+): string[] {
+	return parents.filter(p => !noteIds.has(p.id) && !!snapshot?.[p.id]).map(p => p.id);
+}
+
 export const isProjectTag = (tag: string | undefined | null): boolean =>
 	!!tag && tag.replace(/^#/, '').trim().toLowerCase().startsWith(`${PROJECT_TAG_ROOT}/`);
 
@@ -33,15 +76,16 @@ export const isProjectTag = (tag: string | undefined | null): boolean =>
  */
 export function planProjectMarker(args: {
 	path: string;
+	tag?: string;
 	tags?: string[] | null;
 	desc?: string | null;
 	status?: string | null;
 	description?: string | null;
 	lastDescription?: string;
 }): { tags: string[]; desc: string; changed: boolean; writeDescription?: string; description: string } {
-	const tag = projectTagForPath(args.path);
-	const statusName = (args.status ?? '').trim().toLowerCase();
-	const statusTag = statusName && statusName !== 'done' ? `${PROJECT_STATUS_PREFIX}${statusName}` : undefined;
+	const tag = args.tag ?? projectTagForPath(args.path);
+	const status = statusSlug(args.status);
+	const statusTag = status ? `${PROJECT_STATUS_PREFIX}${status}` : undefined;
 	const tags = (args.tags ?? []).filter(t => !t.toLowerCase().startsWith(PROJECT_STATUS_PREFIX));
 	if (!tags.some(t => t.toLowerCase() === tag.toLowerCase())) tags.push(tag);
 	if (statusTag && !tags.some(t => t.toLowerCase() === statusTag.toLowerCase())) tags.push(statusTag);
@@ -163,6 +207,18 @@ export function repairProjectNoteTasks(
 		while (i < lines.length) {
 			const next = lines[i];
 			if (next.trim() && lineIndentTabs(next) <= taskTabs) break;
+			if (!next.trim()) {
+				// AF-PROJ-FLAT-NO-PARENT: a trailing blank line (or the final newline)
+				// is not a child. Keeping it in the block turned it into `\t` on every
+				// repair pass, and a flat task appended after such a line could be read
+				// as a child by list parsers. Stop unless a deeper line follows.
+				let k = i + 1;
+				while (k < lines.length && !lines[k].trim()) k++;
+				if (k >= lines.length || lineIndentTabs(lines[k]) <= taskTabs) break;
+				block.push(next);
+				i++;
+				continue;
+			}
 			// Flatten: task at 0 tabs; keep relative deeper indent as at least one tab.
 			const deeper = Math.max(1, lineIndentTabs(next) - taskTabs);
 			const rest = next.replace(/^[\t ]*/, '');

@@ -196,6 +196,7 @@ describe('bidirectional sync smoke (SYNC-*)', () => {
 			isParentId: (pid: string) => pid === parentId,
 			noteForParent: (pid: string) =>
 				pid === parentId ? '10 Projects/TTS-PILOT- Phase C test.md' : undefined,
+			tagForPath: () => 'project/tts-pilot-phase-c-test',
 		};
 		parser.plugin.taskRepository = {
 			loadTaskById: async () => ({ projectId: 'proj', parentId, title: 'parent' }),

@@ -11,7 +11,7 @@ import { traceWrite } from '@/services/writeTrace';
 import {
 	isProjectNote, isSchemeParentTask, isProjectParentDuplicateLine, isDoneStatus, planProjects, renderProjectNote, renderProjectTemplate, sanitizeTitle, planTitle, fmTags,
 	STATUS_ACTIVE, STATUS_DONE, repairProjectNoteTasks, type NoteSide, type ParentSide, type Snap, stripFileLinks,
-	projectSlug, projectTagForPath, planProjectMarker,
+	projectTagsByPath, projectTagForPath, planProjectMarker, orphanMarkerIds, PROJECT_TAG_ROOT,
 } from '@/projectScheme';
 import { compileProjectQuery, projectQueryRequirements, type ProjectQueryEvaluator } from '@/projectQuery';
 import { readAbyssPluginData } from '@/abyssPluginData';
@@ -20,8 +20,10 @@ import { formatTaskCreateSkippedNotice, formatTaskReattachedNotice } from '@/ui/
 export class ProjectSchemeService {
 	/** parent task id -> project note path */
 	private parents = new Map<string, string>();
-	/** project slug -> project note path (`project/<slug>` routing). */
-	private slugToPath = new Map<string, string>();
+	/** project note path -> `project/<slug>` tag (collision-safe). */
+	private pathToTag = new Map<string, string>();
+	/** `project/<slug>` slug -> project note path. */
+	private tagToPath = new Map<string, string>();
 	listId = '';
 	/** Projects list is not in syncedLists: the scheme does nothing (no pull, no push). */
 	private blocked = false;
@@ -48,14 +50,13 @@ export class ProjectSchemeService {
 		this.listId = pl?.id ?? '';
 		this.blocked = !pl || !isListAllowed(getSettings().syncedLists, pl);
 		if (this.blocked || !this.listId) return;
+		const notes = this.projectNotes();
 		const next = new Map<string, string>();
-		const slugs = new Map<string, string>();
-		for (const n of this.projectNotes()) {
+		for (const n of notes) {
 			if (n.id) next.set(n.id, n.path);
-			slugs.set(projectSlug(n.path), n.path);
 		}
 		this.parents = next;
-		this.slugToPath = slugs;
+		this.hydrateProjectTags(notes);
 	}
 	private folder() { return (getSettings().projectsFolder ?? '10 Projects').replace(/^\/+|\/+$/g, ''); }
 
@@ -126,15 +127,20 @@ export class ProjectSchemeService {
 	isParentId(id: string | undefined | null): boolean { return !!id && this.parents.has(id); }
 	noteForParent(id: string | undefined | null): string | undefined { return id ? this.parents.get(id) : undefined; }
 
-	/** `project/<slug>` for a project note path. */
-	tagForPath(path: string): string { return projectTagForPath(path); }
+	private hydrateProjectTags(notes: NoteSide[]) {
+		this.pathToTag = projectTagsByPath(notes.map(n => n.path));
+		this.tagToPath = new Map([...this.pathToTag].map(([path, tag]) => [tag.slice(PROJECT_TAG_ROOT.length + 1), path]));
+	}
+
+	/** `project/<slug>` for a project note path (collision suffix when needed). */
+	tagForPath(path: string): string { return this.pathToTag.get(path) ?? projectTagForPath(path); }
 
 	/** Project note path for a `project/<slug>` tag (or a bare slug). */
 	noteForTag(tag: string | undefined | null): string | undefined {
 		if (!tag) return undefined;
 		const t = tag.replace(/^#/, '').trim().toLowerCase();
 		const slug = t.startsWith('project/') ? t.slice('project/'.length) : t;
-		return this.slugToPath.get(slug);
+		return this.tagToPath.get(slug);
 	}
 
 	/** Pull routing: project tag first, then the legacy parent id. */
@@ -168,7 +174,7 @@ export class ProjectSchemeService {
 		// Option (a): project membership is the note itself (Abyss containment), not a `project:` link.
 		if (!this.isProjectPath(path, fm)) return undefined;
 		const id = fm?.ticktick_id ? String(fm.ticktick_id) : '';
-		return { parentId: id, listId: this.listId, tag: projectTagForPath(path), notePath: path };
+		return { parentId: id, listId: this.listId, tag: this.tagForPath(path), notePath: path };
 	}
 
 	/** One source tag on a project note: `ticktick` if the plugin created it, else `obsidian`. */
@@ -230,7 +236,7 @@ export class ProjectSchemeService {
 		const api = this.plugin.tickTickRestAPI;
 		const allNotes = this.projectNotes();
 		this.parents = new Map();
-		this.slugToPath = new Map(allNotes.map(n => [projectSlug(n.path), n.path]));
+		this.hydrateProjectTags(allNotes);
 		const notes: NoteSide[] = [];
 		const parents: ParentSide[] = [];
 		const titles = new Map<string, string>();
@@ -277,6 +283,7 @@ export class ProjectSchemeService {
 					const fm = this.fm(n.path);
 					const plan = planProjectMarker({
 						path: n.path,
+						tag: this.tagForPath(n.path),
 						tags: Array.isArray(t.tags) ? t.tags.map(String) : [],
 						desc: t.desc,
 						status: typeof fm?.status === 'string' ? fm.status : undefined,
@@ -301,6 +308,10 @@ export class ProjectSchemeService {
 				parents.push({ id: t.id, title: t.title, done: (t.status ?? 0) > 0, content: t.content || t.desc });
 		}
 		await this.stampSourceTags(notes);
+		const noteIds = new Set(notes.map(n => n.id).filter((x): x is string => !!x));
+		for (const id of orphanMarkerIds(parents, noteIds, getSettings().projectSnapshot)) {
+			log.warn(`ProjectScheme: marker ${id} has no project note (orphan); leaving it`);
+		}
 		const snap: Record<string, Snap> = { ...(getSettings().projectSnapshot ?? {}) };
 		for (const a of planProjects(notes, parents, snap)) {
 			try {

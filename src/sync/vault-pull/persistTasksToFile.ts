@@ -2,6 +2,7 @@
  * Persist TickTick tasks into a vault note (#66 / vault-pull).
  * Extracted from FileOperation.persistToFile — behavior unchanged.
  */
+import { isProjectTag } from '@/projectScheme';
 import { markerName } from '@/taskParser';
 import type { App } from 'obsidian';
 import { TFile } from 'obsidian';
@@ -47,6 +48,10 @@ export async function persistToFile(host: PersistTasksHost,
 	// log.debug('file: ', file);
 	// log.debug('================');
 	for (const task of tasks) {
+		// AF-PROJ-FLAT-NO-PARENT: a task carrying `project/<slug>` is a project task;
+		// the model keeps project tasks flat (the tag is the membership), so never
+		// render one as a child even if TickTick reports a parentId.
+		if ((task.tags ?? []).some(t => isProjectTag(t))) task.parentId = '';
 		let numParentTabs = 0;
 		const parentID = task.parentId;
 		const schemeParent = parentID && host.plugin.projectScheme?.isParentId(parentID);

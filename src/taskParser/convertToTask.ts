@@ -11,7 +11,7 @@ import { getSettings, updateSettings } from '@/settings';
 import { getAllProjects } from '@/db/projects';
 import { tasksTextToRRule } from '@/utils/RecurrenceConverter';
 import log from '@/utils/logger';
-import { isBlankTitle, isProjectTag, projectTagForPath } from '@/projectScheme';
+import { isBlankTitle, isProjectTag } from '@/projectScheme';
 import { isPathInPushScope, scopePushWithoutMarker } from '@/syncScope';
 import { appendContextTags, dedupeTags, isVaultContextTagMirror } from '@/contextTags';
 import { REGEX, markerName } from '@/taskParser/regex';
@@ -267,7 +267,7 @@ export class TaskParserConvertToTask {
 					projectOf = {
 						parentId: savedForStage.parentId,
 						listId: savedForStage.projectId,
-						tag: projectTagForPath(legacyNote),
+						tag: this.plugin.projectScheme.tagForPath(legacyNote),
 						notePath: legacyNote,
 					};
 				}
