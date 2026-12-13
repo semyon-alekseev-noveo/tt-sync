@@ -47,6 +47,8 @@ Unit: `projectAsTagMigration.test.ts`; the planner is pure, apply is a thin loop
 | AF-PROJ-MIGRATE-IDEMPOTENT | Unit: rerun the planner on migrated tasks. | Empty plan. | unit **pass** |
 | AF-PROJ-NO-FLAT-DUPLICATE | Unit: line inside a project note already has `#project/p`. | Pushed tags contain `project/p`, not `project-p`; no duplicate. | unit **pass** |
 | AF-PROJ-NO-NOTE-MIRROR | Unit + pilot: flat project task whose note is its project note. | No `note/<slug>` mirror in TickTick; a stale mirror on the vault line is removed on the next push. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-MOVE-TASK | Unit: line moved into a project note, `[!]` symbol, no stage tag. | `project/<slug>` added, `parentId` empty, list = mapped nextAction (not the file default). | unit **pass** |
+| AF-STAGE-LIST-ROOT | Unit: root line `[!]` with no project. | List = mapped nextAction; no `status/next` tag. | unit **pass** |
 | AF-PROJECT-MIGRATION-LIVE | Pilot: legacy child + root `status/waiting` + `inbox`; run the command, confirm, Synchronize; run the command again. | Child flat with `project/<slug>` on the stage list; root on waitingFor with no tags; backup exists; second run finds nothing. | pilot **pass 2026-12-13** (`2026-12-13-migration-live.md`) |
 
 ## AF-PROJECT-QUERY — project membership comes from Abyss `membershipQuery`
@@ -65,7 +67,7 @@ Unit: `projectQuery.test.ts`, `projectSchemeQuery.test.ts`.
 | AF-PROJECT-QUERY-WIRING | Unit: Abyss query `#myproj`; note outside `10 Projects/` with that tag and `ticktick_id`. | `resolveForFile` returns the parent. A folder+`system/project` note rejected by the query is **not** a project. | unit **pass** |
 | AF-PROJECT-NO-LINK | Unit: ordinary note with `project: [[Kitchen]]` and `ticktick_id`. | `resolveForFile` is `undefined` (option a). | unit **pass** |
 | AF-PROJECT-CREATE-MATCH | Unit: `projectQueryRequirements` + source assert on the creation path. | A created/adopted project note is checked against the query; required tags/frontmatter are added; a single query prefix becomes the folder; `or`/`not`/glob → warning, not a silent miss. | unit **pass** |
-| AF-PROJECT-QUERY-LIVE | Pilot: with the Abyss query active, resolve a project note and synchronize a child. | Project parent link still resolves; no `project:` routing; no duplicate parents. | **not run** |
+| AF-PROJECT-QUERY-LIVE | Pilot: with the Abyss query active, resolve a project note and synchronize a child. | Project parent link still resolves; no `project:` routing; no duplicate parents. | pilot **pass 2026-12-13** (query `#system/project and "10 Projects/"`; fixture marker + flat child in `2026-12-13-migration-live.md`) |
 
 ## AF-5 B — `tagMappings` (tag↔tag) pilot run (2.0.102)
 

@@ -211,6 +211,8 @@ Unit tests cover parts of AF-1, AF-5, AF-8, UX-STATUS-MAP-*, UX-RESET-1 / BUG-RE
 | AF-PROJ-MIGRATE-IDEMPOTENT | The one-time migration command plans nothing after it has been applied. | unit **pass**; pilot **pass 2026-12-13** |
 | AF-PROJ-NO-NOTE-MIRROR | A flat project task in its project note carries no redundant `note/<slug>` mirror; a stale vault mirror is cleaned on push. | unit **pass**; pilot **pass 2026-12-13** |
 | AF-PROJ-NO-FLAT-DUPLICATE | A `project/<slug>` tag on the line is not flattened to `project-<slug>` (no duplicate in TickTick). | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-MOVE-TASK | A line moved into a project note gets `project/<slug>`, stays flat, and keeps the list its checkbox symbol selects. | unit **pass** |
+| AF-STAGE-LIST-ROOT | A root line with a stage symbol (`!`) selects the mapped list and emits no `status/*` tag. | unit **pass** |
 
 ## Old ids
 

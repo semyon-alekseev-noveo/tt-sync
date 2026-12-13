@@ -73,6 +73,15 @@ Two adjacent defects were found and fixed during this run:
   mirror. It now resolves from `project/<slug>` too, and a stale mirror on the vault
   line is rewritten during the push.
 
+## Real-vault dry run
+
+After the fixture cleanup, the command was run again against the **real pilot vault**
+(including project notes whose `ticktick_id` no longer exists in TickTick, e.g.
+`101 Дача-Постройка-сарая.md`). The planner returned no entries and opened no modal:
+no writes, no crash, broken notes left untouched. This also exercises
+`AF-PROJECT-QUERY-LIVE` — the fixture note matched `#system/project and "10 Projects/"`,
+got a marker and a flat child, with no `project:` routing.
+
 ## Cleanup
 
 Deleted the two tasks and the marker; the test note was trashed. Leftover tags (no
