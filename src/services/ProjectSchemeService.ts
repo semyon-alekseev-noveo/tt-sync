@@ -11,10 +11,12 @@ import { traceWrite } from '@/services/writeTrace';
 import {
 	isProjectNote, isSchemeParentTask, isProjectParentDuplicateLine, isDoneStatus, planProjects, renderProjectNote, renderProjectTemplate, sanitizeTitle, planTitle, fmTags,
 	STATUS_ACTIVE, STATUS_DONE, repairProjectNoteTasks, type NoteSide, type ParentSide, type Snap, stripFileLinks,
-	projectTagsByPath, projectTagForPath, planProjectMarker, orphanMarkerIds, PROJECT_TAG_ROOT,
+	projectTagsByPath, projectTagForPath, planProjectMarker, orphanMarkerIds, PROJECT_TAG_ROOT, isProjectTag,
 } from '@/projectScheme';
 import { compileProjectQuery, projectQueryRequirements, type ProjectQueryEvaluator } from '@/projectQuery';
 import { readAbyssPluginData } from '@/abyssPluginData';
+import { checkboxChar } from '@/statusMapping';
+import type { MigrationLine, MigrationNote } from '@/projectAsTagMigration';
 import { formatTaskCreateSkippedNotice, formatTaskReattachedNotice } from '@/ui/notices/taskLifecycleNotices';
 
 export class ProjectSchemeService {
@@ -143,6 +145,13 @@ export class ProjectSchemeService {
 		return this.tagToPath.get(slug);
 	}
 
+	/** Context tags: the legacy parent id first, then `project/<slug>`. */
+	noteForContext(task: { parentId?: string; tags?: string[] | null }): string | undefined {
+		if (task.parentId && this.isParentId(task.parentId)) return this.noteForParent(task.parentId);
+		const tag = (task.tags ?? []).find(t => isProjectTag(t));
+		return tag ? this.noteForTag(tag) : undefined;
+	}
+
 	/** Pull routing: project tag first, then the legacy parent id. */
 	noteForTask(task: { tags?: string[] | null; parentId?: string | null }): string | undefined {
 		for (const t of task.tags ?? []) {
@@ -201,6 +210,25 @@ export class ProjectSchemeService {
 				const fm = this.fm(f.path);
 				return { path: f.path, title: f.basename, id: fm?.ticktick_id ? String(fm.ticktick_id) : undefined, done: isDoneStatus(fm?.status) };
 			});
+	}
+
+	/** Project notes, marker ids and task-line checkbox chars for the one-time migration. */
+	async migrationNotes(): Promise<MigrationNote[]> {
+		const out: MigrationNote[] = [];
+		for (const n of this.projectNotes()) {
+			if (!n.id) continue;
+			const f = this.app.vault.getAbstractFileByPath(n.path);
+			if (!(f instanceof TFile)) continue;
+			const text = await readNoteForWrite(this.app, f);
+			const lines: MigrationLine[] = [];
+			for (const line of text.split('\n')) {
+				if (!this.plugin.taskParser?.isMarkdownTask?.(line)) continue;
+				const id = this.plugin.taskParser?.getTickTickId?.(line);
+				if (id) lines.push({ id, char: checkboxChar(line) });
+			}
+			out.push({ path: n.path, markerId: n.id, tag: this.tagForPath(n.path), lines });
+		}
+		return out;
 	}
 
 	/** New project note text: user template (projectTemplatePath) if readable, else the built-in one. */

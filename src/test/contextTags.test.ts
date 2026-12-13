@@ -7,6 +7,7 @@ import {
 	projectContextTagFromPath,
 	slugForContextTag,
 	stripInjectedContextTags,
+	stripContextMirrorsFromLine,
 } from '@/contextTags';
 
 describe('contextTags', () => {
@@ -47,6 +48,12 @@ describe('contextTags', () => {
 		expect(isInjectedContextTag('proj/bar')).toBe(true);
 		expect(isInjectedContextTag('obsidian')).toBe(false);
 		expect(stripInjectedContextTags(['inbox', 'note/x', 'proj/y'])).toEqual(['inbox']);
+	});
+
+	it('AF-PROJ-NO-NOTE-MIRROR: strips note/proj mirrors from a line, keeping the rest', () => {
+		expect(stripContextMirrorsFromLine('- [!] task #obsidian #project/p #note/p %%[ticktick_id:: a]%%'))
+			.toBe('- [!] task #obsidian #project/p %%[ticktick_id:: a]%%');
+		expect(stripContextMirrorsFromLine('- [!] task #note-p #proj-p')).toBe('- [!] task');
 	});
 
 	it('CTX-D2 (mirror detect): flat and slash vault mirrors (BUG-TAG-1)', () => {

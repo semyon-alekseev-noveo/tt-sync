@@ -4,7 +4,7 @@ import { mergeTask, conflictNote } from '@/merge3';
 import { classifyChildren, extractAbyssCommentThreads, stripLegacyCommentsBlock } from '@/abyssFormat';
 import { syncAbyssCommentsToTickTick, useAbyssCommentsApi, type AbyssCommentSyncOptions } from '@/abyssCommentSync';
 import { listCommentMapsForTask } from '@/db/taskCommentMaps';
-import { appendContextTags, dedupeTags, stripInjectedContextTags } from '@/contextTags';
+import { appendContextTags, dedupeTags, stripContextMirrorsFromLine, stripInjectedContextTags } from '@/contextTags';
 import { Notice, TFile } from 'obsidian';
 import type { ITask } from '@/api/types/Task';
 import type { LocalTask } from '@/db/schema';
@@ -20,6 +20,31 @@ import type { TaskModifications } from '@/sync/vault-push/taskModification/types
 
 /** Apply detected vault→TickTick changes (API update, moves, status, items, comments). */
 export class TaskModificationPush {
+	/** Surgical one-line rewrite after a push (stage tags / context mirrors). */
+	private async writeBackLine(
+		this: TaskModificationDetector,
+		filepath: string,
+		taskId: string,
+		transform: (line: string) => string,
+		label: string,
+	): Promise<void> {
+		const liveFile = this.app.vault.getAbstractFileByPath(filepath);
+		if (!(liveFile instanceof TFile)) return;
+		try {
+			const live = await readNoteForWrite(this.app, liveFile);
+			const lines = live.split('\n');
+			const idx = lines.findIndex(l => l.includes(taskId));
+			if (idx < 0) return;
+			const nextLine = transform(lines[idx]);
+			if (nextLine === lines[idx]) return;
+			lines[idx] = nextLine;
+			const committed = await commitVaultText(this.app, liveFile, live, lines.join('\n'));
+			if (committed.status === 'deferred') log.warn(`${label} write-back deferred`, committed);
+		} catch (e) {
+			log.warn(`${label} write-back failed`, e);
+		}
+	}
+
 	/**
 	 * Apply detected modifications
 	 */
@@ -35,6 +60,7 @@ export class TaskModificationPush {
 		pushSnapshot?: string,
 	): Promise<boolean> {
 		let modified = false;
+		let contextMirrorStripped = false;
 
 		// Preserve timezone
 		lineTask.timeZone = savedTask.timeZone;
@@ -152,9 +178,9 @@ export class TaskModificationPush {
 				lineTask.desc = stripLegacyCommentsBlock(lineTask.desc ?? '');
 			}
 			if (getSettings().syncNoteContextTags && getSettings().abyssTasksFormat) {
-				const schemePid = lineTask.parentId && this.plugin.projectScheme?.isParentId?.(lineTask.parentId)
-					? lineTask.parentId : undefined;
-				const projectNotePath = schemePid ? this.plugin.projectScheme?.noteForParent?.(schemePid) : undefined;
+				// AF-PROJ-NO-NOTE-MIRROR: a flat project task has no parentId, so
+				// resolve its project note from `project/<slug>` as well.
+				const projectNotePath = this.plugin.projectScheme?.noteForContext?.(lineTask);
 				const base = (lineTask.tags ?? []).filter(t => {
 					const l = t.toLowerCase();
 					return !l.startsWith('note-') && !l.startsWith('proj-');
@@ -162,6 +188,12 @@ export class TaskModificationPush {
 				lineTask.tags = dedupeTags(
 					appendContextTags(stripInjectedContextTags(base), { filePath: filepath, projectNotePath }),
 				);
+				// The parser already drops injected mirrors, so compare the raw line to the
+				// payload: a mirror that was not re-added is stale on the vault line.
+				const rawMirrors = (taskRecord.task?.match(/#(?:note|proj)[/-][^\s#]+/g) ?? [])
+					.map(t => t.slice(1));
+				const kept = new Set(lineTask.tags.map(t => t.replace(/^#/, '').trim().toLowerCase()));
+				contextMirrorStripped = rawMirrors.some(t => !kept.has(t.toLowerCase()));
 			}
 			const updatedTask = await this.plugin.tickTickRestAPI?.updateTask(lineTask) as ITask;
 			updatedTask.dateHolder = saveDateHolder;
@@ -207,30 +239,18 @@ export class TaskModificationPush {
 			__stripStageTagsRewrite?: boolean;
 		};
 		if (exclusive.__stripStageTagsRewrite || (exclusive.__exclusiveStageRewrite && exclusive.__exclusiveStageWinner)) {
-			const liveFile = this.app.vault.getAbstractFileByPath(filepath);
-			if (liveFile instanceof TFile) {
-				try {
-					const live = await readNoteForWrite(this.app, liveFile);
-					const lines = live.split('\n');
-					const idx = lines.findIndex(l => l.includes(taskId));
-					if (idx >= 0) {
-						const nextLine = exclusive.__stripStageTagsRewrite
-							? stripAllStageTags(lines[idx], getSettings().tagListMappings)
-							: rewriteLineExclusiveStage(
-								lines[idx],
-								getSettings().tagListMappings,
-								exclusive.__exclusiveStageWinner!,
-							);
-						if (nextLine !== lines[idx]) {
-							lines[idx] = nextLine;
-							const committed = await commitVaultText(this.app, liveFile, live, lines.join('\n'));
-							if (committed.status === 'deferred') log.warn('exclusive-stage write-back deferred', committed);
-						}
-					}
-				} catch (e) {
-					log.warn('exclusive-stage write-back failed', e);
-				}
-			}
+			const maps = getSettings().tagListMappings;
+			await this.writeBackLine(
+				filepath,
+				taskId,
+				exclusive.__stripStageTagsRewrite
+					? line => stripAllStageTags(line, maps)
+					: line => rewriteLineExclusiveStage(line, maps, exclusive.__exclusiveStageWinner!),
+				'exclusive-stage',
+			);
+		}
+		if (contextMirrorStripped) {
+			await this.writeBackLine(filepath, taskId, stripContextMirrorsFromLine, 'context-mirror');
 		}
 
 		if (useAbyssCommentsApi()) {

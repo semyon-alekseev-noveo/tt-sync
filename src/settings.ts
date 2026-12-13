@@ -93,6 +93,8 @@ export interface ITickTickSyncSettings {
 	/** Abyss: flat TickTick tag name -> original Obsidian tag path (foo-bar -> foo/bar). */
 	tagPathMap?: Record<string, string>;
 	projectSnapshot: Record<string, { noteDone: boolean; ttDone: boolean; title?: string }>;
+	/** 0 = not run; 1 = one-time project-as-tag migration completed. */
+	projectAsTagMigrationVersion: number;
 	fileLinksInTickTick: string;
 	taskLinksInObsidian: string;
 	bkupFolder: string;
@@ -193,6 +195,7 @@ export const DEFAULT_SETTINGS: ITickTickSyncSettings = {
 	projectTaskTags: ['project', 'obsidian'],
 	projectTemplatePath: '',
 	projectSnapshot: {},
+	projectAsTagMigrationVersion: 0,
 	// Fork defaults: no obsidian:// links in TickTick titles, no "ticktick" tag pushed to TickTick.
 	fileLinksInTickTick: 'noLink',
 	taskLinksInObsidian: 'taskLink',

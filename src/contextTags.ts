@@ -96,3 +96,11 @@ export function appendContextTags(
 export function stripInjectedContextTags(tags: string[] | undefined): string[] {
 	return (tags ?? []).filter(t => !isVaultContextTagMirror(t));
 }
+
+/** Remove injected `#note/…` / `#proj/…` mirrors (slash or flat) from a task line. */
+export function stripContextMirrorsFromLine(line: string): string {
+	return line
+		.replace(/[ \t]*#(?:note|proj)[/-][^\s#]+/g, '')
+		.replace(/ {2,}/g, ' ')
+		.trimEnd();
+}

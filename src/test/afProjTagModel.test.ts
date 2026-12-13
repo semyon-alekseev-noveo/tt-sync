@@ -90,4 +90,14 @@ describe('AF-PROJ-TAG-PULL', () => {
 		expect(svc.noteForTask({ tags: ['other'], parentId: 'PARENT' })).toBe('10 Projects/Legacy.md');
 		expect(svc.noteForTask({ tags: ['other'] })).toBeUndefined();
 	});
+
+	it('AF-PROJ-NO-NOTE-MIRROR: finds the project note for a flat task by its tag', () => {
+		const svc = new ProjectSchemeService({} as never, {} as never);
+		(svc as unknown as { tagToPath: Map<string, string> }).tagToPath = new Map([['p', '10 Projects/P.md']]);
+		(svc as unknown as { parents: Map<string, string> }).parents = new Map([['PARENT', '10 Projects/Legacy.md']]);
+
+		expect(svc.noteForContext({ tags: ['obsidian', 'project/p'] })).toBe('10 Projects/P.md');
+		expect(svc.noteForContext({ parentId: 'PARENT', tags: ['project/p'] })).toBe('10 Projects/Legacy.md');
+		expect(svc.noteForContext({ tags: ['obsidian'] })).toBeUndefined();
+	});
 });
