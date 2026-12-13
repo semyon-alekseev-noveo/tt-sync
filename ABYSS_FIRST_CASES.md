@@ -205,6 +205,12 @@ Unit tests cover parts of AF-1, AF-5, AF-8, UX-STATUS-MAP-*, UX-RESET-1 / BUG-RE
 | AF-PROJ-FLAT-NO-PARENT | After sync, project tasks have **no `parentId`/`childIds`** and live on stage lists. In the note they stay at **indent 0**: repair must not grow tab-only lines, and a flat insert must not land after them. | unit **pass** (2026-12-13 regression); pilot **pass ×2 2026-12-13** after the fix (`2026-12-13-flat-rerun.md`) |
 | AF-PROJ-DESC | Project frontmatter `description:` ↔ marker `desc` (push + pull; Obsidian wins on conflict). | unit **pass**; pilot **pass 2026-12-13** |
 | AF-PROJ-STATUS-TAG | Project frontmatter `status:` → `project-status/<name>` on the marker; `done` completes the marker. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-MIGRATE-CHILD | A legacy project child (`parentId` = marker) becomes flat, gets `project/<slug>`, and moves to the list mapped from its vault checkbox. | unit **pass**; pilot **pass 2026-12-13** (`2026-12-13-migration-live.md`) |
+| AF-PROJ-MIGRATE-STAGE | `status/next|waiting|planned|someday` (slash or flattened) and list-mapped stage tags become lists and are removed; `/` and `-` stay. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-MIGRATE-INBOX | The `inbox` tag is removed from tasks; Inbox remains the list. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-MIGRATE-IDEMPOTENT | The one-time migration command plans nothing after it has been applied. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-NO-NOTE-MIRROR | A flat project task in its project note carries no redundant `note/<slug>` mirror; a stale vault mirror is cleaned on push. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-NO-FLAT-DUPLICATE | A `project/<slug>` tag on the line is not flattened to `project-<slug>` (no duplicate in TickTick). | unit **pass**; pilot **pass 2026-12-13** |
 
 ## Old ids
 

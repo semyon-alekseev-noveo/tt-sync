@@ -6,6 +6,7 @@ import type { PluginContext } from '@/pluginContext';
 import { SetDefaultProjectForFileModal } from '@/modals/DefaultProjectModal';
 import { CleanupDeletedTasksModal } from '@/modals/CleanupDeletedTasksModal';
 import { RecoverDeletedTasksModal } from '@/modals/RecoverDeletedTasksModal';
+import { runProjectAsTagMigration } from '@/projectAsTagMigrationRun';
 
 type PluginHost = Plugin & PluginContext;
 
@@ -51,6 +52,14 @@ export function registerPluginCommands(plugin: PluginHost): void {
 			}
 			const modal = new RecoverDeletedTasksModal(plugin.app, plugin, deletedTasks);
 			await modal.showModal();
+		}
+	});
+
+	plugin.addCommand({
+		id: 'tts-migrate-project-as-tag',
+		name: 'Migrate projects to tags (one-time)',
+		callback: async () => {
+			await runProjectAsTagMigration(plugin);
 		}
 	});
 }

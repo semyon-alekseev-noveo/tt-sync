@@ -235,8 +235,13 @@ export class TaskParserConvertToTask {
 		let tags: string[];
 		const tagMap = getSettings().tagMappings;
 		const mappedTags = rawTags.map(raw => mapObsidianTag(raw, tagMap));
+		// AF-PROJ-NO-FLAT-DUPLICATE: `project/<slug>` is canonical membership; flattening it
+		// to `project-<slug>` makes isProjectTag miss it, so the canonical tag is added
+		// again and TickTick keeps both.
+		const projectTags = rawTags.map(raw => isProjectTag(raw));
 		if (tagSvc) {
 			tags = rawTags.map((raw, i) => {
+				if (projectTags[i]) return raw;
 				if (mappedTags[i]) return mappedTags[i] as string;
 				if (getSettings().abyssTasksFormat && raw.includes('/')) {
 					const flat = flatTagName(raw);
@@ -250,7 +255,8 @@ export class TaskParserConvertToTask {
 				return tagSvc.resolveToName(parts.slice(1).join('-'));
 			});
 		} else {
-			tags = rawTags.map((raw, i) => mappedTags[i] ?? raw.toLowerCase().replace(/[/\s]+/g, '-').replace(/-+/g, '-'));
+			tags = rawTags.map((raw, i) => mappedTags[i]
+				?? (projectTags[i] ? raw : raw.toLowerCase().replace(/[/\s]+/g, '-').replace(/-+/g, '-')));
 		}
 	
 		// File-save, editor-line, and full Synchronize all come through here.

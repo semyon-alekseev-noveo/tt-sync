@@ -33,6 +33,22 @@ Unit: `afProjFlatNoParent.test.ts` (repair idempotence, legacy `\t` does not gro
 | AF-PROJ-FLAT-INSERT | Unit: note ends with tab-only lines; add a `parentId:''` task. | New line is written at indent 0, before the trailing blanks. | unit **pass** |
 | AF-PROJ-FLAT-PULL | Pilot: create a flat task in TickTick with `project/<slug>`; Synchronize twice. | Line appears at indent 0 and stays flat on the next Synchronize. | pilot **pass ×2 2026-12-13** (`2026-12-13-flat-rerun.md`) |
 
+## AF-PROJECT-MIGRATION — one-time move to the flat project/<slug> model
+
+Legacy projects kept their tasks as children of the marker (hidden in the Projects list), stage lived in `status/*` or `gtd/*` tags, and Inbox tasks could carry an `inbox` tag. The one-time command **Migrate projects to tags (one-time)** plans the changes, shows a dry run, writes a JSON backup to `.tickticksync/backups/`, then applies them and sets `projectAsTagMigrationVersion: 1`. Re-running is safe: already-migrated tasks produce no plan entries.
+
+Unit: `projectAsTagMigration.test.ts`; the planner is pure, apply is a thin loop over the plan.
+
+| Case | Steps | Expected | Pilot |
+|------|-------|----------|-------|
+| AF-PROJ-MIGRATE-CHILD | Unit: task with `parentId` = a project marker; note line symbol `!`. | Plan: detach, add `project/<slug>`, move to the list mapped for `!`; marker untouched. | unit **pass** |
+| AF-PROJ-MIGRATE-STAGE | Unit: root task with `status/next` (and flattened `status-next`), `gtd/next`. | Tag removed; task moves to the mapped list; configured `status/in-progress` stays. | unit **pass** |
+| AF-PROJ-MIGRATE-INBOX | Unit: task with `inbox` tag. | Tag removed; list unchanged. | unit **pass** |
+| AF-PROJ-MIGRATE-IDEMPOTENT | Unit: rerun the planner on migrated tasks. | Empty plan. | unit **pass** |
+| AF-PROJ-NO-FLAT-DUPLICATE | Unit: line inside a project note already has `#project/p`. | Pushed tags contain `project/p`, not `project-p`; no duplicate. | unit **pass** |
+| AF-PROJ-NO-NOTE-MIRROR | Unit + pilot: flat project task whose note is its project note. | No `note/<slug>` mirror in TickTick; a stale mirror on the vault line is removed on the next push. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJECT-MIGRATION-LIVE | Pilot: legacy child + root `status/waiting` + `inbox`; run the command, confirm, Synchronize; run the command again. | Child flat with `project/<slug>` on the stage list; root on waitingFor with no tags; backup exists; second run finds nothing. | pilot **pass 2026-12-13** (`2026-12-13-migration-live.md`) |
+
 ## AF-PROJECT-QUERY — project membership comes from Abyss `membershipQuery`
 
 Decision 2026-12-11 (owner): a project is whatever Abyss says it is. TTS stops using a separate folder+tag rule when Abyss data exists, and no longer follows `project:` frontmatter links (option a — the owner does not use them). Project status stays unsynced (TT has no project status).

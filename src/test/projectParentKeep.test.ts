@@ -44,4 +44,12 @@ describe('project tasks are flat + tag-linked', () => {
 		const t = await mk(undefined, { parentId: '' }).convertLineToTask(LINE, 0, 'inbox.md', fm as never, null);
 		expect([t.parentId, t.projectId]).toEqual(['', 'na']);
 	});
+
+	it('AF-PROJ-NO-FLAT-DUPLICATE: a project tag on the line is not flattened', async () => {
+		const line = `- [ ] step #project/p #ticktick %%[ticktick_id:: ${ID}]%%`;
+		const t = await mk({ parentId: 'PARENT', listId: 'pr', tag: 'project/p', notePath: 'p.md' }, undefined)
+			.convertLineToTask(line, 0, 'p.md', fm as never, null);
+		expect(t.tags).toContain('project/p');
+		expect(t.tags).not.toContain('project-p');
+	});
 });

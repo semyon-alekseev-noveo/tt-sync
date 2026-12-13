@@ -1,3 +1,12 @@
+### Iteration 2026-12-13 09:45 UTC
+
+- Context: the project-as-tag model is merged, but existing vaults still have legacy project children (hidden in the Projects list), https://github.com/semyon-alekseev-noveo/tt-sync/issues/357-style `status/*` tags, and `inbox` tags. The first live migration run also exposed two adjacent model bugs.
+- Target: a one-time, idempotent, backed-up migration plus the mirror/duplicate fixes.
+- Actions log: new `src/projectAsTagMigration.ts` (pure planner + thin apply), `ProjectAsTagMigrationModal` dry run, command **Migrate projects to tags (one-time)** (`tts-migrate-project-as-tag`), setting `projectAsTagMigrationVersion`, JSON backup in `.tickticksync/backups/`; `ProjectSchemeService.migrationNotes()` reads marker ids and vault checkbox symbols. Fixes found live: `noteForContext` + push wiring stop a flat project task from getting a redundant `note/<slug>` mirror, with `stripContextMirrorsFromLine` cleaning a stale vault mirror on push; `convertToTask` no longer flattens `project/<slug>` to `project-<slug>` (which produced a duplicate canonical tag).
+- Validation: red → green on planner/apply units and the two regressions; `npx vitest run` → **1112 passed / 157 files**; `check:cycles` 56 allowlisted; `check:sizes` clean; `npm run build` OK. Pilot live: legacy child (`parentId` = marker, Projects list, `status/next` + `inbox`) → flat, `project/<slug>`, nextAction; root `status/waiting` + `inbox` → waitingFor, no tags; backup written; second run found nothing; after Synchronize the vault line was `- [!] … #obsidian #project/<slug>` with no mirror (`2026-12-13-migration-live.md`).
+- Problems: real pre-existing project notes with legacy children were **not** exercised (their markers have no matching TickTick tasks); leftover test tags `project/live-migrate-20261213-0845`, `project-status/wip`.
+- References: `docs/pilot/results/PROJECT-AS-TAG/2026-12-13-migration-live.md`, `TEST_PLAN.md` AF-PROJECT-MIGRATION, AF-PROJ-NO-NOTE-MIRROR, AF-PROJ-NO-FLAT-DUPLICATE
+
 ### Iteration 2026-12-13 08:35 UTC
 
 - Context: the first live P1 run (project-as-tag) showed a new TT-born task with `project/<slug>` pulled at indent 0 (`parentId:null`), then re-read as a child (`\t- [!] …`) two seconds later. The journal also showed the project note gaining one `\t`-only line per repair pass.
