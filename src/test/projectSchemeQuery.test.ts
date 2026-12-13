@@ -67,7 +67,9 @@ describe('AF-PROJECT-QUERY-WIRING', () => {
 		});
 		const scheme = new ProjectSchemeService(app as never, {} as never);
 		await scheme.ensurePushContext();
-		expect(scheme.resolveForFile('notes/Kitchen.md')).toEqual({ parentId: PARENT, listId: 'proj' });
+		expect(scheme.resolveForFile('notes/Kitchen.md')).toEqual({
+			parentId: PARENT, listId: 'proj', tag: 'project/kitchen', notePath: 'notes/Kitchen.md',
+		});
 	});
 
 	it('does not treat a folder+tag note as a project when the Abyss query rejects it', async () => {
@@ -85,7 +87,9 @@ describe('AF-PROJECT-QUERY-WIRING', () => {
 		const app = appWith([note], { '10 Projects/Old.md': { tags: ['system/project'], ticktick_id: PARENT } });
 		const scheme = new ProjectSchemeService(app as never, {} as never);
 		await scheme.ensurePushContext();
-		expect(scheme.resolveForFile('10 Projects/Old.md')).toEqual({ parentId: PARENT, listId: 'proj' });
+		expect(scheme.resolveForFile('10 Projects/Old.md')).toEqual({
+			parentId: PARENT, listId: 'proj', tag: 'project/old', notePath: '10 Projects/Old.md',
+		});
 	});
 
 	it('option (a): a project: frontmatter link does not make an ordinary note a project task', async () => {

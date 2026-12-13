@@ -42,10 +42,11 @@ describe('settled sync logic', () => {
 	});
 
 	it('LOGIC-5 tag → list, both directions', () => {
-		expect(listForTags(['inbox'], MAP, LISTS)).toBe('in');
+		// `inbox` is a GTD stage marker, not a routable tag: the parser drops its row.
+		expect(listForTags(['inbox'], MAP, LISTS)).toBeUndefined();
 		expect(listForTags(['gtd/next'], MAP, LISTS)).toBe('na');
 		expect(tagForList('wf', MAP, LISTS)).toBe('gtd/waiting');
-		expect(tagForList('in', MAP, LISTS)).toBe('inbox');
+		expect(tagForList('in', MAP, LISTS)).toBeUndefined();
 	});
 
 	it('LOGIC-6 tag → tag, both directions, list unchanged by the helper', () => {

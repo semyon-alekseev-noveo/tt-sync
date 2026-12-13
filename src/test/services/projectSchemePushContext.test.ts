@@ -56,7 +56,9 @@ describe('project scheme push context', () => {
 		const scheme = new ProjectSchemeService(appWith(note) as never, {} as never);
 		expect(scheme.resolveForFile(NOTE)).toBeUndefined();
 		await scheme.ensurePushContext();
-		expect(scheme.resolveForFile(NOTE)).toEqual({ parentId: PARENT, listId: 'proj' });
+		expect(scheme.resolveForFile(NOTE)).toEqual({
+			parentId: PARENT, listId: 'proj', tag: 'project/tts-pilot-phase-c-test', notePath: NOTE,
+		});
 		expect(scheme.isParentId(PARENT)).toBe(true);
 	});
 

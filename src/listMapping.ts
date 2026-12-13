@@ -196,7 +196,8 @@ export function isStageToken(tag: string | undefined, map: ITagListMapping[] | u
 
 export function parseTagListText(text: string): ITagListMapping[] {
 	return text.split('\n').map(l => l.split('=')).filter(p => p.length === 2 && p[0].trim() && p[1].trim())
+		.filter(([a]) => a.trim().replace(/^#/, '').toLowerCase() !== 'inbox')
 		.map(([a, b]) => ({ tag: a.trim().replace(/^#/, ''), list: b.trim() }));
-// (ids are re-learned by healTagListMappings on the next sync)
+	// (ids are re-learned by healTagListMappings on the next sync)
 }
 export const tagListToText = (m: ITagListMapping[] | undefined) => (m ?? []).map(e => `${e.tag} = ${e.list}`).join('\n');

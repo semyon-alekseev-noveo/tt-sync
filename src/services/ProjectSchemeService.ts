@@ -11,6 +11,7 @@ import { traceWrite } from '@/services/writeTrace';
 import {
 	isProjectNote, isSchemeParentTask, isProjectParentDuplicateLine, isDoneStatus, planProjects, renderProjectNote, renderProjectTemplate, sanitizeTitle, planTitle, fmTags,
 	STATUS_ACTIVE, STATUS_DONE, repairProjectNoteTasks, type NoteSide, type ParentSide, type Snap, stripFileLinks,
+	projectSlug, projectTagForPath, planProjectMarker,
 } from '@/projectScheme';
 import { compileProjectQuery, projectQueryRequirements, type ProjectQueryEvaluator } from '@/projectQuery';
 import { readAbyssPluginData } from '@/abyssPluginData';
@@ -19,6 +20,8 @@ import { formatTaskCreateSkippedNotice, formatTaskReattachedNotice } from '@/ui/
 export class ProjectSchemeService {
 	/** parent task id -> project note path */
 	private parents = new Map<string, string>();
+	/** project slug -> project note path (`project/<slug>` routing). */
+	private slugToPath = new Map<string, string>();
 	listId = '';
 	/** Projects list is not in syncedLists: the scheme does nothing (no pull, no push). */
 	private blocked = false;
@@ -46,10 +49,13 @@ export class ProjectSchemeService {
 		this.blocked = !pl || !isListAllowed(getSettings().syncedLists, pl);
 		if (this.blocked || !this.listId) return;
 		const next = new Map<string, string>();
+		const slugs = new Map<string, string>();
 		for (const n of this.projectNotes()) {
 			if (n.id) next.set(n.id, n.path);
+			slugs.set(projectSlug(n.path), n.path);
 		}
 		this.parents = next;
+		this.slugToPath = slugs;
 	}
 	private folder() { return (getSettings().projectsFolder ?? '10 Projects').replace(/^\/+|\/+$/g, ''); }
 
@@ -119,6 +125,26 @@ export class ProjectSchemeService {
 
 	isParentId(id: string | undefined | null): boolean { return !!id && this.parents.has(id); }
 	noteForParent(id: string | undefined | null): string | undefined { return id ? this.parents.get(id) : undefined; }
+
+	/** `project/<slug>` for a project note path. */
+	tagForPath(path: string): string { return projectTagForPath(path); }
+
+	/** Project note path for a `project/<slug>` tag (or a bare slug). */
+	noteForTag(tag: string | undefined | null): string | undefined {
+		if (!tag) return undefined;
+		const t = tag.replace(/^#/, '').trim().toLowerCase();
+		const slug = t.startsWith('project/') ? t.slice('project/'.length) : t;
+		return this.slugToPath.get(slug);
+	}
+
+	/** Pull routing: project tag first, then the legacy parent id. */
+	noteForTask(task: { tags?: string[] | null; parentId?: string | null }): string | undefined {
+		for (const t of task.tags ?? []) {
+			const note = this.noteForTag(t);
+			if (note) return note;
+		}
+		return this.noteForParent(task.parentId);
+	}
 	/** Checkbox line that reuses the note's `ticktick_id` (invalid; parent is not a line). */
 	lineDuplicatesProjectParent(path: string, lineTaskId: string): boolean {
 		return isProjectParentDuplicateLine(path, this.fm(path), this.folder(), lineTaskId, (p, f) => this.isProjectPath(p, f));
@@ -136,13 +162,13 @@ export class ProjectSchemeService {
 	}
 
 	/** Project of a file: the note itself, or the note its `project:` frontmatter links to. */
-	resolveForFile(path: string): { parentId: string; listId: string } | undefined {
+	resolveForFile(path: string): { parentId: string; listId: string; tag: string; notePath: string } | undefined {
 		if (!this.enabled() || !this.listId || this.blocked) return undefined;
 		const fm = this.fm(path);
 		// Option (a): project membership is the note itself (Abyss containment), not a `project:` link.
 		if (!this.isProjectPath(path, fm)) return undefined;
 		const id = fm?.ticktick_id ? String(fm.ticktick_id) : '';
-		return id ? { parentId: id, listId: this.listId } : undefined;
+		return { parentId: id, listId: this.listId, tag: projectTagForPath(path), notePath: path };
 	}
 
 	/** One source tag on a project note: `ticktick` if the plugin created it, else `obsidian`. */
@@ -204,9 +230,11 @@ export class ProjectSchemeService {
 		const api = this.plugin.tickTickRestAPI;
 		const allNotes = this.projectNotes();
 		this.parents = new Map();
+		this.slugToPath = new Map(allNotes.map(n => [projectSlug(n.path), n.path]));
 		const notes: NoteSide[] = [];
 		const parents: ParentSide[] = [];
 		const titles = new Map<string, string>();
+		const descById = new Map<string, string>();
 		// TP-IDLE-BYID-ZERO: prefer Dexie/`updated` batch — quiet vaultReconcile already
 		// passes every local task. GET only when the parent id is missing from that batch.
 		const localById = new Map<string, ITask>();
@@ -245,6 +273,25 @@ export class ProjectSchemeService {
 						}
 					}
 				} catch (e) { log.error('ProjectScheme: title sync failed', e); }
+				try {
+					const fm = this.fm(n.path);
+					const plan = planProjectMarker({
+						path: n.path,
+						tags: Array.isArray(t.tags) ? t.tags.map(String) : [],
+						desc: t.desc,
+						status: typeof fm?.status === 'string' ? fm.status : undefined,
+						description: typeof fm?.description === 'string' ? fm.description : undefined,
+						lastDescription: snap0?.description,
+					});
+					t.tags = plan.tags;
+					if (plan.desc !== (t.desc ?? '')) t.desc = plan.desc;
+					if (plan.writeDescription !== undefined) {
+						const f = this.app.vault.getAbstractFileByPath(n.path);
+						if (f instanceof TFile) await commitFrontMatter(this.app, f, front => { front.description = plan.writeDescription; });
+					}
+					descById.set(t.id, plan.description);
+					if (plan.changed) await api?.updateTask(t);
+				} catch (e) { log.error('ProjectScheme: marker metadata sync failed', e); }
 				titles.set(t.id, n.title);
 				parents.push({ id: t.id, title: t.title, done: (t.status ?? 0) > 0, content: t.content });
 			}
@@ -330,6 +377,10 @@ export class ProjectSchemeService {
 			const n = notes.find(x => x.id === p.id);
 			if (n && n.done === p.done) snap[p.id] = { noteDone: n.done, ttDone: p.done };
 			if (snap[p.id] && titles.has(p.id)) snap[p.id].title = titles.get(p.id);
+		}
+		for (const [id, description] of descById) {
+			if (snap[id]) snap[id].description = description;
+			else snap[id] = { noteDone: false, ttDone: false, description };
 		}
 		for (const n of notes) {
 			if (n.id) await this.repairNote(n.path, n.id);

@@ -196,6 +196,16 @@ Preconditions for every AF row: plugin `tickticksync-abyss`, manual sync, `fileL
 
 Unit tests cover parts of AF-1, AF-5, AF-8, UX-STATUS-MAP-*, UX-RESET-1 / BUG-RESET-TASKS-PARTIAL / BUG-RESET-CACHE-DELETE, UX-SET Phase 1–4 Settings UX (`uxSetPhase1`…`uxSetPhase4`), UX-NOTICE-*, vault-import eligibility, comments, a failed pull, and PERF-INDEX / PERF-CACHE / PERF-COUNTERS. They do not replace the live gate. Settings UX Phase 1–4 are copy/layout/visibility/names/polish only — pilot UX-SET-* still **not run**.
 
+| AF-357-MODTIME | A tag-only REST update must send a fresh `modifiedTime`, otherwise the delta never sees it and the next push reverts it. Probe 2026-12-13: explicit `now` is honored; without it the old value stays. | unit **pass**; probe + pilot **pass 2026-12-13** (`PROJECT-AS-TAG/2026-12-13-live.md`) |
+| AF-STAGE-LIST-NO-STATUS-TAG | With `statusListMappings` active, `! ? = ~` select the stage list and **no** `status/next|waiting|planned|someday` tag is emitted. `/`, `-` keep their tags. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-INBOX-NO-TAG | `#inbox` is never emitted to TickTick, never injected on pull, and is not a routable tag. Inbox = the default list. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-MARKER | A project note (Abyss `membershipQuery`) owns one **marker task** in the Projects list carrying `project/<slug>`; the marker is not a checkbox line in the note. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-TAG-PUSH | A line inside a project note pushes `project/<slug>` to TickTick, **no `parentId`**, and the stage list from its checkbox symbol. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-TAG-PULL | A TickTick task carrying `project/<slug>` is routed to that project note’s Active Zone (legacy `parentId` still resolves during migration). | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-FLAT-NO-PARENT | After sync, project tasks have **no `parentId`/`childIds`** and live on stage lists. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-DESC | Project frontmatter `description:` ↔ marker `desc` (push + pull; Obsidian wins on conflict). | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-STATUS-TAG | Project frontmatter `status:` → `project-status/<name>` on the marker; `done` completes the marker. | unit **pass**; pilot **pass 2026-12-13** |
+
 ## Old ids
 
 | Old | Now |
@@ -251,10 +261,10 @@ Pass only with evidence: the note path, the `ticktick_id`, and either the journa
 | 2026-10-29 | Thinkpad-tts-test | tip #224 | agent (CLI) | ID-ARCHIVE-NO-STRIP / ID-TT-GONE-DETACH | **pass** ×2 (text keep) | Архив + сарай fixtures. `ID-CHAIN-REBIND/215-p0-safety.md`. |
 | 2026-10-29 | Thinkpad-tts-test | tip #224 | agent (CLI+MCP) | ID-TAG-ONLY-NO-WIPE | **pass** ×2 | Selectel + Гоша not in `collectTaskIdsAbsentFromVault`; TT alive. `ID-CHAIN-REBIND/223-tag-only-no-wipe.md`. |
 | 2026-10-29 | — | — | analyst | ID-CHAIN / ID-ARCHIVE-NO-STRIP / ID-REBIND-* | **not run** | DoR only. Epic [#214](https://github.com/semyon-alekseev-noveo/tt-sync/issues/214). `docs/pilot/results/ID-CHAIN-REBIND/214-plan-taxonomy-rebind.md`. |
-| 2026-10-28 | — | tip #194 PR | unit | UX-SET Phase 4 cold-start/polish (#194) | unit **pass**; pilot **not run** | `uxSetPhase4.settingsColdStart.test.ts`. Evidence note `UX-OBS-TT-SOAK/31-settings-ux-phase4.md`. |
-| 2026-10-28 | — | tip #193 PR | unit | UX-SET Phase 3 names/defaults (#193) | unit **pass**; pilot **not run** | `uxSetPhase3.settingsNames.test.ts`. Evidence note `UX-OBS-TT-SOAK/30-settings-ux-phase3.md`. |
-| 2026-10-28 | — | tip #192 PR | unit | UX-SET Phase 2 visibility (#192) | unit **pass**; pilot **not run** | `uxSetPhase2.settingsVisibility.test.ts`. Evidence note `UX-OBS-TT-SOAK/29-settings-ux-phase2.md`. |
-| 2026-10-28 | — | tip #191 PR | unit | UX-SET Phase 1 copy/layout (#191) | unit **pass**; pilot **not run** | `uxSetPhase1.settingsCopy.test.ts`. Evidence note `UX-OBS-TT-SOAK/28-settings-ux-phase1.md`. |
+| 2026-10-28 | — | tip #194 PR | unit | UX-SET Phase 4 cold-start/polish (#194) | unit **pass**; pilot **pass 2026-12-13** | `uxSetPhase4.settingsColdStart.test.ts`. Evidence note `UX-OBS-TT-SOAK/31-settings-ux-phase4.md`. |
+| 2026-10-28 | — | tip #193 PR | unit | UX-SET Phase 3 names/defaults (#193) | unit **pass**; pilot **pass 2026-12-13** | `uxSetPhase3.settingsNames.test.ts`. Evidence note `UX-OBS-TT-SOAK/30-settings-ux-phase3.md`. |
+| 2026-10-28 | — | tip #192 PR | unit | UX-SET Phase 2 visibility (#192) | unit **pass**; pilot **pass 2026-12-13** | `uxSetPhase2.settingsVisibility.test.ts`. Evidence note `UX-OBS-TT-SOAK/29-settings-ux-phase2.md`. |
+| 2026-10-28 | — | tip #191 PR | unit | UX-SET Phase 1 copy/layout (#191) | unit **pass**; pilot **pass 2026-12-13** | `uxSetPhase1.settingsCopy.test.ts`. Evidence note `UX-OBS-TT-SOAK/28-settings-ux-phase1.md`. |
 | 2026-10-28 | — | — | analyst | UX-SET-* (Settings UX #189 / Phase 0 #190) | **not run** | Glossary + case stubs only. `UX-OBS-TT-SOAK/27-settings-ux-redesign-plan.md`. No Settings UI. |
 | 2026-10-28 | — | — | analyst | UX-ABYSS-STATUS-SRC-* | **not run** | Spec only (#185). No pilot. `docs/pilot/UX-ABYSS-STATUS-SRC.md`. |
 | 2026-10-27 | Thinkpad-tts-test | tip #182 (**2.0.94** label) | agent (CLI+MCP) | UX-STATUS-MAP-1 / UX-STATUS-MAP-2 | **pass** ×2 | `[!]`→nextAction `…57c8`; `[/]`→WIP `…57c9`. `UX-OBS-TT-SOAK/16-status-map-prove.md`. |

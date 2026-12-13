@@ -205,7 +205,8 @@ export class SyncMan {
 				const alreadyInVault = await idsPresentInVault(this.app, newTickTickTasks.map(t => t.id));
 				for (const task of newTickTickTasks) {
 					if (alreadyInVault.has(task.id)) continue;
-					let taskFile = this.plugin.projectScheme?.noteForParent(task.parentId)
+					let taskFile = this.plugin.projectScheme?.noteForTask?.(task)
+						?? this.plugin.projectScheme?.noteForParent?.(task.parentId)
 						?? await this.plugin.fileMetadataService.getFilepathForProjectId(task.projectId);
 					if (!taskFile) {
 						taskFile = await this.plugin.fileMetadataService.getFilepathForProjectId(getSettings().defaultProjectId);

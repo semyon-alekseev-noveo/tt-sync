@@ -8,6 +8,63 @@ export const ACTIVE_ZONE = 'Active Zone';
 export const STATUS_ACTIVE = '🟢 In Progress';
 export const STATUS_DONE = '✅ Done';
 
+/** Project membership tag root. A project note owns `project/<slug>` (Abyss GTD model). */
+export const PROJECT_TAG_ROOT = 'project';
+export const PROJECT_STATUS_PREFIX = 'project-status/';
+
+/** Stable, tag-safe slug for a project note: basename, lowercased, separators flattened. */
+export function projectSlug(path: string): string {
+	const base = (path.split('/').pop() ?? path).replace(/\.md$/i, '').trim().toLowerCase();
+	return base
+		.replace(/[\\/:*?"<>|#]/g, '-')
+		.replace(/\s+/g, '-')
+		.replace(/-+/g, '-')
+		.replace(/^-|-$/g, '');
+}
+
+export const projectTagForPath = (path: string) => `${PROJECT_TAG_ROOT}/${projectSlug(path)}`;
+
+export const isProjectTag = (tag: string | undefined | null): boolean =>
+	!!tag && tag.replace(/^#/, '').trim().toLowerCase().startsWith(`${PROJECT_TAG_ROOT}/`);
+
+/**
+ * Marker metadata plan (pure): `project/<slug>` + `project-status/<name>` tags,
+ * and a 3-way `description:` ↔ `desc` decision (Obsidian wins unless only TickTick changed).
+ */
+export function planProjectMarker(args: {
+	path: string;
+	tags?: string[] | null;
+	desc?: string | null;
+	status?: string | null;
+	description?: string | null;
+	lastDescription?: string;
+}): { tags: string[]; desc: string; changed: boolean; writeDescription?: string; description: string } {
+	const tag = projectTagForPath(args.path);
+	const statusName = (args.status ?? '').trim().toLowerCase();
+	const statusTag = statusName && statusName !== 'done' ? `${PROJECT_STATUS_PREFIX}${statusName}` : undefined;
+	const tags = (args.tags ?? []).filter(t => !t.toLowerCase().startsWith(PROJECT_STATUS_PREFIX));
+	if (!tags.some(t => t.toLowerCase() === tag.toLowerCase())) tags.push(tag);
+	if (statusTag && !tags.some(t => t.toLowerCase() === statusTag.toLowerCase())) tags.push(statusTag);
+
+	const noteDesc = args.description ?? '';
+	const ttDesc = args.desc ?? '';
+	let nextDesc = ttDesc;
+	if (noteDesc !== ttDesc) {
+		if (args.lastDescription === undefined || noteDesc !== args.lastDescription) nextDesc = noteDesc;
+		else if (ttDesc !== args.lastDescription) nextDesc = ttDesc;
+	}
+
+	const original = args.tags ?? [];
+	const changed = tags.length !== original.length || tags.some((x, i) => x !== original[i]) || nextDesc !== ttDesc;
+	return {
+		tags,
+		desc: nextDesc,
+		changed,
+		writeDescription: nextDesc !== noteDesc ? nextDesc : undefined,
+		description: nextDesc,
+	};
+}
+
 export function fmTags(fm: Record<string, unknown> | undefined): string[] {
 	const t = fm?.tags;
 	const arr = Array.isArray(t) ? t : typeof t === 'string' ? t.split(/[,\s]+/) : [];
@@ -355,7 +412,7 @@ export function activeZoneInsertLine(lines: string[], heading = ACTIVE_ZONE): nu
 
 export interface NoteSide { path: string; title: string; id?: string; done: boolean }
 export interface ParentSide { id: string; title: string; done: boolean; content?: string }
-export interface Snap { noteDone: boolean; ttDone: boolean; title?: string }
+export interface Snap { noteDone: boolean; ttDone: boolean; title?: string; description?: string }
 
 /** Title sync for a linked project: who renamed since the last snapshot? Obsidian wins a tie. */
 export function planTitle(noteTitle: string, ttTitle: string, last: string | undefined): { to: 'tt' | 'note'; title: string } | undefined {
