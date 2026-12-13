@@ -31,7 +31,7 @@ Unit: `afProjFlatNoParent.test.ts` (repair idempotence, legacy `\t` does not gro
 |------|-------|----------|-------|
 | AF-PROJ-REPAIR-NO-GHOST | Unit: project note ending with the final newline; run repair twice. | No `\t`-only line is produced; a legacy `\t` line does not multiply. | unit **pass** |
 | AF-PROJ-FLAT-INSERT | Unit: note ends with tab-only lines; add a `parentId:''` task. | New line is written at indent 0, before the trailing blanks. | unit **pass** |
-| AF-PROJ-FLAT-PULL | Pilot: create a flat task in TickTick with `project/<slug>`; Synchronize. | Line appears at indent 0 and stays flat on the next Synchronize. | **not run** |
+| AF-PROJ-FLAT-PULL | Pilot: create a flat task in TickTick with `project/<slug>`; Synchronize twice. | Line appears at indent 0 and stays flat on the next Synchronize. | pilot **pass ×2 2026-12-13** (`2026-12-13-flat-rerun.md`) |
 
 ## AF-PROJECT-QUERY — project membership comes from Abyss `membershipQuery`
 
