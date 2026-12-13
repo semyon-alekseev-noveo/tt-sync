@@ -82,13 +82,14 @@ export function appendContextTags(
 		if (!out.some(t => t.toLowerCase() === low)) out.push(tag);
 	};
 	const note = noteContextTagFromPath(opts.filePath);
-	add(note);
-	if (opts.projectNotePath) {
-		const proj = projectContextTagFromPath(opts.projectNotePath);
-		const noteSlug = note?.slice(NOTE_CTX_PREFIX.length);
-		const projSlug = proj?.slice(PROJ_CTX_PREFIX.length);
-		if (proj && projSlug !== noteSlug) add(proj);
-	}
+	const proj = opts.projectNotePath ? projectContextTagFromPath(opts.projectNotePath) : undefined;
+	const noteSlug = note?.slice(NOTE_CTX_PREFIX.length);
+	const projSlug = proj?.slice(PROJ_CTX_PREFIX.length);
+	// A task in the project note is linked by `project/<slug>`; the note mirror
+	// would be the same object, so do not duplicate it.
+	const sameProjectFile = !!proj && projSlug === noteSlug;
+	if (!sameProjectFile) add(note);
+	if (proj && projSlug !== noteSlug) add(proj);
 	return out;
 }
 

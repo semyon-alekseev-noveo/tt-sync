@@ -19,12 +19,12 @@ Preconditions for every AF row: plugin `tickticksync-abyss`, manual sync, `fileL
 | AF-1 | `syncedLists` empty. Synchronize. No TickTick task is written into the vault. |
 | AF-2 | A parent task on the projects list becomes a project note under `10 Projects/` with `## Active Zone`. The parent is not a checkbox line in that note. |
 | AF-3 | A new project note (folder `10 Projects/`, tag `system/project`) creates the parent task on the projects list. |
-| AF-4 | A checkbox under `## Active Zone` becomes a subtask of that note’s parent. The line stays in the note. |
+| AF-4 | A checkbox under `## Active Zone` becomes a **flat** TickTick task tagged `project/<slug>` (no `parentId`); the list comes from the checkbox symbol. The line stays in the note. **Superseded 2026-12-13** by the project-as-tag model. |
 | AF-5 | **Legacy (statusListMappings empty):** a checkbox with `#gtd/next` lands on the next-action list; the line does not move to another file. (`#type/next` → `#gtd/next` — AF-GTD-PREFIX.) **When statusListMappings is set:** superseded by **UX-STATUS-MAP-*** — checkbox symbol is SoT; use `[!]` → TTS-nextAction (not `#gtd/next`). |
 | AF-6 | Checking the box completes the TickTick task. Completing it in TickTick checks the same line. |
-| AF-7 | Moving the task to another mapped list rewrites the stage tag on that same line. |
+| AF-7 | Moving the task to another mapped list rewrites the **checkbox symbol** on that same line (stage = list; no stage tag is written). **Updated 2026-12-13** for the project-as-tag model. |
 | AF-8 | A checkbox in a note outside `syncScopeFolders` is not pushed. |
-| AF-NEST-1 | Two synced sibling checkboxes in an in-scope note. Nest the second under the first (Abyss View drag-onto-task / indent). Synchronize. TickTick: child `parentId` = parent task id; same list as parent; GTD stage tags unchanged unless the line tags changed. |
+| AF-NEST-1 | Two synced sibling checkboxes in an in-scope **non-project** note. Nest the second under the first (Abyss View drag-onto-task / indent). Synchronize. TickTick: child `parentId` = parent task id; same list as parent; GTD stage tags unchanged unless the line tags changed. Project tasks are flat and not nested (AF-4). |
 | AF-GTD-TAG-ADD | Synced task with one stage tag (`#gtd/next`). Writer **adds** another (`#gtd/waiting`) without removing the first. **Expected (Option A):** mover wins list; vault → exactly one stage tag; open-note ~1.2s; no stage conflict toast. See **AF-GTD-STAGE-MOVE**. |
 | AF-GTD-STAGE-MOVE | Moving stage A → B means **replace**. After sync: one list-mapped stage tag (B); TT list = B. Spec: `docs/pilot/AF-GTD-STAGE-REPLACE.md`. **PO:** keep Option A. |
 | AF-GTD-PREFIX | On load, `tagListMappings` / `tagMappings` LHS `type/…` → `gtd/…`; synced lines (`ticktick_id`) rewrite. New tasks use `#gtd/next` etc. Spec: `docs/pilot/AF-GTD-PREFIX.md`. |
