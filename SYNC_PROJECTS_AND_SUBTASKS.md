@@ -1,4 +1,6 @@
 > **Archive.** Not a source of requirements. Canonical: `DEV_FLOW.md`, `PO_STATUS.md`, `ABYSS_FIRST_PLAN.md`. If this file disagrees with those, they win.
+>
+> **Superseded 2026-12-13:** project tasks are **flat** and linked by `project/<slug>`; the project note owns a marker task. See `ABYSS_FIRST_CASES.md` AF-4/AF-7 and `docs/pilot/PROJECT-AS-TAG-PLAN.md`.
 
 # Sync: projects, Active Zone children, and subtasks
 

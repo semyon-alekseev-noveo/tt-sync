@@ -5,12 +5,13 @@ import { Notice } from 'obsidian';
 import { mapObsidianTag } from '@/tagMapping';
 import { hasMultipleStageTags, isListTag, isStageToken, listForTags, pickWinningStageTag, tickTickTagForStage, tagsForCurrentList } from '@/listMapping';
 import { checkboxChar, tagForStatusChar, isStatusTag } from '@/statusMapping';
+import { isInboxTag } from '@/inboxStage';
 import { isStatusListMapActive, listForStatusChar, isTerminalStatusChar } from '@/statusListMapping';
 import { getSettings, updateSettings } from '@/settings';
 import { getAllProjects } from '@/db/projects';
 import { tasksTextToRRule } from '@/utils/RecurrenceConverter';
 import log from '@/utils/logger';
-import { isBlankTitle } from '@/projectScheme';
+import { isBlankTitle, isProjectTag } from '@/projectScheme';
 import { isPathInPushScope, scopePushWithoutMarker } from '@/syncScope';
 import { appendContextTags, dedupeTags, isVaultContextTagMirror } from '@/contextTags';
 import { REGEX, markerName } from '@/taskParser/regex';
@@ -84,6 +85,12 @@ export class TaskParserConvertToTask {
 			// log.debug(`parent id is ${parentId}`)
 			parentTaskObject = (await this.plugin.taskRepository.loadTaskById(parentId)) ?? null;
 		}
+		if (parentId && this.plugin.projectScheme?.isParentId?.(parentId)) {
+			// Legacy project subtask: project membership is a tag now; project tasks are flat.
+			parentId = null;
+			hasParent = false;
+			parentTaskObject = null;
+		}
 	
 	
 		//Do the description/content thing
@@ -107,7 +114,8 @@ export class TaskParserConvertToTask {
 		// update -- see preserveTickTickTag for the step that keeps a
 		// *genuinely* TT-side "ticktick" tag if one already exists there.
 		const rawTags = this.getAllTagsFromLineText(textWithoutIndentation)
-			.filter(t => getSettings().stopInjectingTickTickTag ? t.toLowerCase() !== markerName() : true);
+			.filter(t => getSettings().stopInjectingTickTickTag ? t.toLowerCase() !== markerName() : true)
+			.filter(t => !(getSettings().abyssTasksFormat && isInboxTag(t)));
 		// Dexie list for AF-GTD-TAG-ADD winner (stage whose list ≠ current).
 		const savedForStage = TickTick_id
 			? (await this.plugin.taskRepository?.loadTaskById(TickTick_id))
@@ -139,7 +147,12 @@ export class TaskParserConvertToTask {
 			rawTags.length = 0;
 			rawTags.push(...kept);
 			const stTag = tagForStatusChar(checkboxChar(textWithoutIndentation), smap);
-			if (stTag) rawTags.push(stTag);
+			// When the symbol already selects a stage list, the list is the stage:
+			// do not duplicate it as a status tag (owner decision 2026-12-13).
+			const stList = useStatusList
+				? listForStatusChar(checkboxChar(textWithoutIndentation), statusListMap, stageProjects)
+				: undefined;
+			if (stTag && !stList) rawTags.push(stTag);
 		}
 	
 		if (getSettings().abyssTasksFormat && getSettings().syncNoteContextTags) {
@@ -247,17 +260,26 @@ export class TaskParserConvertToTask {
 		}
 		let projectOf = hasParent ? undefined : this.plugin.projectScheme?.resolveForFile?.(filepath);
 		if (!hasParent && !projectOf && TickTick_id && this.plugin.projectScheme?.enabled?.()) {
-			// A project subtask stays in its project wherever its line lives (file location
-			// must not drop the TickTick parent).
+			// A legacy project subtask keeps its project membership wherever its line lives.
 			if (savedForStage?.parentId && this.plugin.projectScheme.isParentId(savedForStage.parentId)) {
-				projectOf = { parentId: savedForStage.parentId, listId: savedForStage.projectId };
+				const legacyNote = this.plugin.projectScheme.noteForParent(savedForStage.parentId);
+				if (legacyNote) {
+					projectOf = {
+						parentId: savedForStage.parentId,
+						listId: savedForStage.projectId,
+						tag: this.plugin.projectScheme.tagForPath(legacyNote),
+						notePath: legacyNote,
+					};
+				}
 			}
 		}
 		const stageWinner = (!useStatusList && getSettings().tagListMappings?.length)
 			? pickWinningStageTag(rawTags, getSettings().tagListMappings, stageProjects, savedForStage?.projectId)
 			: undefined;
 		if (projectOf) {
-			parentId = projectOf.parentId; // project task = subtask of the project parent
+			// Project membership is a tag; project tasks are flat (no parentId).
+			tags = tags.filter(t => !isProjectTag(t));
+			tags = [...tags, projectOf.tag];
 			// No source tag yet: the line was written in Obsidian.
 			const hasSource = tags.some(t => t === 'obsidian' || t === 'ticktick' || t === markerName());
 			if (!hasSource) tags = [...tags, 'obsidian'];
@@ -276,15 +298,14 @@ export class TaskParserConvertToTask {
 				projectId = parentTaskObject.projectId;
 			}
 		} else {
-			if (projectOf) projectId = projectOf.listId;
 			const listMap = getSettings().tagListMappings;
 			const stChForList = checkboxChar(textWithoutIndentation);
-			const statusMappedList = (!projectOf && useStatusList && !isTerminalStatusChar(stChForList))
+			const statusMappedList = (useStatusList && !isTerminalStatusChar(stChForList))
 				? listForStatusChar(stChForList, statusListMap, stageProjects.length ? stageProjects : await getAllProjects())
 				: undefined;
 			// Status->list SoT wins over tagListMappings. Terminal chars keep current/default list.
 			const mappedList = statusMappedList
-				?? ((!projectOf && !useStatusList && (getSettings().gtdStageVia ?? 'list') !== 'tag' && listMap?.length)
+				?? ((!useStatusList && (getSettings().gtdStageVia ?? 'list') !== 'tag' && listMap?.length)
 					? listForTags(rawTags, listMap, stageProjects.length ? stageProjects : await getAllProjects(), savedForStage?.projectId)
 					: undefined);
 			if (mappedList) {
@@ -329,9 +350,8 @@ export class TaskParserConvertToTask {
 		if (getSettings().syncNoteContextTags && getSettings().abyssTasksFormat && filepath) {
 			const schemePid = projectOf?.parentId
 				?? (parentId && this.plugin.projectScheme?.isParentId?.(parentId) ? parentId : undefined);
-			const projectNotePath = schemePid
-				? this.plugin.projectScheme?.noteForParent?.(schemePid)
-				: undefined;
+			const projectNotePath = projectOf?.notePath
+				?? (schemePid ? this.plugin.projectScheme?.noteForParent?.(schemePid) : undefined);
 			tags = appendContextTags(tags, { filePath: filepath, projectNotePath });
 		}
 		tags = dedupeTags(tags);

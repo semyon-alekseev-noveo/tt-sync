@@ -19,12 +19,12 @@ Preconditions for every AF row: plugin `tickticksync-abyss`, manual sync, `fileL
 | AF-1 | `syncedLists` empty. Synchronize. No TickTick task is written into the vault. |
 | AF-2 | A parent task on the projects list becomes a project note under `10 Projects/` with `## Active Zone`. The parent is not a checkbox line in that note. |
 | AF-3 | A new project note (folder `10 Projects/`, tag `system/project`) creates the parent task on the projects list. |
-| AF-4 | A checkbox under `## Active Zone` becomes a subtask of that note’s parent. The line stays in the note. |
+| AF-4 | A checkbox under `## Active Zone` becomes a **flat** TickTick task tagged `project/<slug>` (no `parentId`); the list comes from the checkbox symbol. The line stays in the note. **Superseded 2026-12-13** by the project-as-tag model. |
 | AF-5 | **Legacy (statusListMappings empty):** a checkbox with `#gtd/next` lands on the next-action list; the line does not move to another file. (`#type/next` → `#gtd/next` — AF-GTD-PREFIX.) **When statusListMappings is set:** superseded by **UX-STATUS-MAP-*** — checkbox symbol is SoT; use `[!]` → TTS-nextAction (not `#gtd/next`). |
 | AF-6 | Checking the box completes the TickTick task. Completing it in TickTick checks the same line. |
-| AF-7 | Moving the task to another mapped list rewrites the stage tag on that same line. |
+| AF-7 | Moving the task to another mapped list rewrites the **checkbox symbol** on that same line (stage = list; no stage tag is written). **Updated 2026-12-13** for the project-as-tag model. |
 | AF-8 | A checkbox in a note outside `syncScopeFolders` is not pushed. |
-| AF-NEST-1 | Two synced sibling checkboxes in an in-scope note. Nest the second under the first (Abyss View drag-onto-task / indent). Synchronize. TickTick: child `parentId` = parent task id; same list as parent; GTD stage tags unchanged unless the line tags changed. |
+| AF-NEST-1 | Two synced sibling checkboxes in an in-scope **non-project** note. Nest the second under the first (Abyss View drag-onto-task / indent). Synchronize. TickTick: child `parentId` = parent task id; same list as parent; GTD stage tags unchanged unless the line tags changed. Project tasks are flat and not nested (AF-4). |
 | AF-GTD-TAG-ADD | Synced task with one stage tag (`#gtd/next`). Writer **adds** another (`#gtd/waiting`) without removing the first. **Expected (Option A):** mover wins list; vault → exactly one stage tag; open-note ~1.2s; no stage conflict toast. See **AF-GTD-STAGE-MOVE**. |
 | AF-GTD-STAGE-MOVE | Moving stage A → B means **replace**. After sync: one list-mapped stage tag (B); TT list = B. Spec: `docs/pilot/AF-GTD-STAGE-REPLACE.md`. **PO:** keep Option A. |
 | AF-GTD-PREFIX | On load, `tagListMappings` / `tagMappings` LHS `type/…` → `gtd/…`; synced lines (`ticktick_id`) rewrite. New tasks use `#gtd/next` etc. Spec: `docs/pilot/AF-GTD-PREFIX.md`. |
@@ -196,6 +196,16 @@ Preconditions for every AF row: plugin `tickticksync-abyss`, manual sync, `fileL
 
 Unit tests cover parts of AF-1, AF-5, AF-8, UX-STATUS-MAP-*, UX-RESET-1 / BUG-RESET-TASKS-PARTIAL / BUG-RESET-CACHE-DELETE, UX-SET Phase 1–4 Settings UX (`uxSetPhase1`…`uxSetPhase4`), UX-NOTICE-*, vault-import eligibility, comments, a failed pull, and PERF-INDEX / PERF-CACHE / PERF-COUNTERS. They do not replace the live gate. Settings UX Phase 1–4 are copy/layout/visibility/names/polish only — pilot UX-SET-* still **not run**.
 
+| AF-357-MODTIME | A tag-only REST update must send a fresh `modifiedTime`, otherwise the delta never sees it and the next push reverts it. Probe 2026-12-13: explicit `now` is honored; without it the old value stays. | unit **pass**; probe + pilot **pass 2026-12-13** (`PROJECT-AS-TAG/2026-12-13-live.md`) |
+| AF-STAGE-LIST-NO-STATUS-TAG | With `statusListMappings` active, `! ? = ~` select the stage list and **no** `status/next|waiting|planned|someday` tag is emitted. `/`, `-` keep their tags. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-INBOX-NO-TAG | `#inbox` is never emitted to TickTick, never injected on pull, and is not a routable tag. Inbox = the default list. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-MARKER | A project note (Abyss `membershipQuery`) owns one **marker task** in the Projects list carrying `project/<slug>`; the marker is not a checkbox line in the note. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-TAG-PUSH | A line inside a project note pushes `project/<slug>` to TickTick, **no `parentId`**, and the stage list from its checkbox symbol. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-TAG-PULL | A TickTick task carrying `project/<slug>` is routed to that project note’s Active Zone (legacy `parentId` still resolves during migration). | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-FLAT-NO-PARENT | After sync, project tasks have **no `parentId`/`childIds`** and live on stage lists. In the note they stay at **indent 0**: repair must not grow tab-only lines, and a flat insert must not land after them. | unit **pass** (2026-12-13 regression); pilot **pass ×2 2026-12-13** after the fix (`2026-12-13-flat-rerun.md`) |
+| AF-PROJ-DESC | Project frontmatter `description:` ↔ marker `desc` (push + pull; Obsidian wins on conflict). | unit **pass**; pilot **pass 2026-12-13** |
+| AF-PROJ-STATUS-TAG | Project frontmatter `status:` → `project-status/<name>` on the marker; `done` completes the marker. | unit **pass**; pilot **pass 2026-12-13** |
+
 ## Old ids
 
 | Old | Now |
@@ -251,10 +261,10 @@ Pass only with evidence: the note path, the `ticktick_id`, and either the journa
 | 2026-10-29 | Thinkpad-tts-test | tip #224 | agent (CLI) | ID-ARCHIVE-NO-STRIP / ID-TT-GONE-DETACH | **pass** ×2 (text keep) | Архив + сарай fixtures. `ID-CHAIN-REBIND/215-p0-safety.md`. |
 | 2026-10-29 | Thinkpad-tts-test | tip #224 | agent (CLI+MCP) | ID-TAG-ONLY-NO-WIPE | **pass** ×2 | Selectel + Гоша not in `collectTaskIdsAbsentFromVault`; TT alive. `ID-CHAIN-REBIND/223-tag-only-no-wipe.md`. |
 | 2026-10-29 | — | — | analyst | ID-CHAIN / ID-ARCHIVE-NO-STRIP / ID-REBIND-* | **not run** | DoR only. Epic [#214](https://github.com/semyon-alekseev-noveo/tt-sync/issues/214). `docs/pilot/results/ID-CHAIN-REBIND/214-plan-taxonomy-rebind.md`. |
-| 2026-10-28 | — | tip #194 PR | unit | UX-SET Phase 4 cold-start/polish (#194) | unit **pass**; pilot **not run** | `uxSetPhase4.settingsColdStart.test.ts`. Evidence note `UX-OBS-TT-SOAK/31-settings-ux-phase4.md`. |
-| 2026-10-28 | — | tip #193 PR | unit | UX-SET Phase 3 names/defaults (#193) | unit **pass**; pilot **not run** | `uxSetPhase3.settingsNames.test.ts`. Evidence note `UX-OBS-TT-SOAK/30-settings-ux-phase3.md`. |
-| 2026-10-28 | — | tip #192 PR | unit | UX-SET Phase 2 visibility (#192) | unit **pass**; pilot **not run** | `uxSetPhase2.settingsVisibility.test.ts`. Evidence note `UX-OBS-TT-SOAK/29-settings-ux-phase2.md`. |
-| 2026-10-28 | — | tip #191 PR | unit | UX-SET Phase 1 copy/layout (#191) | unit **pass**; pilot **not run** | `uxSetPhase1.settingsCopy.test.ts`. Evidence note `UX-OBS-TT-SOAK/28-settings-ux-phase1.md`. |
+| 2026-10-28 | — | tip #194 PR | unit | UX-SET Phase 4 cold-start/polish (#194) | unit **pass**; pilot **pass 2026-12-13** | `uxSetPhase4.settingsColdStart.test.ts`. Evidence note `UX-OBS-TT-SOAK/31-settings-ux-phase4.md`. |
+| 2026-10-28 | — | tip #193 PR | unit | UX-SET Phase 3 names/defaults (#193) | unit **pass**; pilot **pass 2026-12-13** | `uxSetPhase3.settingsNames.test.ts`. Evidence note `UX-OBS-TT-SOAK/30-settings-ux-phase3.md`. |
+| 2026-10-28 | — | tip #192 PR | unit | UX-SET Phase 2 visibility (#192) | unit **pass**; pilot **pass 2026-12-13** | `uxSetPhase2.settingsVisibility.test.ts`. Evidence note `UX-OBS-TT-SOAK/29-settings-ux-phase2.md`. |
+| 2026-10-28 | — | tip #191 PR | unit | UX-SET Phase 1 copy/layout (#191) | unit **pass**; pilot **pass 2026-12-13** | `uxSetPhase1.settingsCopy.test.ts`. Evidence note `UX-OBS-TT-SOAK/28-settings-ux-phase1.md`. |
 | 2026-10-28 | — | — | analyst | UX-SET-* (Settings UX #189 / Phase 0 #190) | **not run** | Glossary + case stubs only. `UX-OBS-TT-SOAK/27-settings-ux-redesign-plan.md`. No Settings UI. |
 | 2026-10-28 | — | — | analyst | UX-ABYSS-STATUS-SRC-* | **not run** | Spec only (#185). No pilot. `docs/pilot/UX-ABYSS-STATUS-SRC.md`. |
 | 2026-10-27 | Thinkpad-tts-test | tip #182 (**2.0.94** label) | agent (CLI+MCP) | UX-STATUS-MAP-1 / UX-STATUS-MAP-2 | **pass** ×2 | `[!]`→nextAction `…57c8`; `[/]`→WIP `…57c9`. `UX-OBS-TT-SOAK/16-status-map-prove.md`. |

@@ -636,7 +636,9 @@ export class Tick {
 				status: jsonOptions.status ? jsonOptions.status : 0,
 				items: jsonOptions.items ? jsonOptions.items : [],
 				progress: jsonOptions.progress ? jsonOptions.progress : 0,
-				modifiedTime: jsonOptions.modifiedTime ? jsonOptions.modifiedTime : new Date().toISOString().replace('Z', '+0000'),
+				// #357: a tag-only update must still bump modifiedTime, or the delta
+				// never sees it and the next push reverts it. Always stamp the update time.
+				modifiedTime: new Date().toISOString().replace('Z', '+0000'),
 				deleted: jsonOptions.deleted ? jsonOptions.deleted : 0,
 				assignee: jsonOptions.assignee ? jsonOptions.assignee : null,
 				isDirty: jsonOptions.isDirty ? jsonOptions.isDirty as boolean : true,

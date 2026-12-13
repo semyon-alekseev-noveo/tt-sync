@@ -9,6 +9,7 @@ import { mapTickTickTag } from '@/tagMapping';
 import { isListTag, isStageToken, obsidianTagForStageTag, tagForList, tagsForCurrentList } from '@/listMapping';
 import { isStatusTag, restoreStatus } from '@/statusMapping';
 import { charForList, isStatusListMapActive, restoreStatusFromList } from '@/statusListMapping';
+import { stripInboxTag } from '@/inboxStage';
 import { getSettings } from '@/settings';
 import { getAllProjects } from '@/db/projects';
 import { rruleToTasksText } from '@/utils/RecurrenceConverter';
@@ -94,13 +95,8 @@ export class TaskParserConvertToLine {
 				if (lt && !lineTags.some(t => t.toLowerCase() === lt.toLowerCase())) lineTags = [...lineTags, lt];
 			}
 		}
-		if ((getSettings().gtdStageVia ?? 'list') !== 'tag'
-			&& getSettings().defaultProjectId
-			&& task.projectId === getSettings().defaultProjectId
-			&& !this.plugin?.projectScheme?.isParentId?.(task.parentId)
-			&& !(lineTags ?? []).some(t => t.toLowerCase() === 'inbox')) {
-			lineTags = [...(lineTags ?? []), 'inbox'];
-		}
+		// Inbox is the default list, not a tag: never emit `#inbox` on a pulled line.
+		lineTags = stripInboxTag(lineTags ?? []);
 		resultLine += `- [${checkChar}] ${task.title}`;
 	
 	

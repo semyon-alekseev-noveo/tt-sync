@@ -20,9 +20,9 @@ describe('contextTags', () => {
 		expect(projectContextTagFromPath('10 Projects/TTS-PILOT- Phase C test.md')).toBe('proj/tts-pilot-phase-c-test');
 	});
 
-	it('appends note and project tags without duplicate when same file', () => {
+	it('skips the note mirror when the file is the project note itself', () => {
 		const path = '10 Projects/Foo.md';
-		expect(appendContextTags([], { filePath: path, projectNotePath: path })).toEqual(['note/foo']);
+		expect(appendContextTags([], { filePath: path, projectNotePath: path })).toEqual([]);
 	});
 
 	it('CTX-D1: strips mirrored vault tags before append (BUG-TAG-1)', () => {

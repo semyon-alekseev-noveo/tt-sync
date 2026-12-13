@@ -167,10 +167,11 @@ describe('bidirectional sync smoke (SYNC-*)', () => {
 	});
 
 	it('SYNC-10 tag → list helpers match pilot mapping table', () => {
-		expect(listForTags(['inbox'], PILOT_MAP, PILOT_LISTS)).toBe('in');
+		// `inbox = …` rows are rejected by the parser (inbox is a stage, not a list tag).
+		expect(listForTags(['inbox'], PILOT_MAP, PILOT_LISTS)).toBeUndefined();
 		expect(listForTags(['gtd/next'], PILOT_MAP, PILOT_LISTS)).toBe('na');
 		expect(tagForList('na', PILOT_MAP, PILOT_LISTS)).toBe('gtd/next');
-		expect(tagForList('in', PILOT_MAP, PILOT_LISTS)).toBe('inbox');
+		expect(tagForList('in', PILOT_MAP, PILOT_LISTS)).toBeUndefined();
 	});
 
 	it('SYNC-12 Abyss context tags on push when syncNoteContextTags is on', async () => {
@@ -191,12 +192,14 @@ describe('bidirectional sync smoke (SYNC-*)', () => {
 		const parser = mkParser('in');
 		const parentId = '6ad1dc711befa8582aceadd7';
 		parser.plugin.projectScheme = {
+			enabled: () => true,
 			isParentId: (pid: string) => pid === parentId,
 			noteForParent: (pid: string) =>
 				pid === parentId ? '10 Projects/TTS-PILOT- Phase C test.md' : undefined,
+			tagForPath: () => 'project/tts-pilot-phase-c-test',
 		};
 		parser.plugin.taskRepository = {
-			loadTaskById: async () => ({ projectId: 'proj', title: 'parent' }),
+			loadTaskById: async () => ({ projectId: 'proj', parentId, title: 'parent' }),
 		};
 		const fm = {
 			getTaskItems: () => [],
@@ -209,9 +212,79 @@ describe('bidirectional sync smoke (SYNC-*)', () => {
 			fm as never,
 			null,
 		);
+		expect(task.parentId).toBe('');
 		expect(task.tags).toContain('note/log-202601271650');
+		expect(task.tags).toContain('project/tts-pilot-phase-c-test');
 		expect(task.tags).toContain('proj/tts-pilot-phase-c-test');
 		Object.assign(S, { syncNoteContextTags: false, abyssTasksFormat: false, tagListMappings: [] });
+	});
+});
+
+describe('AF-PROJECT-AS-TAG guards', () => {
+	it('AF-STAGE-LIST-NO-STATUS-TAG: symbol selects the list, no status tag', async () => {
+		const S = (getSettings as unknown as () => Record<string, unknown>)();
+		Object.assign(S, {
+			noteDelimiter: '',
+			fileLinksInTickTick: 'noLink',
+			stopInjectingTickTickTag: true,
+			abyssTasksFormat: true,
+			gtdStageVia: 'list',
+			tagMappings: [],
+			tagListMappings: [],
+			statusListMappings: [{ char: '!', list: 'TTS-nextAction' }],
+			statusMappings: [{ char: '!', tag: 'status/next' }],
+			syncNotes: false,
+		});
+		const line = '- [!] next step #tts-test';
+		const parser = mkParser('in');
+		const fm = {
+			getTaskItems: () => [],
+			getTaskRecord: () => ({ task: line, parentId: '', taskLines: [] }),
+			getTaskRecordByLine: () => ({ task: line, parentId: '', taskLines: [] }),
+		};
+		const task = await parser.convertLineToTask(line, 0, '00 Inbox/abyss-active.md', fm as never, null);
+		expect(task.projectId).toBe('na');
+		expect(task.tags).not.toContain('status/next');
+		expect(task.tags).not.toContain('status-next');
+		Object.assign(S, {
+			abyssTasksFormat: false,
+			statusListMappings: [],
+			statusMappings: [{ char: '/', tag: 'status/in-progress' }, { char: '-', tag: 'status/cancelled' }],
+			tagListMappings: [],
+		});
+	});
+
+	it('AF-INBOX-NO-TAG: #inbox is not pushed and not injected on pull', async () => {
+		const S = (getSettings as unknown as () => Record<string, unknown>)();
+		Object.assign(S, {
+			noteDelimiter: '',
+			fileLinksInTickTick: 'noLink',
+			stopInjectingTickTickTag: true,
+			abyssTasksFormat: true,
+			gtdStageVia: 'list',
+			tagMappings: [],
+			tagListMappings: [],
+			statusListMappings: [],
+			statusMappings: [{ char: '/', tag: 'status/in-progress' }, { char: '-', tag: 'status/cancelled' }],
+			syncNotes: false,
+			defaultProjectId: 'in',
+		});
+		const line = '- [ ] capture #inbox #tts-test';
+		const parser = mkParser('in');
+		const fm = {
+			getTaskItems: () => [],
+			getTaskRecord: () => ({ task: line, parentId: '', taskLines: [] }),
+			getTaskRecordByLine: () => ({ task: line, parentId: '', taskLines: [] }),
+		};
+		const task = await parser.convertLineToTask(line, 0, '00 Inbox/abyss-active.md', fm as never, null);
+		expect(task.tags).not.toContain('inbox');
+		const pulled = await parser.convertTaskToLine({ ...task, projectId: 'in', tags: ['obsidian'], items: [] }, 0);
+		expect(pulled).not.toMatch(/#inbox/);
+		Object.assign(S, {
+			abyssTasksFormat: false,
+			defaultProjectId: undefined,
+			statusMappings: [{ char: '/', tag: 'status/in-progress' }, { char: '-', tag: 'status/cancelled' }],
+		});
 	});
 });
 

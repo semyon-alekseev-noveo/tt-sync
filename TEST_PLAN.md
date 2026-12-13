@@ -6,6 +6,33 @@ Manual cases for behavior changes. Automated tests do not replace a row here.
 
 Pilot means `<pilot-vault>`, manual **Synchronize**, plugin id `tickticksync-abyss`. Do not use `<live-vault>`. A cloud agent does not mark a row passed. Status stays **not run** until a person or a local agent on that Obsidian records what they saw.
 
+## AF-PROJECT-AS-TAG — project = marker + tag; stage = list
+
+Decision 2026-12-13 (owner): a project is a **marker task** in the Projects list carrying `project/<slug>`; project tasks are **flat** (no `parentId`), linked by the same tag and living on stage lists. Stage is the **list** (`statusListMappings`); `! ? = ~` do not emit `status/*` tags. `#inbox` is not a tag — Inbox is the default list. Description (`description:` ↔ `desc`) and project status (`status:` → `project-status/<name>`) live on the marker.
+
+This branch covers the **guards** (stage tag suppression, `#inbox` off), the **#357** fix, and the **project marker/tag/flat** model (marker metadata, description 3-way, status tag).
+
+Unit: `syncSmoke.test.ts` (AF-STAGE-LIST-NO-STATUS-TAG, AF-INBOX-NO-TAG), `af357Modtime.test.ts`.
+
+| Case | Steps | Expected | Pilot |
+|------|-------|----------|-------|
+| AF-STAGE-LIST-NO-STATUS-TAG | Settings: `abyssTasksFormat` on, `statusListMappings` `! = TTS-nextAction`, `statusMappings` `! = status/next`. Line `- [!] next`. Synchronize. | TickTick list = nextAction; **no** `status/next` tag. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-INBOX-NO-TAG | Line `- [ ] capture #inbox`; pull a bare default-list task. | `#inbox` is not pushed; pull does not add `#inbox`. | unit **pass**; pilot **pass 2026-12-13** |
+| AF-357-MODTIME | Change only tags via REST; then read `modifiedTime` / next delta. | `modifiedTime` bumps; delta sees the change; no revert. | probe + pilot **pass 2026-12-13** (`docs/pilot/results/PROJECT-AS-TAG/2026-12-13-probes.md`, `2026-12-13-live.md`) |
+| AF-PROJ-MARKER / AF-PROJ-TAG-PUSH / AF-PROJ-TAG-PULL / AF-PROJ-FLAT-NO-PARENT / AF-PROJ-DESC / AF-PROJ-STATUS-TAG | See `docs/pilot/PROJECT-AS-TAG-PLAN.md` §3–§5. | Marker + tag; flat children; description/status on marker. | unit **pass**; pilot **pass 2026-12-13** (`2026-12-13-live.md`) |
+
+### AF-PROJ-FLAT-NO-PARENT — flat means indent 0 (live regression)
+
+Live pass 2026-12-13 found a new TT-born task carrying `project/<slug>` written at indent 0, then re-read as a child (`\t- [!] …`) on the next pull. Root cause: `repairProjectNoteTasks` treated the note’s trailing empty line as an indented child on **every** pass (`\t`, then `\t\t`), and `NewFileMap.addTask` appended the flat task after those whitespace-only lines. Abyss/list parsers can read a task line after an indented blank as a child.
+
+Unit: `afProjFlatNoParent.test.ts` (repair idempotence, legacy `\t` does not grow, flat insert before trailing blanks); `persistToFile` flattens any task carrying `project/<slug>`.
+
+| Case | Steps | Expected | Pilot |
+|------|-------|----------|-------|
+| AF-PROJ-REPAIR-NO-GHOST | Unit: project note ending with the final newline; run repair twice. | No `\t`-only line is produced; a legacy `\t` line does not multiply. | unit **pass** |
+| AF-PROJ-FLAT-INSERT | Unit: note ends with tab-only lines; add a `parentId:''` task. | New line is written at indent 0, before the trailing blanks. | unit **pass** |
+| AF-PROJ-FLAT-PULL | Pilot: create a flat task in TickTick with `project/<slug>`; Synchronize twice. | Line appears at indent 0 and stays flat on the next Synchronize. | pilot **pass ×2 2026-12-13** (`2026-12-13-flat-rerun.md`) |
+
 ## AF-PROJECT-QUERY — project membership comes from Abyss `membershipQuery`
 
 Decision 2026-12-11 (owner): a project is whatever Abyss says it is. TTS stops using a separate folder+tag rule when Abyss data exists, and no longer follows `project:` frontmatter links (option a — the owner does not use them). Project status stays unsynced (TT has no project status).

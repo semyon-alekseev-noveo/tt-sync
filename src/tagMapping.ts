@@ -18,6 +18,7 @@ export function mapTickTickTag(tag: string, map: ITagMapping[] | undefined): str
 /** Parse settings textarea: one `obsidian/tag = ticktick-tag` per line. */
 export function parseTagMappingText(text: string): ITagMapping[] {
 	return text.split('\n').map(l => l.split('=')).filter(p => p.length === 2 && p[0].trim() && p[1].trim())
+		.filter(([o]) => o.trim().replace(/^#/, '').toLowerCase() !== 'inbox')
 		.map(([o, t]) => ({ obsidian: o.trim().replace(/^#/, ''), ticktick: t.trim().replace(/^#/, '') }));
 }
 export function tagMappingToText(map: ITagMapping[] | undefined): string {

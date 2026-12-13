@@ -99,7 +99,8 @@ export class VaultSyncCoordinator {
 			} else if (matchesFilter && !lt.deleted) {
 				// Project children belong in the parent note's Active Zone, even if an
 				// earlier sync wrote them into the flat list file.
-				const schemeNote = task.parentId ? scheme?.noteForParent(task.parentId) : undefined;
+				const schemeNote = scheme?.noteForTask?.(task)
+					?? (task.parentId ? scheme?.noteForParent?.(task.parentId) : undefined);
 				if (schemeNote) {
 					targetFile = schemeNote;
 				} else if (lt.file) {
