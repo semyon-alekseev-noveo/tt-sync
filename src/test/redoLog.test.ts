@@ -77,6 +77,41 @@ describe('rollback', () => {
 		es = await r.entries();
 		expect(lastSyncId(es)).toMatch(/^sync-/); // the fake env does not journal; real env does (vault/api hooks)
 	});
+	it('BUG-REDO-UNDO-CREATE: undoes a created task whose record taskId is empty (commit after.id)', async () => {
+		const fs = fakeFs(); const r = new RedoLog(fs);
+		const vault = new Map<string, string>();
+		const tt = new Map<string, Record<string, unknown>>();
+		await r.session('sync', async () => {
+			await r.wrap(
+				{ kind: 'task', dir: 'obs->tt', op: 'create', taskId: '', before: null, after: { id: '', title: 'T', projectId: 'p' } },
+				async () => 'created',
+				() => ({ id: 'new1', projectId: 'p', title: 'T' }),
+			);
+		});
+		tt.set('new1', { id: 'new1', projectId: 'p', title: 'T' });
+		const es = await r.entries();
+		const plan = planUndo(es, lastSyncId(es)!);
+		expect(plan).toEqual([{ type: 'tt-delete', taskId: 'new1', projectId: 'p', src: expect.any(String) }]);
+		await execute(plan, fakeEnv(vault, tt));
+		expect(tt.has('new1')).toBe(false);
+	});
+	it('BUG-UNDO-LINE-REMOVE: removes a sync-created line even when tags/markers changed after creation', async () => {
+		const fs = fakeFs(); const r = new RedoLog(fs);
+		const created = L('T', 'x1');
+		const vault = new Map([['n.md', ['- [ ] keep', `${created} #obsidian ✅ 2026-12-14`].join('\n')]]);
+		const tt = new Map<string, Record<string, unknown>>();
+		await r.session('sync', async () => {
+			await r.wrap(
+				{ kind: 'line', dir: 'tt->obs', op: 'create', file: 'n.md', taskId: 'x1', line: 1, before: null, after: created },
+				async () => 1,
+			);
+		});
+		const es = await r.entries();
+		const plan = planUndo(es, lastSyncId(es)!).filter(a => a.type === 'line-remove');
+		expect(await execute(plan, fakeEnv(vault, tt), { dryRun: true })).toEqual([`WOULD n.md: remove line of x1`]);
+		await execute(plan, fakeEnv(vault, tt));
+		expect(vault.get('n.md')).toBe('- [ ] keep');
+	});
 	it('does not resurrect a detached [-] task into TickTick unless asked', async () => {
 		const { r, vault, tt, env } = await scenario();
 		vault.set('n.md', [L('A2', 'a1'), L('B', 'b2', '-') + ' %%tt-detached%%'].join('\n'));

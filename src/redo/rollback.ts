@@ -45,9 +45,15 @@ export function invert(e: Entry): Action | null {
 		if (a != null && b != null) return { type: 'line-set', file: e.file, taskId: e.taskId, expect: a, line: b, group: e.group, src };
 		return null;
 	}
-	if (e.kind === 'task' && e.taskId) {
+	if (e.kind === 'task') {
 		const before = e.before as T | undefined, after = e.after as T | undefined;
-		if (e.op === 'create') return { type: 'tt-delete', taskId: String(after?.id ?? e.taskId), projectId: String(after?.projectId ?? ''), src };
+		if (e.op === 'create') {
+			// BUG-REDO-UNDO-CREATE: create records carry an empty taskId; the id is written by the commit `after`.
+			const taskId = String(after?.id ?? e.taskId ?? '');
+			if (!taskId) return null;
+			return { type: 'tt-delete', taskId, projectId: String(after?.projectId ?? ''), src };
+		}
+		if (!e.taskId) return null;
 		if (e.op === 'delete') return before ? { type: 'tt-recreate', taskId: e.taskId, task: before, src } : null;
 		return before ? { type: 'tt-restore', taskId: e.taskId, task: before, src } : null;
 	}
@@ -131,9 +137,15 @@ export async function execute(actions: Action[], env: Env, o: Opts = {}): Promis
 				lines.splice(Math.min(a.idx, lines.length), 0, a.line.replace(a.taskId, id));
 			} else {
 				if (i < 0) { say(a.type === 'line-remove' ? 'skip' : false, a, 'line not found'); continue; }
-				if (a.type === 'line-set' && lines[i] === a.line.replace(a.taskId, id)) { say('skip', a, 'already in that state'); continue; }
-				if (lines[i] !== a.expect.replace(a.taskId, id) && !o.force) { say(false, a, 'line edited since'); continue; }
-				if (a.type === 'line-set') lines[i] = a.line.replace(a.taskId, id); else lines.splice(i, 1);
+				if (a.type === 'line-set') {
+					if (lines[i] === a.line.replace(a.taskId, id)) { say('skip', a, 'already in that state'); continue; }
+					if (lines[i] !== a.expect.replace(a.taskId, id) && !o.force) { say(false, a, 'line edited since'); continue; }
+					lines[i] = a.line.replace(a.taskId, id);
+				} else {
+					// BUG-UNDO-LINE-REMOVE: a sync-created line may have gained tags/markers afterwards;
+					// the task id is the identity, so removing it does not need an exact line match.
+					lines.splice(i, 1);
+				}
 			}
 			if (!o.dryRun) await env.write(a.file, lines.join('\n'));
 			say(true, a); continue;
