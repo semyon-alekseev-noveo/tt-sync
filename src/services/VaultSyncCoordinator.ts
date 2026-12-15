@@ -76,6 +76,9 @@ export class VaultSyncCoordinator {
 
 		// Where each task id actually sits in the vault right now (self-heals a stale DB `file`).
 		const presentAt = await idsPresentInVault(this.app, tasks.filter(lt => !lt.deleted).map(lt => lt.task?.id ?? ''));
+		// AF-PROJ-SUBTASK-ROUTE: resolve a project through the parent chain for TT-born subtasks.
+		const taskById = new Map<string, ITask>();
+		for (const lt of tasks) if (!lt.deleted && lt.task?.id) taskById.set(lt.task.id, lt.task);
 
 		// Categorize tasks by their target file and action needed
 		for (const lt of tasks) {
@@ -99,7 +102,7 @@ export class VaultSyncCoordinator {
 			} else if (matchesFilter && !lt.deleted) {
 				// Project children belong in the parent note's Active Zone, even if an
 				// earlier sync wrote them into the flat list file.
-				const schemeNote = scheme?.noteForTask?.(task)
+				const schemeNote = scheme?.noteForTask?.(task, taskById)
 					?? (task.parentId ? scheme?.noteForParent?.(task.parentId) : undefined);
 				if (schemeNote) {
 					targetFile = schemeNote;

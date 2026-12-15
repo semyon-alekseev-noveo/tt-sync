@@ -3,7 +3,7 @@
  * Covers pull, push, comments, deletion, and a failed pull.
  */
 import 'fake-indexeddb/auto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { TFile } from 'obsidian';
 import { db, initDB } from '@/db/dexie';
 import { TickTickService } from '@/services';
@@ -55,6 +55,12 @@ interface World {
 	writes: { path: string; tasks: { id?: string }[]; updating: boolean }[];
 	files: Map<string, { file: MemFile; text: string }>;
 	metadata: Record<string, { TickTickTasks: { taskId: string }[]; defaultProjectId?: string }>;
+	plugin: {
+		projectScheme: {
+			noteForTask?: Mock<(task: { id?: string; tags?: string[]; parentId?: string }, byId?: ReadonlyMap<string, { tags?: string[]; parentId?: string }>) => string | undefined>;
+			noteForParent?: (id?: string | null) => string | undefined;
+		};
+	};
 }
 
 function putFile(world: World, path: string, text: string, mtime = Date.now()) {
@@ -171,7 +177,7 @@ async function makeWorld(opts?: { realDetector?: boolean }): Promise<World> {
 	(plugin as { taskParser: TaskParser }).taskParser = parser;
 	parser.plugin = plugin as never;
 
-	const world: World = { service: undefined as never, api, writes, files, metadata };
+	const world: World = { service: undefined as never, api, writes, files, metadata, plugin: plugin as unknown as World['plugin'] };
 	(plugin as { vaultSyncCoordinator: VaultSyncCoordinator }).vaultSyncCoordinator =
 		new VaultSyncCoordinator(app as never, plugin as never);
 	if (opts?.realDetector) {
@@ -258,6 +264,35 @@ describe('synchronizationInner integration', () => {
 		const meta = await db.meta.get('sync');
 		expect(meta?.lastDeltaSync).toBe(80);
 		expect(world.writes.some(w => w.tasks.some(t => t.id === TASK))).toBe(true);
+	});
+
+	it('AF-PROJ-SUBTASK-ROUTE: pulls a TT-born subtask of a project task into the project note', async () => {
+		const world = await makeWorld();
+		const PARENT = 'cccccccccccccccccccccccc';
+		const CHILD = 'bbbbbbbbbbbbbbbbbbbbbbbb';
+		const noteForTask = (task: { tags?: string[]; parentId?: string }, byId?: ReadonlyMap<string, { tags?: string[]; parentId?: string }>): string | undefined => {
+			if (task.tags?.includes('project/p')) return '10 Projects/P.md';
+			const parent = task.parentId ? byId?.get(task.parentId) : undefined;
+			return parent ? noteForTask(parent, byId) : undefined;
+		};
+		world.plugin.projectScheme.noteForTask = vi.fn(noteForTask);
+		world.plugin.projectScheme.noteForParent = () => undefined;
+		world.api.getUpdatedTasks.mockImplementation(async () => {
+			world.api.checkpoint = 85;
+			return {
+				update: [
+					{ id: PARENT, projectId: 'proj-1', title: 'project task', content: '', desc: '', status: 0, modifiedTime: '2026-10-19T01:00:00.000+0000', tags: ['project/p'], parentId: '' },
+					{ id: CHILD, projectId: 'proj-1', title: 'tt-born subtask', content: '', desc: '', status: 0, modifiedTime: '2026-10-19T01:00:00.000+0000', tags: [], parentId: PARENT },
+				],
+				delete: [],
+			};
+		});
+		const result = await world.service.synchronizationInner(false, 'manual');
+		expect(result).toEqual({ ok: true });
+		const write = world.writes.find(w => w.tasks.some(t => t.id === CHILD));
+		expect(write?.path).toBe('10 Projects/P.md');
+		const childCall = world.plugin.projectScheme.noteForTask.mock.calls.find(c => (c[0] as { id?: string }).id === CHILD);
+		expect((childCall?.[1] as ReadonlyMap<string, { tags?: string[] }>)?.get(PARENT)?.tags).toContain('project/p');
 	});
 
 	it('marks a remote deletion and drops taskCommentMaps', async () => {

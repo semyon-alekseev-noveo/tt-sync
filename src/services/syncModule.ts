@@ -201,11 +201,16 @@ export class SyncMan {
 				});
 				// Group by file
 				const tasksByFile = new Map<string, ITask[]>();
+				// AF-PROJ-SUBTASK-ROUTE: a TT-born subtask has no project tag (tags do not
+				// inherit in TickTick); resolve its project through the parent chain.
+				const taskById = new Map<string, ITask>();
+				for (const t of tasksInCache) if (t?.id) taskById.set(t.id, t);
+				for (const t of tasksFromTickTic) if (t?.id) taskById.set(t.id, t);
 				// a task created from a note moments ago (or by a parallel sync) is already in the vault: don't write it twice
 				const alreadyInVault = await idsPresentInVault(this.app, newTickTickTasks.map(t => t.id));
 				for (const task of newTickTickTasks) {
 					if (alreadyInVault.has(task.id)) continue;
-					let taskFile = this.plugin.projectScheme?.noteForTask?.(task)
+					let taskFile = this.plugin.projectScheme?.noteForTask?.(task, taskById)
 						?? this.plugin.projectScheme?.noteForParent?.(task.parentId)
 						?? await this.plugin.fileMetadataService.getFilepathForProjectId(task.projectId);
 					if (!taskFile) {
