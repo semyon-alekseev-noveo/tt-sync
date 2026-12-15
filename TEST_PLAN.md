@@ -2277,3 +2277,12 @@ Live prove on the pilot (Thinkpad-tts-test, ProjectsTest list) is pending: creat
 | AF-PROJ-SUBTASK-ROUTE live | Real pilot service: `noteForTask(сабтаска1, byId)` | Without map `undefined`; with map `10 Projects/PROJECT-SCHEME-PROBE.md` | **pass** (2026-12-14, `2026-12-14-subtask-route-fix.md`) |
 
 Note: a new TT task still enters the vault only when its list is in `syncedLists` (or `SyncTag` matches).
+
+## PR — AF-PROJ-MIGRATE-RUN (migration reads full dump, no false "done")
+
+| Case | Steps | Expected | Unit |
+|------|-------|----------|------|
+| AF-PROJ-MIGRATE-RUN full dump | Migration command with `getAllTasks()` returning `syncTaskBean` | Planner receives all tasks; `GetActiveTasks()` (delta cursor) is not called | **pass** (`projectAsTagMigrationRun.test.ts`) |
+| AF-PROJ-MIGRATE-RUN empty plan | No linked project notes/legacy tags, `projectAsTagMigrationVersion: 0` | Notice "Nothing to migrate"; version stays 0; no modal | **pass** |
+| AF-PROJ-MIGRATE-RUN dry-run modal | Task with `inbox` tag, Cancel pressed | Modal receives plan; Cancel applies nothing and leaves version 0 | **pass** |
+| AF-PROJ-MIGRATE-RUN live dry-run | Pilot 2026-12-15: no linked notes/legacy tags | Notice "Nothing to migrate", `projectAsTagMigrationVersion` stays 0 | in progress |
