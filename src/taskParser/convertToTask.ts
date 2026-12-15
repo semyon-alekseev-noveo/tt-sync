@@ -171,9 +171,12 @@ export class TaskParserConvertToTask {
 				// Before hierarchy splitting, check if this tag matches a project name
 				const projectCheckName = raw.replace(/[/_]/g, ' ');
 	
-				const isProjectTag = (await getAllProjects()).some(obj => obj.name.toLowerCase() === projectCheckName.toLowerCase());
+				const matchesTickTickProject = (await getAllProjects()).some(obj => obj.name.toLowerCase() === projectCheckName.toLowerCase());
 	
-				if (isProjectTag) {
+				if (isProjectTag(raw)) {
+					// Canonical project membership tag: never flatten or split it; TickTick
+					// creates `project/<slug>` as-is from the task payload.
+				} else if (matchesTickTickProject) {
 					// Treat as simple tag — don't create hierarchy
 					if (!tagSvc.isKnownTag(raw)) {
 						const name = raw.toLowerCase().replace(/[/\s]+/g, '-').replace(/-+/g, '-');

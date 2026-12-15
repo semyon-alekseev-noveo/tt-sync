@@ -108,4 +108,28 @@ describe('TaskParser.convertLineToTask deep tag hierarchy', () => {
 			{ label: 'secondLevel', name: 'secondlevel', parent: 'firstlevel' },
 		]);
 	});
+
+	it('never flattens a canonical project/<slug> tag in Abyss format', async () => {
+		baseSettings();
+		const settings = getSettings() as unknown as Record<string, unknown>;
+		settings.abyssTasksFormat = true;
+		settings.syncNoteContextTags = false;
+		try {
+			const line = `- [ ] Task #project/project-scheme-probe %%[ticktick_id:: ${id}]%%`;
+			const parser = new TaskParser({} as unknown, {} as unknown);
+			const plugin = makePlugin(parser);
+			parser.plugin = plugin;
+
+			const api = (plugin as { tickTickRestAPI: { CreateTags: ReturnType<typeof vi.fn> } }).tickTickRestAPI;
+
+			const task = await parser.convertLineToTask(line, 0, filepath, fileMapFor(line), null);
+
+			expect(task.tags).toEqual(['project/project-scheme-probe']);
+			// BUG-FLAT-TAG-S / orphan `project-project-cheme-probe`: no CreateTags call at all.
+			expect(api.CreateTags).not.toHaveBeenCalled();
+		} finally {
+			settings.abyssTasksFormat = false;
+			settings.syncNoteContextTags = true;
+		}
+	});
 });

@@ -91,6 +91,32 @@ describe('AF-PROJ-TAG-PULL', () => {
 		expect(svc.noteForTask({ tags: ['other'] })).toBeUndefined();
 	});
 
+	it('AF-PROJ-SUBTASK-ROUTE: walks parentId to a project task or legacy marker', () => {
+		const svc = new ProjectSchemeService({} as never, {} as never);
+		(svc as unknown as { tagToPath: Map<string, string> }).tagToPath = new Map([['p', '10 Projects/P.md']]);
+		(svc as unknown as { parents: Map<string, string> }).parents = new Map([['MARKER', '10 Projects/Legacy.md']]);
+		const byId = new Map<string, { tags?: string[]; parentId?: string }>([
+			['P_TASK', { tags: ['obsidian', 'project/p'], parentId: '' }],
+			['LEGACY_PARENT', { tags: [], parentId: 'MARKER' }],
+			['CYCLE_A', { tags: [], parentId: 'CYCLE_B' }],
+			['CYCLE_B', { tags: [], parentId: 'CYCLE_A' }],
+		]);
+
+		// TT-born subtask: no tag of its own, project lives on the parent task.
+		expect(svc.noteForTask({ tags: [], parentId: 'P_TASK' }, byId)).toBe('10 Projects/P.md');
+		// Grandchild: walks two levels.
+		expect(svc.noteForTask({ tags: [], parentId: 'CHILD' }, new Map([
+			...byId,
+			['CHILD', { tags: [], parentId: 'P_TASK' }],
+		]))).toBe('10 Projects/P.md');
+		// Legacy chain: task -> parent -> marker.
+		expect(svc.noteForTask({ tags: [], parentId: 'LEGACY_PARENT' }, byId)).toBe('10 Projects/Legacy.md');
+		// Cycles terminate.
+		expect(svc.noteForTask({ tags: [], parentId: 'CYCLE_A' }, byId)).toBeUndefined();
+		// Without a lookup the old behaviour is unchanged.
+		expect(svc.noteForTask({ tags: [], parentId: 'P_TASK' })).toBeUndefined();
+	});
+
 	it('AF-PROJ-NO-NOTE-MIRROR: finds the project note for a flat task by its tag', () => {
 		const svc = new ProjectSchemeService({} as never, {} as never);
 		(svc as unknown as { tagToPath: Map<string, string> }).tagToPath = new Map([['p', '10 Projects/P.md']]);

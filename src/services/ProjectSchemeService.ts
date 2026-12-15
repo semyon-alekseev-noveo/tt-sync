@@ -14,6 +14,7 @@ import {
 	projectTagsByPath, projectTagForPath, planProjectMarker, orphanMarkerIds, PROJECT_TAG_ROOT, isProjectTag,
 } from '@/projectScheme';
 import { compileProjectQuery, projectQueryRequirements, type ProjectQueryEvaluator } from '@/projectQuery';
+import { parseFrontMatterText } from '@/frontMatterText';
 import { readAbyssPluginData } from '@/abyssPluginData';
 import { checkboxChar } from '@/statusMapping';
 import type { MigrationLine, MigrationNote } from '@/projectAsTagMigration';
@@ -33,6 +34,8 @@ export class ProjectSchemeService {
 	/** Abyss `projects.membershipQuery`; undefined = legacy folder+tag rule. */
 	private projectQuery?: ProjectQueryEvaluator;
 	private projectQuerySource?: string;
+	/** Frontmatter read from disk for notes Obsidian has not indexed yet (BUG-PROJ-DESC-CACHE). */
+	private diskFm = new Map<string, Record<string, unknown>>();
 
 	constructor(private app: App, private plugin: PluginContext) {}
 
@@ -52,6 +55,7 @@ export class ProjectSchemeService {
 		this.listId = pl?.id ?? '';
 		this.blocked = !pl || !isListAllowed(getSettings().syncedLists, pl);
 		if (this.blocked || !this.listId) return;
+		await this.warmFrontMatter();
 		const notes = this.projectNotes();
 		const next = new Map<string, string>();
 		for (const n of notes) {
@@ -68,6 +72,30 @@ export class ProjectSchemeService {
 		const q = data?.membershipQuery?.trim();
 		this.projectQuerySource = q;
 		this.projectQuery = q ? compileProjectQuery(q) : undefined;
+	}
+
+	/**
+	 * `metadataCache` has no entry for a note written directly to disk; parse
+	 * those from disk once so frontmatter (description/status/ticktick_id) is not
+	 * read as empty and does not get overwritten on the next sync.
+	 */
+	private async warmFrontMatter(): Promise<void> {
+		const req = projectQueryRequirements(this.projectQuerySource);
+		const prefixes = (req?.prefixes.length ? req.prefixes : [this.folder()])
+			.map(p => p.replace(/^\/+|\/+$/g, ''))
+			.filter(Boolean);
+		for (const f of this.app.vault.getMarkdownFiles()) {
+			if (prefixes.length && !prefixes.some(p => f.path.startsWith(`${p}/`))) continue;
+			if (this.app.metadataCache.getFileCache(f)) {
+				this.diskFm.delete(f.path);
+				continue;
+			}
+			try {
+				const fm = parseFrontMatterText(await readNoteForWrite(this.app, f));
+				if (fm) this.diskFm.set(f.path, fm);
+				else this.diskFm.delete(f.path);
+			} catch (e) { log.debug(`ProjectScheme: disk frontmatter read failed for ${f.path}`, e); }
+		}
 	}
 
 	/** All tags Abyss would see: frontmatter + inline tags from the metadata cache. */
@@ -152,13 +180,28 @@ export class ProjectSchemeService {
 		return tag ? this.noteForTag(tag) : undefined;
 	}
 
-	/** Pull routing: project tag first, then the legacy parent id. */
-	noteForTask(task: { tags?: string[] | null; parentId?: string | null }): string | undefined {
-		for (const t of task.tags ?? []) {
-			const note = this.noteForTag(t);
-			if (note) return note;
+	/** Pull routing: project tag first, then the legacy parent id. With `byId`, walk the
+	 * `parentId` chain so a TickTick-born subtask of a project task reaches the project
+	 * note (only the parent task carries `project/<slug>`). */
+	noteForTask(
+		task: { tags?: string[] | null; parentId?: string | null },
+		byId?: ReadonlyMap<string, { tags?: string[] | null; parentId?: string | null }>,
+	): string | undefined {
+		let cur: { tags?: string[] | null; parentId?: string | null } | undefined = task;
+		const seen = new Set<string>();
+		while (cur) {
+			for (const t of cur.tags ?? []) {
+				const note = this.noteForTag(t);
+				if (note) return note;
+			}
+			const marker = this.noteForParent(cur.parentId);
+			if (marker) return marker;
+			const pid = cur.parentId;
+			if (!pid || !byId || seen.has(pid)) return undefined;
+			seen.add(pid);
+			cur = byId.get(pid);
 		}
-		return this.noteForParent(task.parentId);
+		return undefined;
 	}
 	/** Checkbox line that reuses the note's `ticktick_id` (invalid; parent is not a line). */
 	lineDuplicatesProjectParent(path: string, lineTaskId: string): boolean {
@@ -173,7 +216,10 @@ export class ProjectSchemeService {
 
 	private fm(path: string): Record<string, unknown> | undefined {
 		const f = this.app.vault.getAbstractFileByPath(path);
-		return f instanceof TFile ? this.app.metadataCache.getFileCache(f)?.frontmatter as Record<string, unknown> | undefined : undefined;
+		const cached = f instanceof TFile
+			? this.app.metadataCache.getFileCache(f)?.frontmatter as Record<string, unknown> | undefined
+			: undefined;
+		return cached ?? this.diskFm.get(path);
 	}
 
 	/** Project of a file: the note itself, or the note its `project:` frontmatter links to. */
@@ -214,6 +260,8 @@ export class ProjectSchemeService {
 
 	/** Project notes, marker ids and task-line checkbox chars for the one-time migration. */
 	async migrationNotes(): Promise<MigrationNote[]> {
+		await this.hydrateProjectQuery();
+		await this.warmFrontMatter();
 		const out: MigrationNote[] = [];
 		for (const n of this.projectNotes()) {
 			if (!n.id) continue;
@@ -248,6 +296,7 @@ export class ProjectSchemeService {
 	async run(updated: ITask[]): Promise<void> {
 		if (!this.enabled()) return;
 		await this.hydrateProjectQuery();
+		await this.warmFrontMatter();
 		const lists = await getAllProjects();
 		const pl = resolveProjectsList(lists, getSettings().projectsListName, getSettings().projectsListId);
 		this.listId = pl?.id ?? '';
@@ -372,9 +421,30 @@ export class ProjectSchemeService {
 						const tags = Array.isArray(fm.tags) ? fm.tags.map(String) : [];
 						if (!tags.includes('obsidian') && !tags.includes('ticktick')) fm.tags = [...tags, 'obsidian'];
 					});
+					// AF-PROJ-MARKER-ONEPASS: the note already carries status/description, so
+					// write the full marker metadata now instead of on the next sync.
+					const noteFm = this.fm(a.note.path);
+					const mark = planProjectMarker({
+						path: a.note.path,
+						tag: this.tagForPath(a.note.path),
+						tags: Array.isArray(created.tags) ? created.tags.map(String) : this.tags(),
+						desc: created.desc ?? '',
+						status: typeof noteFm?.status === 'string' ? noteFm.status : undefined,
+						description: typeof noteFm?.description === 'string' ? noteFm.description : undefined,
+						lastDescription: undefined,
+					});
+					created.tags = mark.tags;
+					if (mark.desc !== (created.desc ?? '')) created.desc = mark.desc;
+					if (mark.changed) {
+						try { await api?.updateTask(created); } catch (e) { log.error('ProjectScheme: marker metadata write failed', e); }
+					}
+					if (mark.writeDescription !== undefined && f instanceof TFile) {
+						await commitFrontMatter(this.app, f, front => { front.description = mark.writeDescription; });
+					}
 					if (a.note.done) await api?.CloseTask(created.id, this.listId);
 					this.parents.set(created.id, a.note.path);
-					snap[created.id] = { noteDone: a.note.done, ttDone: a.note.done };
+					snap[created.id] = { noteDone: a.note.done, ttDone: a.note.done, description: mark.description };
+					titles.set(created.id, a.note.title);
 				} else if (a.type === 'createNote') {
 					const title = sanitizeTitle(a.parent.title) || a.parent.id;
 					const folder = this.creationFolder();

@@ -18,6 +18,12 @@ describe('fool cases 2', () => {
 		expect(flatTagName('foo/Bar')).toBe('foo-bar');
 		expect(flatTagName('a/b/c')).toBe('a-b-c');
 	});
+	it('does not eat letters that look like the s flag', () => {
+		// BUG-FLAT-TAG-S: `/[/s]/` treated every `s` as a separator.
+		expect(flatTagName('project/project-scheme-probe')).toBe('project-project-scheme-probe');
+		expect(flatTagName('status/waiting')).toBe('status-waiting');
+		expect(flatTagName('note sample/Tasks')).toBe('note-sample-tasks');
+	});
 	it('duplicated marker line: first kept, copy becomes new task', () => {
 		const l = '- [ ] X  [link](https://ticktick.com/webapp/#p/p1/tasks/abc123) #ticktick %%[ticktick_id:: abc123]%%';
 		expect(stripTaskId(l)).toBe('- [ ] X #ticktick');
