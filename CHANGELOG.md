@@ -1,3 +1,12 @@
+### Iteration 2026-12-16 03:16 UTC
+
+- Context: first real Synchronize on live pilot data (`Thinkpad-tts-test`, copy of the main vault, TickTick restored from `TickTick-backup-2026-10-15.csv`). The project-as-tag model was merged (#361, #362), and the real run exposed a non-idempotent marker tag update.
+- Target: make project marker metadata writes idempotent and release the project-as-tag model on live data.
+- Actions log: `planProjectMarker` now compares normalized project marker tag sets instead of array order (TickTick returns tags in a different order, which caused 13–14 marker updates on every sync); test `AF-PROJ-MARKER-IDEMPOTENT` in `src/test/afProjTagModel.test.ts`. Live run report `docs/pilot/results/LIVE-DATA-REHEARSAL/2026-12-16-first-real-sync.md`: 133 active tasks unchanged before sync; sync 1 created 10 project notes for legacy markers, added `ticktick_id` to 8 existing project notes, flattened 18 legacy children, created 4 active + 4 completed markers and 6 completed + 3 active note checkboxes (`1`,`2`,`3` template placeholders), 0 task/file deletes; sync 2 normalized marker/note tags and flattened 9 lines; sync 5 after the fix was a no-op (0 journal entries, 0 vault checksum changes).
+- Validation: `npx vitest run` → **1131 passed / 160 files**; `check:cycles` 56 allowlisted; `check:sizes` 0 exceptions; `npm run build` OK. Live pilot sync 5 no-op ~6 s; rollback snapshot/CSV/JSON kept in `~/obsidian/_snapshots/` and `~/Downloads/`.
+- Problems: owner manual TickTick cleanup of duplicates (new markers vs legacy markers, template `1/2/3`, completed checkbox tasks) pending; widening sync scope (`30 Tasks` → rest of vault → full `syncedLists`) not run.
+- References: `docs/pilot/results/LIVE-DATA-REHEARSAL/2026-12-16-first-real-sync.md`, #361, #362, #363
+
 ### Iteration 2026-12-13 09:45 UTC
 
 - Context: the project-as-tag model is merged, but existing vaults still have legacy project children (hidden in the Projects list), https://github.com/semyon-alekseev-noveo/tt-sync/issues/357-style `status/*` tags, and `inbox` tags. The first live migration run also exposed two adjacent model bugs.
