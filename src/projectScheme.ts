@@ -99,7 +99,15 @@ export function planProjectMarker(args: {
 	}
 
 	const original = args.tags ?? [];
-	const changed = tags.length !== original.length || tags.some((x, i) => x !== original[i]) || nextDesc !== ttDesc;
+	// TickTick may return tags in a different order than we send them; compare as sets
+	// so marker metadata does not re-push on every sync just because of ordering.
+	const norm = (t: string) => t.replace(/^#/, '').trim().toLowerCase();
+	const sameTags = tags.length === original.length && (() => {
+		const a = tags.map(norm).sort();
+		const b = original.map(norm).sort();
+		return a.every((x, i) => x === b[i]);
+	})();
+	const changed = !sameTags || nextDesc !== ttDesc;
 	return {
 		tags,
 		desc: nextDesc,
