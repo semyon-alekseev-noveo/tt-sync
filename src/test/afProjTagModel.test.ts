@@ -78,6 +78,22 @@ describe('AF-PROJ-TAG-MODEL', () => {
 		const plan = planProjectMarker({ path: PATH, tag: 'project/custom', tags: [], status: undefined });
 		expect(plan.tags).toContain('project/custom');
 	});
+
+	it('AF-PROJ-MARKER-IDEMPOTENT: tag order from TickTick is not a change', () => {
+		const plan = planProjectMarker({
+			path: PATH,
+			tags: [TAG, 'project-status/wip', 'project', 'obsidian'],
+			status: 'wip',
+		});
+		expect(plan.changed).toBe(false);
+
+		const removed = planProjectMarker({
+			path: PATH,
+			tags: [TAG, 'project-status/wip', 'project', 'obsidian'],
+			status: 'done',
+		});
+		expect(removed.changed).toBe(true);
+	});
 });
 
 describe('AF-PROJ-TAG-PULL', () => {
