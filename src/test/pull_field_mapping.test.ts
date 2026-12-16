@@ -203,9 +203,10 @@ describe('pullFromTickTick field mapping and echo detection', () => {
 
 		await pullFromTickTick(mockApi, mockMeta, true);
 
-		// Should update Dexie DB with lastFullSync
+		// Should update Dexie DB with both cursors (delta must not fall back to 0)
 		expect((db.meta as unknown as Record<string, Mock>).update).toHaveBeenCalledWith('sync', {
 			lastFullSync: 8888888,
+			lastDeltaSync: 8888888,
 		});
 
 		// Should also persist to data.json

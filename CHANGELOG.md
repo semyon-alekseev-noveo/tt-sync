@@ -1,3 +1,12 @@
+### Iteration 2026-12-16 04:28 UTC
+
+- Context: owner deleted two project markers and their 3 tasks in TickTick and pressed Synchronize; the pilot vault didn't change. Manual Synchronize is a delta, but previous full syncs had advanced only `lastFullSync` (`lastDeltaSync` stayed `0`), so the first delta read the active snapshot with empty `delete[]` and moved the cursor past the deletions; `ProjectSchemeService` also treated a soft-deleted marker as live.
+- Target: preserve remote `delete[]` across full→delta transitions and stop using deleted markers as live parents.
+- Actions log: new `src/sync/pullDelta.ts` (delta cursor falls back to `lastFullSync`; full sync merges deduped `delete[]` from the previous cursor into the snapshot); `pull.ts` advances both `lastFullSync` and `lastDeltaSync` on full sync; `deletionGuardRun.ts` shares the helper; `ProjectSchemeService` skips `deleted:1` markers (project notes are never deleted). Tests: `pullDelta.test.ts`, `pull_field_mapping.test.ts`, `synchronizationInner.integration.test.ts` (`BUG-FULLSYNC-DELETE-CURSOR`), `tpIdleByIdZero.test.ts`.
+- Validation: `npx vitest run` → **1137 passed / 161 files**; `check:cycles` 56 allowlisted; `check:sizes` OK; `npm run build` OK. Pilot recovery: reset `lastDeltaSync` to `lastFullSync`, manual sync detached the 3 deleted tasks in `10 Projects/дом-подключение-посудомойки.md` as `%%tt-detached%%`; repeat sync and full sync were no-ops with both cursors advanced. Report `docs/pilot/results/LIVE-DATA-REHEARSAL/2026-12-16-delete-sync-fix.md`.
+- Problems: project notes for deleted markers keep stale `ticktick_id` frontmatter (note deletion unsupported); owner duplicate cleanup in TickTick still pending.
+- References: `docs/pilot/results/LIVE-DATA-REHEARSAL/2026-12-16-delete-sync-fix.md`
+
 ### Iteration 2026-12-16 03:16 UTC
 
 - Context: first real Synchronize on live pilot data (`Thinkpad-tts-test`, copy of the main vault, TickTick restored from `TickTick-backup-2026-10-15.csv`). The project-as-tag model was merged (#361, #362), and the real run exposed a non-idempotent marker tag update.

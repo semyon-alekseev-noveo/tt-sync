@@ -7,6 +7,7 @@ import type { ITask } from '@/api/types/Task';
 import { updateSettings } from '@/settings';
 import { deleteCommentMapsForTask } from '@/db/taskCommentMaps';
 import { deletionIdOf } from '@/sync/massDeleteGuard';
+import { fetchPullDelta } from '@/sync/pullDelta';
 import log from '@/utils/logger';
 import { addCount } from '@/sync/perf';
 import { rememberPreMergeNoteBase } from '@/sync/preMergeNoteBase';
@@ -42,8 +43,10 @@ export async function pullFromTickTick(
 	const advanceCheckpoint = options?.advanceCheckpoint !== false;
 	clearLocalLwwWins();
 
-	const { update, delete: deletedIds } = options?.prefetched ?? await ticktickRestApi.getUpdatedTasks(
-		fullSync ? 0 : meta.lastDeltaSync
+	const { update, delete: deletedIds } = options?.prefetched ?? await fetchPullDelta(
+		ticktickRestApi,
+		meta,
+		fullSync,
 	);
 	addCount('tasksDelta', update.length);
 
@@ -155,7 +158,8 @@ export async function pullFromTickTick(
 	if (advanceCheckpoint) {
 		if (fullSync) {
 			await db.meta.update("sync", {
-				lastFullSync: ticktickRestApi.checkpoint
+				lastFullSync: ticktickRestApi.checkpoint,
+				lastDeltaSync: ticktickRestApi.checkpoint
 			});
 		} else {
 			await db.meta.update("sync", {

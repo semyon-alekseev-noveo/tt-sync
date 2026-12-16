@@ -330,6 +330,10 @@ export class ProjectSchemeService {
 			if (!t) {
 				t = await api?.getTaskById(n.id, this.listId);
 			}
+			// TickTick keeps soft-deleted tasks queryable (`deleted:1`); a deleted
+			// marker is not a live project parent anymore. Marker deletion is not
+			// supported (ABYSS plan: project note is never deleted) — leave the note.
+			if (t && Number((t as { deleted?: number }).deleted ?? 0) > 0) t = null;
 			if (!t || t.projectId !== this.listId || !isSchemeParentTask(t, this.listId, this.parentLimit)) {
 				log.debug(`ProjectScheme: skip linked note ${n.path} (parent missing or out of sync scope)`);
 				continue;

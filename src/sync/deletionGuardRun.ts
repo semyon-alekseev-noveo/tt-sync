@@ -25,6 +25,7 @@ import {
 	type SyncRunTrigger,
 } from '@/sync/massDeleteGuard';
 import { enumerateSyncPlannedDeletions } from '@/sync/enumerateSyncIntents';
+import { fetchPullDelta, pullDeltaCursor } from '@/sync/pullDelta';
 import { scanVaultForDeletionGuard } from '@/sync/vaultDeletionScan';
 import { isPathInPushScope } from '@/syncScope';
 import { isNotebookTask } from '@/sync/notebookGuard';
@@ -61,12 +62,13 @@ export async function prepareDeletionGuard(
 		return { applyDeletions: true, advanceCheckpoint: true };
 	}
 
-	const since = fullSync ? 0 : (await db.meta.get('sync'))?.lastDeltaSync ?? 0;
+	const syncMeta = await db.meta.get('sync');
+	const since = pullDeltaCursor(syncMeta, fullSync);
 	const [scan, locals, maps, delta] = await Promise.all([
 		scanVaultForDeletionGuard(plugin.app),
 		db.tasks.toArray(),
 		db.taskCommentMaps.toArray().catch(() => []),
-		api.getUpdatedTasks(since),
+		fetchPullDelta(api, syncMeta, fullSync),
 	]);
 	const live = locals.filter(row => !row.deleted && row.taskId);
 	const dexieTaskCount = live.length;
