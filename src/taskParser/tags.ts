@@ -4,7 +4,7 @@ import { tagForStatusChar, isStatusTag, type IStatusMapping } from '@/statusMapp
 export const warnedConflicts = new Set<string>();
 
 /** foo/Bar baz -> foo-bar-baz (TickTick tag names cannot contain `/`). */
-export const flatTagName = (raw: string) => raw.toLowerCase().replace(/[/s]+/g, '-').replace(/-+/g, '-');
+export const flatTagName = (raw: string) => raw.toLowerCase().replace(/[\/\s]+/g, '-').replace(/-+/g, '-');
 
 type Proj = { id: string; name: string };
 

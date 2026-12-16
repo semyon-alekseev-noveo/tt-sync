@@ -998,6 +998,20 @@ Expected: a record for that file is pending before the editor changes, then comm
 
 Expected: preview lists the file restore. Apply puts the task line back. The same restore works when the note is closed. A record that was not committed is not undone.
 
+### BUG-REDO-UNDO-CREATE — undo deletes a task created by the sync
+
+1. Create a task by synchronizing an unmarked vault line.
+2. Run **Undo last sync** (preview, then apply).
+
+Expected: the task is removed from TickTick. The create record has `taskId: ""`; the real id is in the committed `after.id`, and undo must use it. Automated: `redoLog.test.ts` → `BUG-REDO-UNDO-CREATE`.
+
+### BUG-UNDO-LINE-REMOVE — undo removes a sync-created line after tags/marker changed
+
+1. Sync a line from TickTick and let the sync add tags or the id marker.
+2. Change the line text (e.g. append a tag), then run **Undo last sync**.
+
+Expected: the line is removed by task id even though its text no longer equals the recorded `after`. Automated: `redoLog.test.ts` → `BUG-UNDO-LINE-REMOVE`.
+
 ### Other note writes on the same path
 
 These also go through `commitVaultText`. Each one is **not run** on a vault.
@@ -2242,3 +2256,33 @@ Behavior change: manual Synchronize can now be blocked by a one-time confirm. Ex
 | R3 read-only table | Settings → Notes, flag OFF + Abyss config. | Status → list table visible, read-only, «inactive» badge; editable after ON. | **blocked-owner** — same Settings-window limitation (`56-…`) |
 
 Unit: `src/test/afFmtOffWarn.test.ts` (predicate truth table, session-once with injected ask, Cancel-not-remembered, main.ts + Maintenance wiring source asserts, no-gate on `scheduledSynchronization`, modal `onClose`/settle-order regression, R2 copy asserts). `src/test/uxSetStatusOffRo.test.ts` covers R3. Gate: see the PR body for the current suite count.
+
+## PR — AF-PROJ-MARKER-ONEPASS + BUG-PROJ-DESC-CACHE + BUG-FLAT-TAG-S (pilot findings 2026-12-14)
+
+| Case | Steps | Expected | Unit |
+|------|-------|----------|------|
+| BUG-FLAT-TAG-S | Unit only: `flatTagName('project/project-scheme-probe')`, `flatTagName('status/waiting')` | `project-project-scheme-probe`, `status-waiting` — letters are not separators | **pass** (`foolCases2.test.ts`) |
+| AF-PROJ-NO-ORPHAN-FLAT | Note with inline `#project/<slug>` in Abyss format | `CreateTags` is not called for the canonical tag; task payload keeps `project/<slug>`; no `project-…` duplicate | **pass** (`convertLineToTask.deepHierarchy.test.ts`) |
+| AF-PROJ-MARKER-ONEPASS | Create a project note with `status` + `description`, run one sync | First sync creates the marker **and** writes `project/<slug>`, `project-status/<slug>` and `desc` | **pass** (`afProjMarkerOnePass.test.ts`) |
+| BUG-PROJ-DESC-CACHE | Project note exists on disk with no `metadataCache` entry | Frontmatter parsed from disk; `description` reaches TT, not blanked | **pass** (`frontMatterText.test.ts`, `afProjMarkerOnePass.test.ts`) |
+
+Live prove on the pilot (Thinkpad-tts-test, ProjectsTest list) is pending: create one note through Obsidian (one-pass) and one through `vault.create` without waiting for the index (cache miss), then inspect marker tags/desc and the tag list; clean up both probes.
+
+## PR — AF-PROJ-SUBTASK-ROUTE (TT-born subtask of a project task)
+
+| Case | Steps | Expected | Unit |
+|------|-------|----------|------|
+| AF-PROJ-SUBTASK-ROUTE unit | `noteForTask(child, byId)` with parent carrying `project/p`, a grandchild chain, a legacy marker chain, a cycle, and no map | Finds the project note through the chain; cycle returns undefined; no-map behaviour unchanged | **pass** (`afProjTagModel.test.ts`) |
+| AF-PROJ-SUBTASK-ROUTE integration | Pull a project task (`project/p`) + TT-born child (`parentId = parent`, no tags) | Child is grouped into the project note file; routing map passed to `noteForTask` contains the parent | **pass** (`synchronizationInner.integration.test.ts`) |
+| AF-PROJ-SUBTASK-ROUTE live | Real pilot service: `noteForTask(сабтаска1, byId)` | Without map `undefined`; with map `10 Projects/PROJECT-SCHEME-PROBE.md` | **pass** (2026-12-14, `2026-12-14-subtask-route-fix.md`) |
+
+Note: a new TT task still enters the vault only when its list is in `syncedLists` (or `SyncTag` matches).
+
+## PR — AF-PROJ-MIGRATE-RUN (migration reads full dump, no false "done")
+
+| Case | Steps | Expected | Unit |
+|------|-------|----------|------|
+| AF-PROJ-MIGRATE-RUN full dump | Migration command with `getAllTasks()` returning `syncTaskBean` | Planner receives all tasks; `GetActiveTasks()` (delta cursor) is not called | **pass** (`projectAsTagMigrationRun.test.ts`) |
+| AF-PROJ-MIGRATE-RUN empty plan | No linked project notes/legacy tags, `projectAsTagMigrationVersion: 0` | Notice "Nothing to migrate"; version stays 0; no modal | **pass** |
+| AF-PROJ-MIGRATE-RUN dry-run modal | Task with `inbox` tag, Cancel pressed | Modal receives plan; Cancel applies nothing and leaves version 0 | **pass** |
+| AF-PROJ-MIGRATE-RUN live dry-run | Pilot 2026-12-15: no linked notes/legacy tags | Notice "Nothing to migrate", `projectAsTagMigrationVersion` stays 0 | in progress |

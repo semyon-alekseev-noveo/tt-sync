@@ -18,6 +18,13 @@ import log from '@/utils/logger';
 
 export const PROJECT_AS_TAG_MIGRATION_VERSION = 1;
 
+/** Normalize the full `batch/check/0` dump (`getTaskDetails` returns syncTaskBean, not an array). */
+export function tasksFromFullDump(raw: unknown): ITask[] {
+	if (Array.isArray(raw)) return raw as ITask[];
+	const update = (raw as { update?: unknown } | null | undefined)?.update;
+	return Array.isArray(update) ? update as ITask[] : [];
+}
+
 export async function runProjectAsTagMigration(plugin: PluginContext): Promise<void> {
 	const settings = getSettings();
 	if (!settings.projectSchemeEnabled) {
@@ -37,7 +44,9 @@ export async function runProjectAsTagMigration(plugin: PluginContext): Promise<v
 	await plugin.projectScheme.ensurePushContext();
 	const [notes, tasks, projects] = await Promise.all([
 		plugin.projectScheme.migrationNotes(),
-		api.GetActiveTasks(),
+		// Full dump from checkpoint 0. `GetActiveTasks()` follows the sync cursor (delta),
+		// so after a Synchronize the planner would silently see only recently changed tasks.
+		api.getAllTasks().then(tasksFromFullDump),
 		getAllProjects(),
 	]);
 
@@ -51,10 +60,12 @@ export async function runProjectAsTagMigration(plugin: PluginContext): Promise<v
 	});
 
 	if (!plan.tasks.length) {
-		await markDone(plugin);
-		const extra = plan.warnings.length ? ` ${plan.warnings.length} warning(s); see the console.` : '';
-		new Notice(`Projects already migrated — nothing to change.${extra}`, 8000);
 		if (plan.warnings.length) log.warn('Project migration warnings:', plan.warnings);
+		if (settings.projectAsTagMigrationVersion >= PROJECT_AS_TAG_MIGRATION_VERSION) {
+			new Notice(`Projects already migrated — nothing to change.${plan.warnings.length ? ` ${plan.warnings.length} warning(s); see the console.` : ''}`, 8000);
+		} else {
+			new Notice('Nothing to migrate: no linked project notes or legacy stage/inbox tags. Migration version left unchanged.', 10000);
+		}
 		return;
 	}
 
