@@ -128,4 +128,33 @@ describe('TP-IDLE-BYID-ZERO', () => {
 		expect(getTaskById).toHaveBeenCalledWith(PARENT, 'proj');
 		expect(scheme.isParentId(PARENT)).toBe(true);
 	});
+
+	it('ProjectScheme.run ignores a soft-deleted marker returned by getTaskById', async () => {
+		const note = new TFile(NOTE);
+		const deletedParent = {
+			id: PARENT,
+			title: 'pilot-project',
+			projectId: 'proj',
+			parentId: '',
+			tags: ['project', 'obsidian'],
+			status: 0,
+			content: '',
+			deleted: 1,
+		} as ITask;
+		const getTaskById = vi.fn().mockResolvedValue(deletedParent);
+		const plugin = {
+			tickTickRestAPI: { getTaskById, updateTask: vi.fn(), createTask: vi.fn(), CloseTask: vi.fn(), OpenTask: vi.fn() },
+			saveSettings: vi.fn(),
+			taskParser: { isMarkdownTask: () => false, getTickTickId: () => undefined },
+		};
+		const scheme = new ProjectSchemeService(appWith(note) as never, plugin as never);
+
+		await scheme.run([]);
+
+		expect(getTaskById).toHaveBeenCalledWith(PARENT, 'proj');
+		expect(scheme.isParentId(PARENT)).toBe(false);
+		// Deleted marker must not be updated or re-created.
+		expect(plugin.tickTickRestAPI.updateTask).not.toHaveBeenCalled();
+		expect(plugin.tickTickRestAPI.createTask).not.toHaveBeenCalled();
+	});
 });

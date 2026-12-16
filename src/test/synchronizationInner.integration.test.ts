@@ -327,6 +327,44 @@ describe('synchronizationInner integration', () => {
 		expect(await listCommentMapsForTask(TASK)).toEqual([]);
 	});
 
+	it('BUG-FULLSYNC-DELETE-CURSOR: full sync pulls delete[] from the previous cursor and sets both cursors', async () => {
+		const world = await makeWorld();
+		putFile(world, 'notes/full-gone.md', `- [ ] gone %%[ticktick_id:: ${TASK}]%%\n`);
+		await db.tasks.put({
+			localId: `tt:${TASK}`,
+			taskId: TASK,
+			task: { id: TASK, projectId: 'proj-1', title: 'gone', content: '', status: 0, modifiedTime: '2026-10-18T00:00:00.000+0000' } as never,
+			updatedAt: 500,
+			lastVaultSync: 500,
+			file: 'notes/full-gone.md',
+			source: 'ticktick',
+			deleted: false,
+		});
+		const ALIVE = 'eeeeeeeeeeeeeeeeeeeeeeee';
+		world.api.getUpdatedTasks.mockImplementation(async (since: number) => {
+			world.api.checkpoint = 91;
+			if (since === 1000) return { update: [], delete: [TASK] };
+			return {
+				update: [{
+					id: ALIVE, projectId: 'proj-1', title: 'alive', content: '', status: 0,
+					modifiedTime: '2026-10-19T01:00:00.000+0000', tags: [],
+				}],
+				delete: [],
+			};
+		});
+
+		const result = await world.service.synchronizationInner(true, 'startup');
+
+		expect(result).toEqual({ ok: true });
+		expect(world.api.getUpdatedTasks.mock.calls.map((c: unknown[]) => c[0])).toContain(1000);
+		expect(world.api.getUpdatedTasks).toHaveBeenCalledWith(0);
+		const meta = await db.meta.get('sync');
+		expect(meta?.lastFullSync).toBe(91);
+		expect(meta?.lastDeltaSync).toBe(91);
+		const row = await db.tasks.where('taskId').equals(TASK).first();
+		expect(row?.deleted).toBe(true);
+	});
+
 	it('BUG-SYNC-SILENT-FAIL returns a failed result and does not advance the checkpoint', async () => {
 		const world = await makeWorld();
 		world.api.getUpdatedTasks.mockRejectedValue(new Error('network down'));
