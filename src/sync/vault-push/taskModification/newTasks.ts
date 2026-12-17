@@ -274,13 +274,23 @@ export class TaskModificationNewTasks {
 			await this.plugin.fileOperation?.addTickTickTagToFile(fileMap);
 		}
 
-		// Check each line for new tasks
-		const lines = fileMap.getFileLines().split('\n');
-		const fenced = fencedLines(lines);
-		for (let line = 0; line < lines.length; line++) {
+		// Check each line for new tasks. `addNewTask` rewrites the line via
+		// `fileMap` and may add note/comment child lines, so re-read the current
+		// line map each iteration and track the line-count delta from the
+		// original snapshot. Using the stale original index after an insertion
+		// replaced/duplicated the wrong sibling lines (DON-257 pilot).
+		const originalLines = fileMap.getFileLines().split('\n');
+		const fenced = fencedLines(originalLines);
+		let lineShift = 0;
+		for (let line = 0; line < originalLines.length; line++) {
 			if (fenced.has(line)) continue; // task inside a code block: documentation, not a task
-			const linetxt = lines[line];
-			await this.addNewTask(linetxt, line, null, null, fileMap);
+			const currentLines = fileMap.getFileLines().split('\n');
+			const currentLine = line + lineShift;
+			const linetxt = currentLines[currentLine];
+			if (linetxt === undefined) continue;
+			const beforeCount = currentLines.length;
+			await this.addNewTask(linetxt, currentLine, null, null, fileMap);
+			lineShift += fileMap.getFileLines().split('\n').length - beforeCount;
 		}
 
 		return true;

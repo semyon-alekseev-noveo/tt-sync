@@ -1,3 +1,12 @@
+### Iteration 2026-12-17 06:50 UTC
+
+- Context: `30 Tasks/` scope probe failed on ordered lists (`1. [x]` → `- [ ] 1. [x]`), empty checkboxes (`- [ ]` → `- [ ] - [ ]`), and duplicated/misindexed lines in `DON-257`; all rolled back.
+- Target: fix parser/normalizer and re-verify `30 Tasks/` expansion on the pilot.
+- Actions log: task regex only accepts unordered markers `-*+`; checkbox removal regexes allow EOL after `]`; `mergeAbyssBlock` keeps shallow nested bullets and drops generated comment twins; `checkFileForNewTasks` tracks line shifts from inserted lines. New `bug30TasksScopeSync.test.ts` (4 tests). Live: scratch probe and real `DON-257`/`SF-4326`/`DIGIT` copies matched originals after marker normalization; full `30 Tasks/` sync `{ok:true}` 287 s → 698 checkboxes unchanged, 663 markers (535 active + 128 completed), 35 duplicate/blank checkboxes skipped, 0 structural corruption; repeat sync no-op 16.9 s. Report `docs/pilot/results/LIVE-DATA-REHEARSAL/2026-12-17-30tasks-parser-fixes.md`.
+- Validation: `npx vitest run` → **1144 passed / 162 files**; `check:cycles` OK; `check:sizes` OK; `npm run build` OK.
+- Problems: 4 benign formatting normalizations remain (trailing spaces, date emoji order); duplicate-title lines intentionally stay unmarked.
+- References: `docs/pilot/results/LIVE-DATA-REHEARSAL/2026-12-17-30tasks-parser-fixes.md`
+
 ### Iteration 2026-12-17 06:25 UTC
 
 - Context: post-2.0.104 pilot checks — owner asked why deleted-marker project notes kept stale `ticktick_id`; full-sync completion updates were suspect; scope was expanded on the pilot.

@@ -364,6 +364,27 @@ export function mergeAbyssBlock(newText: string, oldChild: string[], base?: stri
 			for (const thread of genThreads) if (!drop.has(thread.fingerprint)) comments.push(...thread.lines);
 		}
 	}
+	// Preserve legacy/shallow bullets under a task (e.g. ordinary markdown nested
+	// lists at 2-space indent) and do not emit a canonical tab copy of the same
+	// text beside them. Those shallow bullets were pushed as task comments, so a
+	// relink used to keep the old lines AND append generated `\t- ...` twins.
+	const shallowBulletKeys = new Set<string>();
+	oldChild.forEach((l, i) => {
+		if (oldKinds[i] !== 'keep') return;
+		if (genBase === undefined || indentWidth(l) >= genBase) return;
+		const t = l.trim();
+		if (!t.startsWith('- ')) return;
+		const key = normalizedCommentKey(t.slice(2));
+		if (key) shallowBulletKeys.add(key);
+	});
+	if (shallowBulletKeys.size) {
+		const before = extractAbyssCommentThreads(comments);
+		const kept = before.filter(t => !shallowBulletKeys.has(normalizedCommentKey(t.body)));
+		if (kept.length !== before.length) {
+			comments.length = 0;
+			for (const thread of kept) comments.push(...thread.lines);
+		}
+	}
 	// Exact line match plus normalized keys so pull does not keep wall-clock + ISO twins
 	// (BUG-COMMENT-VAULT-DUP-KEY).
 	const have = new Set(comments.map(l => l.trim()));

@@ -56,8 +56,10 @@ export const status_regex = '^\\s*(-|\\*)\\s+\\[(x| )\\]\\s';
 
 const indentationRegex = /^([\s\t>]*)/;
 
-// Matches - * and + list markers, or numbered list markers (eg 1.)
-const listMarkerRegex = /([-*+]|[0-9]+\.)/;
+// Task checkboxes are unordered list items only (`-`, `*`, `+`).
+// Ordered list items such as `1. [x] text` are prose/numbered lists, not
+// Obsidian task lines; treating them as tasks rewrote them to `- [ ] 1. [x] ...`.
+const listMarkerRegex = /([-*+])/;
 
 // A checkbox is `[`, one status character, `]`. The status character is not
 // `[` or `]`, so a placeholder bullet `- [[]]` is a wiki link, not a task.
@@ -105,8 +107,8 @@ export const REGEX = {
 		REMOVE_INLINE_METADATA: /%%\[\w+::\s*\w+\]%%/g,
 		REMOVE_RECURRENCE: /🔁\s+[^🔁➕⏳🛫📅✅❌⏰\n]+/gu,
 		REMOVE_REMINDER: /⏰\s+(?!\d{1,2}:\d{2}(?![\d:]))[^⏰➕⏳🛫📅✅❌🔁🔺⏫🔼🔽⏬\n]+/gu,
-		REMOVE_CHECKBOX: /^(-|\*)\s+\[(.)\]\s/,
-		REMOVE_CHECKBOX_WITH_INDENTATION: /^([ \t]*)?(-|\*)\s+\[(.)\]\s/,
+		REMOVE_CHECKBOX: /^(-|\*|\+)\s+\[(.)\](?:\s+|$)/,
+		REMOVE_CHECKBOX_WITH_INDENTATION: /^([ \t]*)?(-|\*|\+)\s+\[(.)\](?:\s+|$)/,
 		REMOVE_TickTick_LINK: /\[link\]\(.*?\)/
 	}, //todo: this and remove_tags are redundant. Probably some of the other stuff to. Rationalize this lot.
 	ALL_TAGS: tag_regex,
