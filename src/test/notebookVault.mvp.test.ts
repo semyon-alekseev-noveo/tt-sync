@@ -20,11 +20,11 @@ const NOTE: ITask = {
 } as ITask;
 
 describe('FEAT-NOTEBOOK-MVP-1 render / path', () => {
-	it('sanitizeNotebookBasename strips path-hostile chars and appends id suffix', () => {
+	it('BUG-NOTEBOOK-CREATE-EXISTS sanitizeNotebookBasename strips path-hostile chars and appends id suffix', () => {
 		expect(sanitizeNotebookBasename('a/b:c', 'abcdefghijklmnop')).toBe('a-b-c (ijklmnop)');
 	});
 
-	it('sanitizeNotebookBasename strips leading dots so notes are not Obsidian-hidden', () => {
+	it('BUG-NOTEBOOK-CREATE-EXISTS sanitizeNotebookBasename strips leading dots so notes are not Obsidian-hidden', () => {
 		expect(sanitizeNotebookBasename('.cursorrules', '6ae17a048f0871a7dbb8c8ff')).toBe(
 			'cursorrules (dbb8c8ff)',
 		);
@@ -36,7 +36,7 @@ describe('FEAT-NOTEBOOK-MVP-1 render / path', () => {
 		);
 	});
 
-	it('syncNotebooksToVault does not fail Synchronize when create hits File already exists', async () => {
+	it('BUG-NOTEBOOK-CREATE-EXISTS syncNotebooksToVault does not fail Synchronize when create hits File already exists', async () => {
 		const app = {
 			vault: {
 				getAbstractFileByPath: () => null,

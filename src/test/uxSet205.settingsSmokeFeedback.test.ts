@@ -39,7 +39,7 @@ describe('#205 terminology — local sync cache, no Dexie in UI copy', () => {
 	});
 });
 
-describe('#205 Synced lists layout + stale remove', () => {
+describe('#205 Synced lists layout + stale remove (UX-SET-SYNCED-LISTS-LAYOUT)', () => {
 	it('GtdSection uses full-width panel and remove-stale actions', () => {
 		const src = readFileSync(join(SETTINGS, 'svelte/sections/GtdSection.svelte'), 'utf8');
 		expect(src).toContain('tts-synced-lists-panel');
@@ -51,7 +51,7 @@ describe('#205 Synced lists layout + stale remove', () => {
 	});
 });
 
-describe('#205 tab ownership', () => {
+describe('#205 tab ownership (UX-SET-TAB-OWNERSHIP)', () => {
 	it('Maintenance and Sync Control intros split run vs rules', () => {
 		expect(MAINT_TAB_INTRO.toLowerCase()).toMatch(/maintenance/);
 		expect(MAINT_TAB_INTRO.toLowerCase()).toMatch(/sync control/);
@@ -65,7 +65,7 @@ describe('#205 tab ownership', () => {
 	});
 });
 
-describe('#205 Defaults dual-mode + tag rename', () => {
+describe('#205 Defaults dual-mode + tag rename (UX-SET-DEFAULTS-MODE)', () => {
 	it('Defaults has Abyss ON/OFF help and fallback label', () => {
 		expect(DEFAULTS_ABYSS_ON_HELP.toLowerCase()).toMatch(/abyss/);
 		expect(DEFAULTS_ABYSS_OFF_HELP.toLowerCase()).toMatch(/off|classic/);

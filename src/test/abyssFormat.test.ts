@@ -62,7 +62,7 @@ describe('tag mapping', () => {
 		expect(map).toEqual([{ obsidian: 'type/next', ticktick: 'next' }, { obsidian: 'context/work', ticktick: 'work' }]);
 		expect(parseTagMappingText(tagMappingToText(map))).toEqual(map);
 	});
-	it('maps both ways, case-insensitive, unmapped → undefined', () => {
+	it('AF-TAG-MAP-PUSH and AF-TAG-MAP-PULL map both ways, case-insensitive, unmapped → undefined', () => {
 		expect(mapObsidianTag('#Type/Next', map)).toBe('next');
 		expect(mapTickTickTag('WORK', map)).toBe('context/work');
 		expect(mapObsidianTag('type/someday', map)).toBeUndefined();

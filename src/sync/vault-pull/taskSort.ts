@@ -2,6 +2,7 @@
  * TickTick task tree sort helpers (#66).
  * Extracted from FileOperation — behavior unchanged.
  */
+import { Notice } from 'obsidian';
 import type { ITask } from '@/api/types/Task';
 import log from '@/utils/logger';
 

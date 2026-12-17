@@ -23,7 +23,7 @@ describe('Step 4 — scope-based line sync (abyssTasksFormat)', () => {
 		Object.assign(base, { abyssTasksFormat: false, syncScopeFolders: [] });
 	});
 
-	it('tracks checkbox in scope without marker or id', () => {
+	it('AF-8 tracks checkbox in scope without marker or id; outside scope is not tracked', () => {
 		expect(parser.isLineTrackedForSync('- [ ] Pilot next action #type/next', IN_SCOPE)).toBe(true);
 		expect(parser.isLineTrackedForSync('- [ ]   ', IN_SCOPE)).toBe(false);
 		expect(parser.isLineTrackedForSync('- [ ] Outside', OUT_SCOPE)).toBe(false);
