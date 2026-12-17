@@ -31,6 +31,7 @@ import { traceWrite } from '@/services/writeTrace';
 import { deferActiveFilePush } from '@/services/activeFilePush';
 import { addCount } from '@/sync/perf';
 import { notePluginWrite } from '@/utils/editedSince';
+import { isOpenTaskEligibleForVaultImport } from '@/sync/vaultImportEligibility';
 import type { ITaskComment } from '@/api/types/TaskComment';
 
 export class VaultSyncCoordinator {
@@ -170,6 +171,10 @@ export class VaultSyncCoordinator {
 					// Line already exists in another note: adopt that location instead of writing a duplicate.
 					dbUpdates.push({ localId: lt.localId, changes: { file: realFile, lastVaultSync: Date.now() } });
 				} else if (actionNeeded.action === 'add') {
+					// BUG-SYNC-SKIP-COMPLETED-IMPORT: completed/abandoned tasks and
+					// completed recurring instances (repeatTaskId) are history, not new
+					// vault lines. Existing lines are still updated above via `update`.
+					if (!isOpenTaskEligibleForVaultImport(task)) continue;
 					group.toAdd.push(await this.dropStaleStageTags(task));
 					dbUpdates.push({ localId: lt.localId, changes: { file: targetFile, lastVaultSync: Date.now() } });
 				} else if (actionNeeded.action === 'move') {

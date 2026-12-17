@@ -1,3 +1,12 @@
+### Iteration 2026-12-17 07:51 UTC
+
+- Context: live checks on pilot for deletion, dated/timed tasks, and recurring tasks after 2.0.105. Deletion and datetime matrices passed; recurring completions in TickTick exposed completed-occurrence lines being added to the vault.
+- Target: verify those three areas and fix recurring vault flooding without changing completion/date roll behavior.
+- Actions log: `VaultSyncCoordinator.syncVaultWithDatabase` now skips `toAdd` for tasks failing `isOpenTaskEligibleForVaultImport` (completed/abandoned/repeatTaskId/Note); existing lines still update. Regression test `BUG-SYNC-SKIP-COMPLETED-IMPORT` in `synchronizationInner.integration.test.ts`. Live: delta/full delete, completed delete, vault-line modal choices (timeout / Don't delete / Delete) all pass; all-day/timed/start+due round-trips pass in Asia/Novosibirsk with no day shift; vault recurring completion rolls same id + detached done line, TT completion advances active line without adding completed occurrence after fix; rule edit and series delete pass. Probe notes/tasks cleaned; TT active 708, sync no-op. Report `docs/pilot/results/LIVE-DATA-REHEARSAL/2026-12-17-deletion-datetime-recurring.md`.
+- Validation: `npx vitest run` → **1145 passed / 162 files**; `check:cycles` OK; `check:sizes` OK; `npm run build` OK.
+- Problems: completed recurrence instances remain in Dexie with `file:""` (not rendered in vault); benign date/trailing-space normalizations noted in 30 Tasks report remain.
+- References: `docs/pilot/results/LIVE-DATA-REHEARSAL/2026-12-17-deletion-datetime-recurring.md`
+
 ### Iteration 2026-12-17 06:50 UTC
 
 - Context: `30 Tasks/` scope probe failed on ordered lists (`1. [x]` → `- [ ] 1. [x]`), empty checkboxes (`- [ ]` → `- [ ] - [ ]`), and duplicated/misindexed lines in `DON-257`; all rolled back.
