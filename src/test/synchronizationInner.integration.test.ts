@@ -266,6 +266,25 @@ describe('synchronizationInner integration', () => {
 		expect(world.writes.some(w => w.tasks.some(t => t.id === TASK))).toBe(true);
 	});
 
+	it('BUG-SYNC-SKIP-COMPLETED-IMPORT: completed recurring occurrence (repeatTaskId) is not added to the vault', async () => {
+		const world = await makeWorld();
+		const OCC = 'bbbbbbbbbbbbbbbbbbbbbbbb';
+		world.api.getUpdatedTasks.mockImplementation(async () => {
+			world.api.checkpoint = 81;
+			return {
+				update: [{
+					id: OCC, projectId: 'proj-1', title: 'daily', content: '', desc: '', status: 2,
+					repeatTaskId: 'series-1', repeatFlag: '', tags: [],
+					modifiedTime: '2026-10-19T01:00:00.000+0000', completedTime: '2026-10-19T01:00:00.000+0000',
+				}],
+				delete: [],
+			};
+		});
+		const result = await world.service.synchronizationInner(false, 'manual');
+		expect(result).toEqual({ ok: true });
+		expect(world.writes.some(w => w.tasks.some(t => t.id === OCC))).toBe(false);
+	});
+
 	it('AF-PROJ-SUBTASK-ROUTE: pulls a TT-born subtask of a project task into the project note', async () => {
 		const world = await makeWorld();
 		const PARENT = 'cccccccccccccccccccccccc';
