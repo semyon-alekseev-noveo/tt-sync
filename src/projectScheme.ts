@@ -474,7 +474,7 @@ export function activeZoneInsertLine(lines: string[], heading = ACTIVE_ZONE): nu
 	return ins;
 }
 
-export interface NoteSide { path: string; title: string; id?: string; done: boolean }
+export interface NoteSide { path: string; title: string; id?: string; done: boolean; detached?: boolean }
 export interface ParentSide { id: string; title: string; done: boolean; content?: string }
 export interface Snap { noteDone: boolean; ttDone: boolean; title?: string; description?: string }
 
