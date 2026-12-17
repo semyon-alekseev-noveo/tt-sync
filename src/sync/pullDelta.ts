@@ -7,6 +7,8 @@ export type PullDeletionItem = string | { id?: string; taskId?: string };
 export interface PullDeltaResult {
 	update: ITask[];
 	delete: PullDeletionItem[];
+	/** Full-sync only: number of active tasks in the checkpoint-0 snapshot. */
+	snapshotCount?: number;
 }
 
 /** Minimal API shape used by pull helpers (avoids a service↔sync type cycle). */
@@ -28,6 +30,10 @@ export function pullDeltaCursor(
 	return delta > 0 ? delta : (meta?.lastFullSync ?? 0);
 }
 
+function taskIdOf(task: ITask): string {
+	return String(task?.id ?? (task as { taskId?: string })?.taskId ?? '');
+}
+
 function mergeDeleteItems(
 	first: readonly PullDeletionItem[] | undefined,
 	second: readonly PullDeletionItem[] | undefined,
@@ -44,10 +50,11 @@ function mergeDeleteItems(
 }
 
 /**
- * Full `batch/check/0` returns only active tasks and no `delete[]`; deletions
- * made while Obsidian was closed (or since an earlier full sync) only appear
- * in the delta from the previous cursor. Fetch that delta too on full sync
- * and merge its deletions into the full snapshot.
+ * Full `batch/check/0` returns only active tasks (completed/abandoned tasks are
+ * absent) and no `delete[]`; deletions and status changes made while Obsidian
+ * was closed only appear in the delta from the previous cursor. Fetch that delta
+ * too on full sync: merge its deletions, and its updates for tasks missing from
+ * the snapshot (completed/abandoned). The snapshot wins for active task ids.
  */
 export async function fetchPullDelta(
 	ticktickRestApi: PullDeltaApi,
@@ -61,9 +68,19 @@ export async function fetchPullDelta(
 		? await ticktickRestApi.getUpdatedTasks(previousCursor)
 		: undefined;
 	const snapshot = await ticktickRestApi.getUpdatedTasks(0);
-	if (!previousDelta) return snapshot;
+	const snapshotUpdates = snapshot.update ?? [];
+	const snapshotCount = snapshotUpdates.length;
+	if (!previousDelta) return { ...snapshot, update: snapshotUpdates, snapshotCount };
+	const deleted = mergeDeleteItems(snapshot.delete, previousDelta.delete);
+	const snapshotIds = new Set(snapshotUpdates.map(taskIdOf).filter(Boolean));
+	const deletedIds = new Set(deleted.map(deletionIdOf).filter((id): id is string => !!id));
+	const extraUpdates = (previousDelta.update ?? []).filter(t => {
+		const id = taskIdOf(t);
+		return !!id && !snapshotIds.has(id) && !deletedIds.has(id);
+	});
 	return {
-		update: snapshot.update ?? [],
-		delete: mergeDeleteItems(snapshot.delete, previousDelta.delete),
+		update: extraUpdates.length ? [...snapshotUpdates, ...extraUpdates] : snapshotUpdates,
+		delete: deleted,
+		snapshotCount,
 	};
 }

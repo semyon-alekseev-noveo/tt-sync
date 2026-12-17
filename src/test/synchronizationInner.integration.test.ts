@@ -365,6 +365,47 @@ describe('synchronizationInner integration', () => {
 		expect(row?.deleted).toBe(true);
 	});
 
+	it('BUG-FULLSYNC-UPDATE-CURSOR: full sync applies a completed update from the previous delta that is absent from the snapshot', async () => {
+		const world = await makeWorld();
+		putFile(world, 'notes/full-done.md', `- [ ] done later %%[ticktick_id:: ${TASK}]%%\n`);
+		await db.tasks.put({
+			localId: `tt:${TASK}`,
+			taskId: TASK,
+			task: { id: TASK, projectId: 'proj-1', title: 'done later', content: '', desc: '', status: 0, modifiedTime: '2026-10-18T00:00:00.000+0000', tags: [] } as never,
+			updatedAt: 500,
+			lastVaultSync: 500,
+			file: 'notes/full-done.md',
+			source: 'ticktick',
+			deleted: false,
+		});
+		const ALIVE = 'eeeeeeeeeeeeeeeeeeeeeeee';
+		world.api.getUpdatedTasks.mockImplementation(async (since: number) => {
+			world.api.checkpoint = 92;
+			if (since === 1000) {
+				return {
+					update: [{
+						id: TASK, projectId: 'proj-1', title: 'done later', content: '', desc: '', status: 2,
+						modifiedTime: '2026-10-19T01:00:00.000+0000', tags: [],
+					}],
+					delete: [],
+				};
+			}
+			return {
+				update: [{
+					id: ALIVE, projectId: 'proj-1', title: 'alive', content: '', status: 0,
+					modifiedTime: '2026-10-19T01:00:00.000+0000', tags: [],
+				}],
+				delete: [],
+			};
+		});
+
+		const result = await world.service.synchronizationInner(true, 'startup');
+
+		expect(result).toEqual({ ok: true });
+		const row = await db.tasks.where('taskId').equals(TASK).first();
+		expect(row?.task.status).toBe(2);
+	});
+
 	it('BUG-SYNC-SILENT-FAIL returns a failed result and does not advance the checkpoint', async () => {
 		const world = await makeWorld();
 		world.api.getUpdatedTasks.mockRejectedValue(new Error('network down'));

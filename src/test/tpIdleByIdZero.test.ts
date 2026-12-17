@@ -30,6 +30,7 @@ vi.mock('@/sync/vault-io', () => ({
 vi.mock('@/services/writeTrace', () => ({ traceWrite: vi.fn() }));
 
 import { getAllProjects } from '@/db/projects';
+import { commitFrontMatter } from '@/sync/vault-io';
 import { ProjectSchemeService } from '@/services/ProjectSchemeService';
 import { vaultParentMeaningfullyChanged } from '@/syncScope';
 import type { ITask } from '@/api/types/Task';
@@ -148,6 +149,7 @@ describe('TP-IDLE-BYID-ZERO', () => {
 			taskParser: { isMarkdownTask: () => false, getTickTickId: () => undefined },
 		};
 		const scheme = new ProjectSchemeService(appWith(note) as never, plugin as never);
+		vi.mocked(commitFrontMatter).mockClear();
 
 		await scheme.run([]);
 
@@ -156,5 +158,11 @@ describe('TP-IDLE-BYID-ZERO', () => {
 		// Deleted marker must not be updated or re-created.
 		expect(plugin.tickTickRestAPI.updateTask).not.toHaveBeenCalled();
 		expect(plugin.tickTickRestAPI.createTask).not.toHaveBeenCalled();
+		// Stale frontmatter link is cleared and the note is marked detached.
+		expect(commitFrontMatter).toHaveBeenCalledTimes(1);
+		const fm: Record<string, unknown> = { ticktick_id: PARENT, tags: ['system/project'] };
+		vi.mocked(commitFrontMatter).mock.calls[0][2](fm);
+		expect(fm.ticktick_id).toBeUndefined();
+		expect(fm.ticktick_detached).toBe(true);
 	});
 });

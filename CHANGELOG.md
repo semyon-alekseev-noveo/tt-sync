@@ -1,3 +1,12 @@
+### Iteration 2026-12-17 06:25 UTC
+
+- Context: post-2.0.104 pilot checks — owner asked why deleted-marker project notes kept stale `ticktick_id`; full-sync completion updates were suspect; scope was expanded on the pilot.
+- Target: detach deleted markers, apply completed/abandoned updates from the previous delta on full sync, and exercise wider `syncScopeFolders`.
+- Actions log: `ProjectSchemeService.run` now clears frontmatter `ticktick_id` and sets `ticktick_detached: true` when a marker is soft-deleted (note kept; detached notes skipped by `projectNotes`/`resolveForFile`). `fetchPullDelta` merges previous-delta `update[]` for ids absent from the active snapshot (snapshot wins, deletes win), carries `snapshotCount` for the empty-snapshot guard, and tests cover `BUG-FULLSYNC-UPDATE-CURSOR`. Live: detached `дом-подключение-посудомойки.md` / `Гоша - школа.md` (repeat sync no-op); completed task pulled by full sync only became `[x]` immediately. Scope probe: `00 Inbox/` + `10 Projects/` clean (+38 Inbox tasks, no structural changes); `30 Tasks/` rolled back after finding duplicated/corrupted lines (`DON-257`), ordered `1. [x]` → checkboxes (`SF-4326`), empty `- [ ]` mutation, and minor normalization; 678 created TT tasks removed and pilot returned to 173 active, no-op sync. Report `docs/pilot/results/LIVE-DATA-REHEARSAL/2026-12-17-fullsync-updates-detach-scope.md`.
+- Validation: `npx vitest run` → **1140 passed / 161 files**; `check:cycles` OK; `check:sizes` OK; `npm run build` OK; pilot no-op after rollback.
+- Problems: `30 Tasks/` line-sync bugs remain open (duplication on nested lists, ordered-list `[x]` conversion, empty checkbox mutation); STALE frontmatter for detached notes is now `ticktick_detached: true` (decision on deleting notes themselves still open).
+- References: `docs/pilot/results/LIVE-DATA-REHEARSAL/2026-12-17-fullsync-updates-detach-scope.md`
+
 ### Iteration 2026-12-16 04:28 UTC
 
 - Context: owner deleted two project markers and their 3 tasks in TickTick and pressed Synchronize; the pilot vault didn't change. Manual Synchronize is a delta, but previous full syncs had advanced only `lastFullSync` (`lastDeltaSync` stayed `0`), so the first delta read the active snapshot with empty `delete[]` and moved the cursor past the deletions; `ProjectSchemeService` also treated a soft-deleted marker as live.

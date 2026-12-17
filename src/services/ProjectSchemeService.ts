@@ -226,6 +226,9 @@ export class ProjectSchemeService {
 	resolveForFile(path: string): { parentId: string; listId: string; tag: string; notePath: string } | undefined {
 		if (!this.enabled() || !this.listId || this.blocked) return undefined;
 		const fm = this.fm(path);
+		// Detached project note: its TickTick marker was deleted; keep the note/user text
+		// but do not route file changes as a live TickTick project.
+		if (fm?.ticktick_detached === true) return undefined;
 		// Option (a): project membership is the note itself (Abyss containment), not a `project:` link.
 		if (!this.isProjectPath(path, fm)) return undefined;
 		const id = fm?.ticktick_id ? String(fm.ticktick_id) : '';
@@ -254,7 +257,13 @@ export class ProjectSchemeService {
 			.filter(f => this.isProjectPath(f.path, this.fm(f.path)))
 			.map(f => {
 				const fm = this.fm(f.path);
-				return { path: f.path, title: f.basename, id: fm?.ticktick_id ? String(fm.ticktick_id) : undefined, done: isDoneStatus(fm?.status) };
+				return {
+					path: f.path,
+					title: f.basename,
+					id: fm?.ticktick_id ? String(fm.ticktick_id) : undefined,
+					done: isDoneStatus(fm?.status),
+					detached: fm?.ticktick_detached === true,
+				};
 			});
 	}
 
@@ -325,15 +334,27 @@ export class ProjectSchemeService {
 			if (t?.id) localById.set(t.id, t);
 		}
 		for (const n of allNotes) {
+			if (n.detached) continue;
 			if (!n.id) { notes.push(n); continue; }
 			let t: ITask | null | undefined = localById.get(n.id);
 			if (!t) {
 				t = await api?.getTaskById(n.id, this.listId);
 			}
 			// TickTick keeps soft-deleted tasks queryable (`deleted:1`); a deleted
-			// marker is not a live project parent anymore. Marker deletion is not
-			// supported (ABYSS plan: project note is never deleted) — leave the note.
-			if (t && Number((t as { deleted?: number }).deleted ?? 0) > 0) t = null;
+			// marker is not a live project parent anymore. Detach the note from
+			// TickTick (remove the stale ticktick_id, mark it detached so it is not
+			// re-created as a marker), but never delete the user's note content.
+			if (t && Number((t as { deleted?: number }).deleted ?? 0) > 0) {
+				const f = this.app.vault.getAbstractFileByPath(n.path);
+				if (f instanceof TFile) {
+					await commitFrontMatter(this.app, f, fm => {
+						delete fm.ticktick_id;
+						fm.ticktick_detached = true;
+					});
+					log.info(`ProjectScheme: marker ${n.id} deleted in TickTick; detached project note ${n.path}`);
+				}
+				continue;
+			}
 			if (!t || t.projectId !== this.listId || !isSchemeParentTask(t, this.listId, this.parentLimit)) {
 				log.debug(`ProjectScheme: skip linked note ${n.path} (parent missing or out of sync scope)`);
 				continue;

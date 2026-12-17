@@ -73,9 +73,13 @@ export async function prepareDeletionGuard(
 	const live = locals.filter(row => !row.deleted && row.taskId);
 	const dexieTaskCount = live.length;
 	const deleteIds = (delta.delete ?? []).map(deletionIdOf).filter((id): id is string => !!id);
-	const ticktickSnapshotEmpty = isEmptyTickTickSnapshot(fullSync, since, delta.update.length)
+	// Full sync update[] may include previous-delta updates for tasks absent from the
+	// active snapshot (completed/abandoned); the empty-snapshot guard must count the
+	// active snapshot only.
+	const snapshotTaskCount = delta.snapshotCount ?? delta.update.length;
+	const ticktickSnapshotEmpty = isEmptyTickTickSnapshot(fullSync, since, snapshotTaskCount)
 		|| looksLikeTickTickWipe({
-			updateCount: delta.update.length,
+			updateCount: snapshotTaskCount,
 			deleteCount: deleteIds.length,
 			dexieTaskCount,
 			taskCountThreshold: settings.taskCountThreshold,
