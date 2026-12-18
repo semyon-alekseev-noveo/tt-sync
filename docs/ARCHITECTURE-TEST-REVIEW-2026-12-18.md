@@ -167,3 +167,29 @@ tech debt; P3 = hygiene. No P0 issues are raised here (no active data-loss regre
 
 Dependencies: QA-1/QA-2 and ARCH-1/ARCH-2/ARCH-3 are foundational; ARCH-6/ARCH-7 and
 QA-3/QA-5 follow them. QA-4 and QA-6 are independent and can be done alongside.
+
+## 5. Priority and execution order (set 2026-12-18)
+
+Labels are set on the GitHub issues: P1 = highest impact/risk; P2 = planned tech debt;
+P3 = hygiene. Execution order deliberately starts with fast foundations and a safety net
+before broad architectural refactors:
+
+1. **#383 QA-7 [P3]** — CI freshness guard for `docs/COVERAGE-MATRIX.md` (tiny, quick win).
+2. **#385 QA-1 [P1]** — runtime coverage v8 + baseline/layered thresholds (quick, enables ratchet).
+3. **#386 QA-2 [P1]** — stateful sync integration harness (safety net for all refactors).
+4. **#375 ARCH-4 [P1]** — unified reactive dispatcher + single `syncEnabled` gate (contained known-risk area).
+5. **#377 ARCH-1 [P1]** — Settings/Notifier ports (first narrow seam out of `PluginContext`).
+6. **#378 ARCH-2 [P1]** — Dexie/port boundary + UnitOfWork (second seam; coordinate #218).
+7. **#379 ARCH-3 [P1]** — `SyncOrchestrator` + typed phase contracts (depends on ARCH-1/2).
+8. **#382 QA-4 [P2]** — close 15 review-needed matrix cases (independent, parallel).
+9. **#381 QA-3 [P2]** — golden contract fixtures (before ARCH-7).
+10. **#373 ARCH-7 [P2]** — task provider/API boundary adapters.
+11. **#374 ARCH-6 [P2]** — pure planners vs IO/Notifier executors (coordinate #218).
+12. **#376 ARCH-5 [P2]** — capability profiles + versioned settings schema.
+13. **#384 QA-5 [P2]** — source-string tests reduction and large test file splits (incremental).
+14. **#380 QA-6 [P2]** — Obsidian runtime/pilot smoke harness (incremental).
+
+P1 issues should not be started in parallel if they touch the same sync paths; QA-1 + QA-7
+can land together as Phase 0. ARCH-4 is intentionally before ARCH-1/2/3 because it is a
+contained bug-history hotspot and its dispatcher becomes a clean consumer of the future
+ports.
