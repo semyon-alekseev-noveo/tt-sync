@@ -527,16 +527,30 @@ export class VaultSyncCoordinator {
 			// 2. Handle Updates
 			if (group.toUpdate.length > 0) {
 				const before = this.fileMtime(filePath);
-				await this.plugin.fileOperation?.synchronizeToVault(filePath, group.toUpdate, true);
+				await this.syncToVault(filePath, group.toUpdate, true);
 				this.noteOwnWrite(filePath, before);
 			}
 
 			// 3. Handle Additions
 			if (group.toAdd.length > 0) {
 				const before = this.fileMtime(filePath);
-				await this.plugin.fileOperation?.synchronizeToVault(filePath, group.toAdd, false);
+				await this.syncToVault(filePath, group.toAdd, false);
 				this.noteOwnWrite(filePath, before);
 			}
+		}
+	}
+
+	/**
+	 * Fail closed on an explicit vault write failure. Swallowing it left the stale
+	 * vault line in place; the post-reconcile syncFiles pass could then read that
+	 * stale line as a local edit and push it back over the newer TickTick/Dexie
+	 * state (QA-2 fault-injection regression).
+	 */
+	private async syncToVault(filePath: string, tasks: ITask[], updating: boolean): Promise<void> {
+		const result = await this.plugin.fileOperation?.synchronizeToVault(filePath, tasks, updating);
+		if (result === false) {
+			log.error(`Vault write failed for ${filePath}; aborting sync before stale lines can be misread`);
+			throw new Error(`Vault write failed for ${filePath}`);
 		}
 	}
 
