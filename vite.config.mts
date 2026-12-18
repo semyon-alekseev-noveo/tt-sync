@@ -98,6 +98,33 @@ export default defineConfig(({mode}) => {
 				"@": resolve(__dirname, "src"),
 			},
 			setupFiles: ["./vitest-setup.ts"],
+			coverage: {
+				provider: "v8",
+				reportsDirectory: "coverage",
+				reporter: ["text-summary", "json-summary", "lcov"],
+				include: ["src/**/*.{ts,svelte}"],
+				exclude: ["src/test/**", "src/**/*.test.ts", "src/**/*.d.ts"],
+				// Ratchet: initial floors are the measured 2026-12-18 baseline (see docs/TEST-COVERAGE-BASELINE.md).
+				// Raise them as tests improve; never lower them without a documented reason.
+				thresholds: {
+					statements: 44,
+					branches: 48,
+					functions: 48,
+					lines: 46,
+					"src/sync/**": { statements: 71, branches: 62, functions: 81, lines: 73 },
+					"src/taskParser/**": { statements: 77, branches: 71, functions: 80, lines: 78 },
+					"src/api/**": { statements: 38, branches: 47, functions: 50, lines: 38 },
+					"src/db/**": { statements: 56, branches: 37, functions: 50, lines: 60 },
+					"src/repositories/**": { statements: 29, branches: 38, functions: 40, lines: 29 },
+					"src/services/**": { statements: 31, branches: 26, functions: 34, lines: 31 },
+					"src/utils/**": { statements: 62, branches: 59, functions: 57, lines: 60 },
+					"src/ui/**": { statements: 5, branches: 7, functions: 6, lines: 8 },
+					"src/modals/**": { statements: 4, branches: 5, functions: 6, lines: 4 },
+					"src/query/**": { statements: 36, branches: 42, functions: 22, lines: 39 },
+					"src/redo/**": { statements: 45, branches: 46, functions: 31, lines: 51 },
+					"src/*.ts": { statements: 69, branches: 67, functions: 80, lines: 68 },
+				},
+			},
 		},
 	} as UserConfig;
 });

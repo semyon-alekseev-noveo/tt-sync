@@ -25,6 +25,9 @@ userData
 # Exclude macOS Finder (System Explorer) View States
 .DS_Store
 
+# Coverage reports
+coverage/
+
 dist/
 
 pnpm-lock.yaml

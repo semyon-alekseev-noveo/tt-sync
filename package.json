@@ -11,6 +11,7 @@
 		"dev": " vite build --mode development --watch",
 		"build": "vite build --mode production",
 		"test": "vitest",
+		"test:coverage": "vitest run --coverage",
 		"sync-changelog": "node sync-notable-changes.mjs",
 		"version": "node version-bump.mjs && git add manifest.json versions.json"
 	},
@@ -54,6 +55,7 @@
 		"@types/ua-parser-js": "^0.7.39",
 		"@typescript-eslint/eslint-plugin": "^8.14.0",
 		"@typescript-eslint/parser": "^8.14.0",
+		"@vitest/coverage-v8": "^5.0.0",
 		"esbuild": ">=0.25.0",
 		"esbuild-plugin-copy": "2.1.1",
 		"esbuild-svelte": "^0.9.3",

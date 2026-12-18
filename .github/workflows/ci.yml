@@ -29,8 +29,19 @@ jobs:
       - name: File size exceptions (≤30 KB or listed)
         run: npm run check:sizes
 
-      - name: Test
-        run: npm test
+      - name: Test with coverage
+        run: npm run test:coverage
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/
+
+      - name: Coverage matrix freshness
+        run: |
+          node scripts/coverage-matrix.mjs
+          git diff --exit-code -- docs/COVERAGE-MATRIX.md
 
       - name: Build
         run: npm run build
