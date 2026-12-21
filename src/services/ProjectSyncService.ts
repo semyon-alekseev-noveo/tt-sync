@@ -6,9 +6,8 @@ import { FoundDuplicateListsModal } from '@/modals/FoundDuplicateListsModal';
 import { getDefaultFolder } from '@/settings';
 import { obsidianNotifier, obsidianSettingsPort, type NotifierPort, type SettingsPort } from '@/ports';
 import log from '@/utils/logger';
-import { db } from '@/db/dexie';
-import { getAllProjects } from '@/db/projects';
-import { upsertFile, getAllFiles } from '@/db/files';
+import { defaultStorePorts } from '@/repositories/defaults';
+import type { FileRepositoryPort, ProjectRepositoryPort } from '@/repositories/ports';
 import { healSyncedLists, isListAllowed, listStubFilesEnabled, unmatchedEntries } from '@/syncScope';
 
 export class ProjectSyncService {
@@ -21,6 +20,8 @@ export class ProjectSyncService {
 		plugin: PluginContext,
 		private readonly settings: SettingsPort = obsidianSettingsPort,
 		private readonly notifier: NotifierPort = obsidianNotifier,
+		private readonly projects: ProjectRepositoryPort = defaultStorePorts.projects,
+		private readonly files: FileRepositoryPort = defaultStorePorts.files,
 	) {
 		this.app = app;
 		this.plugin = plugin;
@@ -55,7 +56,7 @@ export class ProjectSyncService {
 
 			// GTD scope: only allow-listed lists get a file entry / vault stub. Empty list = none.
 			// A list renamed in TickTick keeps its entry (old name -> new name).
-			const healed = healSyncedLists(this.settings.get('syncedLists'), await getAllProjects(), projects);
+			const healed = healSyncedLists(this.settings.get('syncedLists'), await this.projects.getAllProjects(), projects);
 			if (healed) {
 				this.settings.patch({ syncedLists: healed });
 				await this.plugin.saveSettings();
@@ -76,7 +77,7 @@ export class ProjectSyncService {
 			}
 
 			const localProjects = projects.map(p => ({ id: p.id, project: p }));
-			await db.projects.bulkPut(localProjects);
+			await this.projects.bulkPutLocalProjects(localProjects);
 
 			return true;
 		} catch (error) {
@@ -97,7 +98,7 @@ export class ProjectSyncService {
 		if (!listStubFilesEnabled()) return;
 		const fileMetadatas = await this.plugin.fileMetadataService.getAllFileMetadata();
 		if (!fileMetadatas) return;
-		const projects = await getAllProjects();
+		const projects = await this.projects.getAllProjects();
 
 		const project = projects.find(p => p.id === ttProjectId);
 		// A project needs a file mapping whether it is brand new to us or was
@@ -113,8 +114,8 @@ export class ProjectSyncService {
 			const safeProjectName = sanitize(ttProjectName);
 
 			if (this.settings.get('keepProjectFolders') && ttProject?.groupId) {
-				const group = await db.projectGroups.get(ttProject.groupId);
-				const groupName = group?.group?.name;
+				const group = await this.projects.getProjectGroupById(ttProject.groupId);
+				const groupName = group?.name;
 				if (groupName && groupName.trim().length > 0) {
 					const safeGroupName = sanitize(groupName);
 					const base = (folder ? folder + "/" : "");
@@ -129,7 +130,7 @@ export class ProjectSyncService {
 			const vaultFile = this.app?.vault?.getAbstractFileByPath ? this.app.vault.getAbstractFileByPath(newFilePath) : undefined;
 
 			log.debug(`Unmapped project: ${ttProjectName} (${ttProjectId}). Creating file entry: ${newFilePath}`);
-			await upsertFile(newFilePath, ttProjectId);
+			await this.files.upsertFile(newFilePath, ttProjectId);
 
 			// Create the vault file if it doesn't exist yet
 			if (!(vaultFile instanceof TFile)) {
@@ -173,7 +174,7 @@ export class ProjectSyncService {
 		if (project && project.name !== ttProjectName) {
 			log.debug(`Project Name Changed from ${project?.name} to ${ttProjectName}`)
 
-			const files = await getAllFiles();
+			const files = await this.files.getAllFiles();
 			const currentFile = files.find(f => f.defaultProjectId === ttProjectId);
 
 			let currentFilePath;

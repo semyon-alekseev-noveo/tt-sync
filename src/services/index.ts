@@ -41,10 +41,8 @@ import {
 	isAutomaticSyncEnabled,
 	isAutomaticSyncTrigger,
 } from '@/sync/syncEnabled';
-import { db, initDB } from "@/db/dexie";
-import { getAllProjects, getProjectById, upsertProjects } from '@/db/projects';
-import { loadTasksFromCache } from "@/db/tasks";
-import { getAllFiles, getFile, upsertFile } from "@/db/files";
+import { initializeStore } from '@/repositories/bootstrap';
+import { defaultStorePorts, type StorePorts } from '@/repositories/defaults';
 import type { IProject } from '@/api/types/Project';
 
 import { finishSyncPerf, formatSyncPerf, formatSyncPerfShort, observeSyncApi, startSyncPerf, timePhase } from '@/sync/perf';
@@ -60,7 +58,10 @@ export class TickTickService {
 	api?: Tick;
 	fileOperation?: FileOperation;
 
-	constructor(plugin: PluginContext) {
+	constructor(
+		plugin: PluginContext,
+		private readonly stores: StorePorts = defaultStorePorts,
+	) {
 		this.plugin = plugin;
 	}
 
@@ -145,7 +146,7 @@ export class TickTickService {
 		opts?: { skipOrphanVaultLineDeletes?: boolean },
 	): Promise<Set<string>> {
 		this.locallyEdited = new Set();
-		const meta = since == null ? await db.meta.get("sync") : undefined;
+		const meta = since == null ? await this.stores.meta.getSyncMeta() : undefined;
 		if (meta?.pluginWriteMtimes) loadPluginWrites(meta.pluginWriteMtimes);
 		// BUG-COMMENT-NO-PUSH: vault mtime must compare to last push time, not TickTick checkpoint
 		// (checkpoint often exceeds file mtime after pull, so comment-only edits were skipped).
@@ -331,7 +332,7 @@ export class TickTickService {
 			ui.endFull(syncOk, formatSyncPerfShort(report));
 			// NEW: Clear TaskCache
 			this.plugin.taskCache?.clear();
-			try { await db.meta.update('sync', { pluginWriteMtimes: pluginWriteMtimes() }); }
+			try { await this.stores.meta.updateSyncMeta({ pluginWriteMtimes: pluginWriteMtimes() }); }
 			catch (e) { log.warn('plugin write map save failed', e); }
 			this.plugin.syncRunning = false;
 			releaseDeferredReactiveTriggers();
@@ -348,7 +349,7 @@ export class TickTickService {
 		const allProjects = await this.getProjects();
 
 		for (const file of markdownFiles) {
-			const dbFile = await getFile(file.path);
+			const dbFile = await this.stores.files.getFile(file.path);
 			if (!dbFile) {
 				await this.registerNewVaultFile(file, allProjects);
 			}
@@ -387,22 +388,21 @@ export class TickTickService {
 
 		if (matchingProject) {
 			log.debug(`Auto-associating file with project: ${file.path} -> ${matchingProject.name}`);
-			await upsertFile(file.path, matchingProject.id);
+			await this.stores.files.upsertFile(file.path, matchingProject.id);
 		} else {
 			log.debug(`Registering file without project association: ${file.path}`);
-			await upsertFile(file.path);
+			await this.stores.files.upsertFile(file.path);
 		}
 	}
 
 	async saveProjectsToCache(): Promise<IProject[] | undefined> {
-		await initDB();
+		await initializeStore();
 		let projects = await this.api?.getProjects();
 		if (projects) {
 			// Also get project groups
 			const groups = await this.api?.getProjectGroups();
 			if (groups && groups.length > 0) {
-				await db.projectGroups.clear();
-				await db.projectGroups.bulkPut(groups.map(g => ({ id: g.id, group: g })));
+				await this.stores.projects.replaceProjectGroups(groups);
 			}
 			// Also fetch tags and cache them
 			const tags = await this.api?.getTags();
@@ -417,12 +417,12 @@ export class TickTickService {
 	}
 
 	async getProjects() {
-		return await getAllProjects();
+		return await this.stores.projects.getAllProjects();
 	}
 
 	async getTasks(filter: string) {
 		log.debug('getTasks', filter);
-		return await loadTasksFromCache();
+		return await this.stores.tasks.loadAllTasks();
 	}
 
 	/**
@@ -469,7 +469,7 @@ export class TickTickService {
 				//TODO: IS this the right place to do this?
 				if (groupChange.newGroupId) {
 					log.debug("group move ", groupChange)
-					const project = await getProjectById(groupChange.newProjectId!);
+					const project = await this.stores.projects.getProjectById(groupChange.newProjectId!);
 					if (!project) {
 						log.error("No project found for ID: ", groupChange.newProjectId)
 						return false;
@@ -480,7 +480,7 @@ export class TickTickService {
 						await this.plugin.tickTickRestAPI?.updateProject(project)
 						const aProjects: IProject[] = [];
 						aProjects.push(project);
-						await upsertProjects(aProjects)
+						await this.stores.projects.upsertProjects(aProjects)
 					}
 				}
 

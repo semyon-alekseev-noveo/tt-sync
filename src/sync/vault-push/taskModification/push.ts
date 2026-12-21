@@ -3,11 +3,11 @@ import { fencedLines } from '@/utils/vaultIdScan';
 import { mergeTask, conflictNote } from '@/merge3';
 import { classifyChildren, extractAbyssCommentThreads, stripLegacyCommentsBlock } from '@/abyssFormat';
 import { syncAbyssCommentsToTickTick, useAbyssCommentsApi, type AbyssCommentSyncOptions } from '@/abyssCommentSync';
-import { listCommentMapsForTask } from '@/db/taskCommentMaps';
+import { defaultStorePorts } from '@/repositories/defaults';
 import { appendContextTags, dedupeTags, stripContextMirrorsFromLine, stripInjectedContextTags } from '@/contextTags';
 import { Notice, TFile } from 'obsidian';
 import type { ITask } from '@/api/types/Task';
-import type { LocalTask } from '@/db/schema';
+import type { LocalTask } from '@/repositories/types';
 import type { ITaskItemRecord, ITaskRecord, NewFileMap } from '@/services/NewFileMap';
 import { commitVaultText, readNoteForWrite } from '@/sync/vault-io';
 import { getSettings } from '@/settings';
@@ -295,7 +295,7 @@ export class TaskModificationPush {
 	): Promise<AbyssCommentSyncOptions | undefined> {
 		if (!savedLineHash || !newLineHash || newLineHash === savedLineHash) return undefined;
 		if (extractAbyssCommentThreads(taskLines).length > 0) return undefined;
-		const maps = await listCommentMapsForTask(taskId);
+		const maps = await defaultStorePorts.comments.listCommentMapsForTask(taskId);
 		if (!maps.length) return undefined;
 		return { obsidianRemovedCommentBullets: true };
 	}

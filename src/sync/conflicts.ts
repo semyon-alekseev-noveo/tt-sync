@@ -1,4 +1,4 @@
-import type { LocalTask } from "@/db/schema";
+import type { LocalTask } from "@/repositories/types";
 
 export type ConflictResult = {
 	resolved: LocalTask;

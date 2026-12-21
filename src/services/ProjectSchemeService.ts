@@ -3,7 +3,8 @@ import { Notice, TFile, type App } from 'obsidian';
 import type { PluginContext } from '@/pluginContext';
 import type { ITask } from '@/api/types/Task';
 import { getSettings, updateSettings } from '@/settings';
-import { getAllProjects } from '@/db/projects';
+import { defaultStorePorts } from '@/repositories/defaults';
+import type { ProjectRepositoryPort } from '@/repositories/ports';
 import { isListAllowed, normalizeSyncTag, resolveProjectsList, resolveSyncedListIds, type TaskSyncLimitOptions, taskMatchesSyncLimit } from '@/syncScope';
 import log from '@/utils/logger';
 import { commitFrontMatter, commitVaultText, readNoteForWrite, syncRead } from '@/sync/vault-io';
@@ -37,7 +38,11 @@ export class ProjectSchemeService {
 	/** Frontmatter read from disk for notes Obsidian has not indexed yet (BUG-PROJ-DESC-CACHE). */
 	private diskFm = new Map<string, Record<string, unknown>>();
 
-	constructor(private app: App, private plugin: PluginContext) {}
+	constructor(
+		private app: App,
+		private plugin: PluginContext,
+		private readonly projects: ProjectRepositoryPort = defaultStorePorts.projects,
+	) {}
 
 	enabled(): boolean { return !!getSettings().projectSchemeEnabled; }
 
@@ -50,7 +55,7 @@ export class ProjectSchemeService {
 	async ensurePushContext(): Promise<void> {
 		if (!this.enabled()) return;
 		await this.hydrateProjectQuery();
-		const lists = await getAllProjects();
+		const lists = await this.projects.getAllProjects();
 		const pl = resolveProjectsList(lists, getSettings().projectsListName, getSettings().projectsListId);
 		this.listId = pl?.id ?? '';
 		this.blocked = !pl || !isListAllowed(getSettings().syncedLists, pl);
@@ -306,7 +311,7 @@ export class ProjectSchemeService {
 		if (!this.enabled()) return;
 		await this.hydrateProjectQuery();
 		await this.warmFrontMatter();
-		const lists = await getAllProjects();
+		const lists = await this.projects.getAllProjects();
 		const pl = resolveProjectsList(lists, getSettings().projectsListName, getSettings().projectsListId);
 		this.listId = pl?.id ?? '';
 		if (!this.listId) { log.warn('ProjectScheme: list not found'); return; }

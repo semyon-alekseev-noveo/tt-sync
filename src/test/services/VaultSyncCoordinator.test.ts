@@ -37,10 +37,11 @@ vi.mock('@/db/dexie', () => ({
 }));
 
 const deleteFileMock = vi.hoisted(() => vi.fn(async () => undefined));
+const getAllFilesMock = vi.hoisted(() => vi.fn(async () => [] as Array<{ path: string; defaultProjectId?: string }>));
 vi.mock('@/db/files', () => ({
 	upsertFile: vi.fn(),
 	deleteFile: (...args: unknown[]) => deleteFileMock(...args),
-	getAllFiles: vi.fn(async () => []),
+	getAllFiles: (...args: unknown[]) => getAllFilesMock(...(args as [])),
 	getFile: vi.fn(),
 	updateFilePath: vi.fn(),
 }));
@@ -257,7 +258,7 @@ describe('VaultSyncCoordinator', () => {
 				newTasksFile: '',
 				...(opts?.settings ?? {}),
 			});
-			(db.files.toArray as Mock).mockResolvedValue(opts?.files ?? [
+			getAllFilesMock.mockResolvedValue(opts?.files ?? [
 				{ path: 'Tasks/Inbox.md', defaultProjectId: 'inbox-1' },
 				{ path: 'Tasks/KB.md', defaultProjectId: 'kb' },
 				{ path: 'Tasks/Loose.md' },

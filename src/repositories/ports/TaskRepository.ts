@@ -8,9 +8,14 @@ import type { LocalTask } from '@/db/schema';
 export interface TaskRepositoryPort {
 	loadTaskById(taskId: string): Promise<ITask | undefined>;
 	loadLocalTaskById(taskId: string): Promise<LocalTask | undefined>;
+	getLocalTaskByLocalId(localId: string): Promise<LocalTask | undefined>;
 	loadAllTasks(): Promise<ITask[]>;
 	/** All LocalTask rows (including deleted). Used by orchestrator vanished-list detach. */
 	loadAllLocalTasks(): Promise<LocalTask[]>;
+	loadLocalTasksByTaskIds(taskIds: string[]): Promise<LocalTask[]>;
+	loadLocalTasksByFile(filepath: string): Promise<LocalTask[]>;
+	bulkPutLocalTasks(rows: LocalTask[]): Promise<void>;
+	updateLocalTask(localId: string, changes: Partial<LocalTask>): Promise<void>;
 	loadTasksForFile(filepath: string): Promise<ITask[]>;
 	loadTasksByProjectId(projectId: string): Promise<ITask[]>;
 	loadTasksByTag(tag: string): Promise<LocalTask[]>;

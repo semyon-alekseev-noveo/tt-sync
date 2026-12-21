@@ -6,7 +6,7 @@ import { Notice, TFile } from 'obsidian';
 import { NewFileMap } from '@/services/NewFileMap';
 import { commitVaultText, readNoteForWrite } from '@/sync/vault-io';
 import { getSettings } from '@/settings';
-import { getAllProjects } from '@/db/projects';
+import { defaultStorePorts } from '@/repositories/defaults';
 import { stageNeedsPushDespiteHash } from '@/listMapping';
 import { isPathInPushScope, normalizeSyncTag, resolveSyncedListIds, tickTickTaskEntersVault, vaultParentMeaningfullyChanged, type TaskSyncLimitOptions } from '@/syncScope';
 import { formatTtGoneDetachNotice, shouldSkipOrphanVaultLineDelete } from '@/sync/massDeleteGuard';
@@ -300,7 +300,7 @@ export class TaskModificationScan {
 		const fileMap = new NewFileMap(this.app, this.plugin, file);
 		await fileMap.init();
 
-		const lists = await getAllProjects();
+		const lists = await defaultStorePorts.projects.getAllProjects();
 		const pushLimit: TaskSyncLimitOptions = {
 			syncTag: normalizeSyncTag(getSettings().SyncTag),
 			syncProject: getSettings().SyncProject?.trim() || undefined,

@@ -1,5 +1,5 @@
-import { db } from '@/db/dexie';
-import type { JournalEntry } from '@/db/schema';
+import { defaultStorePorts, type StorePorts } from '@/repositories/defaults';
+import type { JournalEntry } from '@/repositories/types';
 import { obsidianSettingsPort, type SettingsPort } from '@/ports';
 import log from '@/utils/logger';
 import { addPhaseMs } from '@/sync/perf';
@@ -13,18 +13,23 @@ export function logSyncEvent(
 	action: string,
 	details?: unknown,
 	settings: SettingsPort = obsidianSettingsPort,
+	stores: Pick<StorePorts, 'journal'> = defaultStorePorts,
 ) {
-	void persistEntry({ timestamp: Date.now(), deviceId, action, details }, settings);
+	void persistEntry({ timestamp: Date.now(), deviceId, action, details }, settings, stores.journal);
 }
 
-async function persistEntry(entry: Omit<JournalEntry, "id">, settings: SettingsPort) {
-	if (!db?.journal) return;
+async function persistEntry(
+	entry: Omit<JournalEntry, "id">,
+	settings: SettingsPort,
+	journal: StorePorts['journal'],
+) {
+	if (!journal) return;
 	const started = performance.now();
 	try {
-		await db.journal.add(entry);
+		await journal.add(entry);
 		writeCount++;
 		if (writeCount % PRUNE_INTERVAL === 0) {
-			await pruneOldEntries(settings);
+			await pruneOldEntries(settings, journal);
 		}
 	} catch (e) {
 		log.warn("[TickTickSync] Failed to persist journal entry", e);
@@ -33,22 +38,20 @@ async function persistEntry(entry: Omit<JournalEntry, "id">, settings: SettingsP
 	}
 }
 
-async function pruneOldEntries(settings: SettingsPort) {
+async function pruneOldEntries(settings: SettingsPort, journal: StorePorts['journal']) {
 	try {
 		const days = settings.get('journalRetentionDays');
 		const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
-		await db.journal.where("timestamp").below(cutoff).delete();
+		await journal.pruneBefore(cutoff);
 	} catch (e) {
 		log.warn("[TickTickSync] Failed to prune journal entries", e);
 	}
 }
 
-export async function getSyncJournal(): Promise<JournalEntry[]> {
-	if (!db?.journal) return [];
-	return db.journal.orderBy("id").reverse().toArray();
+export async function getSyncJournal(stores: Pick<StorePorts, 'journal'> = defaultStorePorts): Promise<JournalEntry[]> {
+	return stores.journal.listNewestFirst();
 }
 
-export async function clearJournal(): Promise<void> {
-	if (!db?.journal) return;
-	await db.journal.clear();
+export async function clearJournal(stores: Pick<StorePorts, 'journal'> = defaultStorePorts): Promise<void> {
+	await stores.journal.clear();
 }

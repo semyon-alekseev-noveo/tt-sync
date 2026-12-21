@@ -56,7 +56,7 @@ describe('BUG-ORPHAN-ADD-STICKY', () => {
 	it('checkDatabase seeds Dexie ids and uses resolveOrphanAddFilepath on Add', () => {
 		const checkDb = readFileSync(join(__dirname, '../services/checkDatabase.ts'), 'utf8');
 		expect(checkDb).toContain('resolveOrphanAddFilepath');
-		expect(checkDb).toContain('db.tasks.toArray');
+		expect(checkDb).toContain('stores.tasks.loadAllLocalTasks');
 		expect(checkDb).toContain('BUG-ORPHAN-ADD-STICKY');
 		expect(checkDb).toContain('newTasksFile: getSettings().newTasksFile');
 	});

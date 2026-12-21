@@ -1,9 +1,9 @@
-import { db } from "@/db/dexie";
 import { pullFromTickTick, type PullApplyOptions } from "./pull";
 import { logSyncEvent } from "./journal";
 import type { TickTickRestAPI } from '@/services/TicktickRestAPI';
 import { mergeDeviceLists } from '@/settings';
 import { obsidianSettingsPort, type SettingsPort } from '@/ports';
+import { defaultStorePorts, type StorePorts } from '@/repositories/defaults';
 import log from '@/utils/logger';
 
 let syncing = false;
@@ -13,13 +13,14 @@ export async function syncTickTickWithDexie(
 	fullSync: boolean = false,
 	pull?: PullApplyOptions,
 	settings: SettingsPort = obsidianSettingsPort,
+	stores: StorePorts = defaultStorePorts,
 ) {
 	if (syncing) return;
 	syncing = true;
 
 	try {
 		log.debug("[TickTickSync] sync started");
-		const meta = await db.meta.get("sync");
+		const meta = await stores.meta.getSyncMeta();
 		if (!meta) throw new Error('Sync metadata is missing; refusing to treat pull as successful');
 log.debug("[TickTickSync] meta", meta);
 		logSyncEvent(meta.deviceId, "sync:start");
@@ -30,6 +31,7 @@ log.debug("[TickTickSync] meta", meta);
 			fullSync,
 			pull,
 			settings,
+			stores,
 		);
 log.debug("[TickTickSync] pulled", pulled);
 
@@ -43,7 +45,7 @@ log.debug("[TickTickSync] pulled", pulled);
 		if (merged.length !== settingsDevices.length ||
 			merged.some((d, i) => d.deviceId !== settingsDevices[i]?.deviceId)) {
 			settings.patch({ devices: merged }, { persist: false });
-			await db.meta.update("sync", { devices: merged });
+			await stores.meta.updateSyncMeta({ devices: merged });
 			await ticktickRestApi.plugin.saveSettings();
 			log.debug("[TickTickSync] reconciled device list", merged);
 		}

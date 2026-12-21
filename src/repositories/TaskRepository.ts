@@ -37,6 +37,15 @@ export class TaskRepository implements TaskRepositoryPort {
 		}
 	}
 
+	async getLocalTaskByLocalId(localId: string): Promise<LocalTask | undefined> {
+		try {
+			return await db.tasks.get(localId);
+		} catch (error) {
+			log.error(`Error loading local task row ${localId}:`, error);
+			return undefined;
+		}
+	}
+
 	/**
 	 * Load all tasks from the database
 	 */
@@ -60,6 +69,24 @@ export class TaskRepository implements TaskRepositoryPort {
 			log.error("Error loading all local tasks:", error);
 			return [];
 		}
+	}
+
+	async loadLocalTasksByTaskIds(taskIds: string[]): Promise<LocalTask[]> {
+		if (!taskIds.length) return [];
+		return db.tasks.where("taskId").anyOf(taskIds).toArray();
+	}
+
+	async loadLocalTasksByFile(filepath: string): Promise<LocalTask[]> {
+		return db.tasks.where("file").equals(filepath).toArray();
+	}
+
+	async bulkPutLocalTasks(rows: LocalTask[]): Promise<void> {
+		if (!rows.length) return;
+		await db.tasks.bulkPut(rows);
+	}
+
+	async updateLocalTask(localId: string, changes: Partial<LocalTask>): Promise<void> {
+		await db.tasks.update(localId, changes);
 	}
 
 	/**

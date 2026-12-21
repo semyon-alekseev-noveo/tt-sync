@@ -6,12 +6,16 @@
 import { App, TFile } from 'obsidian';
 import type { ITask } from '@/api/types/Task';
 import type { IProject } from '@/api/types/Project';
-import { db } from '@/db/dexie';
 import { getDefaultFolder } from '@/settings';
 import { obsidianNotifier, obsidianSettingsPort, type NotifierPort, type SettingsPort } from '@/ports';
+import { defaultStorePorts } from '@/repositories/defaults';
+import type {
+	FileRepositoryPort,
+	ProjectRepositoryPort,
+	TaskRepositoryPort,
+	UnitOfWorkPort,
+} from '@/repositories/ports';
 import { ProjectGroupRepository } from '@/repositories/ProjectGroupRepository';
-import { getProjectById } from '@/db/projects';
-import { upsertFile, deleteFile } from '@/db/files';
 import { NewFileMap } from '@/services/NewFileMap';
 import { commitVaultText } from '@/sync/vault-io';
 import { FileLocationConflictModal } from '@/modals/FileLocationConflictModal';
@@ -29,6 +33,10 @@ export class FolderSyncService {
 		projectGroupRepo: ProjectGroupRepository,
 		private readonly settings: SettingsPort = obsidianSettingsPort,
 		private readonly notifier: NotifierPort = obsidianNotifier,
+		private readonly files: FileRepositoryPort = defaultStorePorts.files,
+		private readonly projects: ProjectRepositoryPort = defaultStorePorts.projects,
+		private readonly tasks: TaskRepositoryPort = defaultStorePorts.tasks,
+		private readonly uow: UnitOfWorkPort = defaultStorePorts.uow,
 	) {
 		this.app = app;
 		this.projectGroupRepo = projectGroupRepo;
@@ -54,7 +62,7 @@ export class FolderSyncService {
 			// Use override groupId if provided (fresh TickTick data), otherwise read from DB cache
 			let groupId = groupIdOverride;
 			if (!groupId) {
-				const project = await getProjectById(projectId);
+				const project = await this.projects.getProjectById(projectId);
 				if (!project) {
 					log.warn(`Project ${projectId} not found, using base path`);
 					return basePath;
@@ -142,7 +150,7 @@ export class FolderSyncService {
 	 */
 	async shouldManageFile(filepath: string): Promise<boolean> {
 		try {
-			const fileRecord = await db.files.get(filepath);
+			const fileRecord = await this.files.getFile(filepath);
 
 			// If no file record exists, it's unassociated (user-managed)
 			if (!fileRecord) {
@@ -293,13 +301,13 @@ export class FolderSyncService {
 						await this.app.fileManager.trashFile(misplacedFile);
 					}
 					await this.repointTasks(filePath, expectedPath);
-					await deleteFile(filePath);
+					await this.files.deleteFile(filePath);
 				} else {
 					await this.moveFileToExpectedPath(filePath, expectedPath);
 					await this.repointTasks(filePath, expectedPath);
-					await deleteFile(filePath);
+					await this.files.deleteFile(filePath);
 				}
-				await upsertFile(expectedPath, project.id);
+				await this.files.upsertFile(expectedPath, project.id);
 				this.notifier.info(`Moved ${filePath} to ${expectedPath}`);
 				break;
 			}
@@ -311,9 +319,9 @@ export class FolderSyncService {
 				}
 				// Re-point any tasks that referenced the misplaced file at the expected file.
 				await this.repointTasks(filePath, expectedPath);
-				await deleteFile(filePath);
+				await this.files.deleteFile(filePath);
 				if (targetExists) {
-					await upsertFile(expectedPath, project.id);
+					await this.files.upsertFile(expectedPath, project.id);
 				}
 				this.notifier.info(`Deleted ${filePath}`);
 				break;
@@ -327,8 +335,8 @@ export class FolderSyncService {
 					}
 					await this.moveFileToExpectedPath(filePath, expectedPath);
 					await this.repointTasks(filePath, expectedPath);
-					await deleteFile(filePath);
-					await upsertFile(expectedPath, project.id);
+					await this.files.deleteFile(filePath);
+					await this.files.upsertFile(expectedPath, project.id);
 					this.notifier.info(`Deleted ${expectedPath} and moved ${filePath} in its place`);
 				}
 				break;
@@ -338,7 +346,7 @@ export class FolderSyncService {
 				log.debug(`User skipped location conflict for ${filePath}; registering without project association`);
 				// Register the file without a project association so it doesn't re-prompt on
 				// every sync and doesn't get double-mapped to a project.
-				await upsertFile(filePath);
+				await this.files.upsertFile(filePath);
 				break;
 		}
 	}
@@ -431,10 +439,13 @@ export class FolderSyncService {
 	 */
 	private async repointTasks(oldPath: string, newPath: string): Promise<void> {
 		try {
-			const tasks = await db.tasks.where('file').equals(oldPath).toArray();
-			for (const task of tasks) {
-				await db.tasks.update(task.localId, { file: newPath });
-			}
+			const tasks = await this.uow.run(['tasks'], async () => {
+				const rows = await this.tasks.loadLocalTasksByFile(oldPath);
+				for (const task of rows) {
+					await this.tasks.updateLocalTask(task.localId, { file: newPath });
+				}
+				return rows;
+			});
 			if (tasks.length > 0) {
 				log.debug(`Re-pointed ${tasks.length} task reference(s) from ${oldPath} to ${newPath}`);
 			}
@@ -449,9 +460,9 @@ export class FolderSyncService {
 	 * @param projectId2 - Second project ID
 	 * @returns True if projects are in different groups
 	 */
-	async projectsInDifferentGroups(projectId1: string, projectId2: string): Promise<boolean> {		try {
-			const project1 = await getProjectById(projectId1);
-			const project2 = await getProjectById(projectId2);
+	async projectsInDifferentGroups(projectId1: string, projectId2: string): Promise<boolean> {try {
+			const project1 = await this.projects.getProjectById(projectId1);
+			const project2 = await this.projects.getProjectById(projectId2);
 
 			// If either project not found, consider them different
 			if (!project1 || !project2) {
@@ -511,7 +522,7 @@ export class FolderSyncService {
 		try {
 			// If preferred project is specified, check if it's in this group
 			if (preferredProjectId) {
-				const project = await getProjectById(preferredProjectId);
+				const project = await this.projects.getProjectById(preferredProjectId);
 				if (project && project.groupId === groupId) {
 					return preferredProjectId;
 				}
@@ -586,8 +597,8 @@ export class FolderSyncService {
 			}
 			let newProjectName;
 			if (oldLocation.filename === newLocation.filename) {
-				const projectRecord = newProjectId ? await db.projects.get(newProjectId) : undefined;
-				newProjectName = projectRecord?.project?.name;
+				const projectRecord = newProjectId ? await this.projects.getProjectById(newProjectId) : undefined;
+				newProjectName = projectRecord?.name;
 			}
 			else {
 				newProjectName = newLocation.filename.replace('.md', '');
@@ -612,23 +623,20 @@ export class FolderSyncService {
 	 */
 	private async updateFilePathInDatabase(oldPath: string, newPath: string): Promise<void> {
 		try {
-			// Update all tasks that reference this file
-			const tasks = await db.tasks.where('file').equals(oldPath).toArray();
-			for (const task of tasks) {
-				await db.tasks.update(task.localId, { file: newPath });
-			}
+			const taskCount = await this.uow.run(['tasks', 'files'], async () => {
+				const tasks = await this.tasks.loadLocalTasksByFile(oldPath);
+				for (const task of tasks) {
+					await this.tasks.updateLocalTask(task.localId, { file: newPath });
+				}
+				const fileRecord = await this.files.getFile(oldPath);
+				if (fileRecord) {
+					await this.files.deleteFile(oldPath);
+					await this.files.putFile({ ...fileRecord, path: newPath });
+				}
+				return tasks.length;
+			});
 
-			// Update file metadata record
-			const fileRecord = await db.files.get(oldPath);
-			if (fileRecord) {
-				await db.files.delete(oldPath);
-				await db.files.put({
-					...fileRecord,
-					path: newPath
-				});
-			}
-
-			log.debug(`Updated ${tasks.length} task references from ${oldPath} to ${newPath}`);
+			log.debug(`Updated ${taskCount} task references from ${oldPath} to ${newPath}`);
 		} catch (error) {
 			log.error(`Error updating file path in database from ${oldPath} to ${newPath}:`, error);
 		}
