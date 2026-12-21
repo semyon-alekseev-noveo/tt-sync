@@ -59,19 +59,22 @@ describe('UX-SET-SYNC-MASTER-OFF', () => {
 		expect(main).toContain('isAutomaticSyncEnabled');
 		expect(main).toMatch(/reloadInterval[\s\S]*isAutomaticSyncEnabled/);
 		expect(main).toMatch(/startup[\s\S]*isAutomaticSyncEnabled|isAutomaticSyncEnabled[\s\S]*startup/);
-		expect(main).toMatch(/checkboxEventhandler\([\s\S]*reconcileSyncEnabledFromDisk/);
+		expect(main).not.toMatch(/reconcileSyncEnabledFromDisk/);
 
 		const service = readFileSync(join(SRC_ROOT, 'services/index.ts'), 'utf8');
 		expect(service).toContain('isAutomaticSyncTrigger');
 		expect(service).toMatch(/async synchronization\([\s\S]*isAutomaticSyncTrigger/);
-		expect(service).toMatch(/async pushSettledActiveFile\([\s\S]*reconcileSyncEnabledFromDisk/);
-		expect(service).toMatch(/async fullTextNewTaskCheck\([\s\S]*reconcileSyncEnabledFromDisk/);
-		expect(service).toMatch(/async lineSettledCheck\([\s\S]*reconcileSyncEnabledFromDisk/);
-		expect(service).toMatch(/async lineModifiedTaskCheck\([\s\S]*reconcileSyncEnabledFromDisk/);
+		expect(service).not.toMatch(/reconcileSyncEnabledFromDisk/);
+
+		// ARCH-4: reactive handlers no longer gate individually; dispatcher owns the gate.
+		const dispatcher = readFileSync(join(SRC_ROOT, 'sync/reactiveDispatcher.ts'), 'utf8');
+		expect(dispatcher).toContain('reconcileSyncEnabledFromDisk');
+		expect(dispatcher).toMatch(/gate\([\s\S]*reconcileSyncEnabledFromDisk/);
 
 		const events = readFileSync(join(SRC_ROOT, 'services/EventHandlerService.ts'), 'utf8');
-		expect(events).toMatch(/editor-change[\s\S]*isAutomaticSyncEnabled/);
-		expect(events).toMatch(/flushActiveFilePush\([\s\S]*isAutomaticSyncEnabled/);
-		expect(events).toMatch(/vault\.on\('modify'[\s\S]*isAutomaticSyncEnabled/);
+		expect(events).toMatch(/editor-change[\s\S]*dispatch\('editor-change'/);
+		expect(events).toMatch(/flushActiveFilePush\([\s\S]*pushSettledActiveFile/);
+		expect(events).toMatch(/vault\.on\('modify'[\s\S]*dispatch\('vault-modify'/);
+		expect(events).not.toMatch(/reconcileSyncEnabledFromDisk|isAutomaticSyncEnabled/);
 	});
 });

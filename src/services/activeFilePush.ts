@@ -28,9 +28,6 @@ export interface ActiveFilePushPlan {
 	retryAfterSync: boolean;
 }
 
-const deferredDuringSync = new Set<string>();
-let releaseHook: ((paths: string[]) => void) | null = null;
-
 export function planActiveFilePush(ctx: ActiveFilePushContext): ActiveFilePushPlan {
 	if (!ctx.hasToken || !ctx.inScope || !ctx.isMarkdown) {
 		return { push: false, skipLines: [], retryAfterSync: false };
@@ -55,23 +52,6 @@ export function shouldNotifyPushOnVaultModify(ctx: {
 	inScope: boolean;
 }): boolean {
 	return !!(ctx.hasToken && ctx.isMarkdown && ctx.inScope);
-}
-
-/** Remember a path whose 5-second push came due while a sync was running. */
-export function deferActiveFilePush(filepath: string): void {
-	if (filepath) deferredDuringSync.add(filepath);
-}
-
-export function setActiveFilePushRelease(hook: ((paths: string[]) => void) | null): void {
-	releaseHook = hook;
-}
-
-/** After syncRunning is cleared. The hook pushes; callers without a hook get the paths back. */
-export function releaseDeferredActiveFilePushes(): string[] {
-	const paths = [...deferredDuringSync];
-	deferredDuringSync.clear();
-	if (paths.length && releaseHook) releaseHook(paths);
-	return paths;
 }
 
 /** One timer per note. A new keystroke resets it. Optional `ms` overrides the default quiet period. */

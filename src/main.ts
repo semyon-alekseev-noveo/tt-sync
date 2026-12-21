@@ -14,7 +14,7 @@ const snap = (x: SettingsSnap): SettingsSnap => JSON.parse(JSON.stringify({
 	projectsFolder: x.projectsFolder,
 }));
 import { ProjectSchemeService } from '@/services/ProjectSchemeService';
-import { isPathInPushScope } from '@/syncScope';
+
 import { ensureSession } from '@/autoLogin';
 import { loginPatch } from '@/loginSettings';
 import { bumpProjectsVersion } from '@/projectsVersion';
@@ -28,7 +28,7 @@ import { installWriteTraceWatch } from '@/services/writeTrace';
 import { getSettings, mergeDeviceLists, updateSettings } from './settings';
 import { formatPluginLoadedNotice, formatSyncResultNotice, type SyncRunResult } from '@/sync/result';
 import { confirmFmtOffSyncBeforeRun } from '@/sync/fmtOffWarn';
-import { isAutomaticSyncEnabled, reconcileSyncEnabledFromDisk } from '@/sync/syncEnabled';
+import { isAutomaticSyncEnabled } from '@/sync/syncEnabled';
 import { waitForStartupSync } from '@/sync/startupDelay';
 import {
 	buildPersistedSettings,
@@ -586,14 +586,8 @@ export default class TickTickSync extends Plugin implements PluginContext {
 			return;
 		}
 
-		// UX-SET-SYNC-MASTER-OFF / BUG-SYNC-OFF-REACTIVE-CREATE: checkbox→TT reactive.
-		if (!(await reconcileSyncEnabledFromDisk(() => this.loadData() as Promise<{ syncEnabled?: boolean } | null>))) {
-			return;
-		}
-
-		// Checkbox in a file outside syncScopeFolders: do not touch TickTick.
-		if (!isPathInPushScope(this.app.workspace.getActiveFile()?.path)) return;
-
+		// Kill switch (syncEnabled memory/disk), token and push scope are enforced by
+		// ReactiveSyncDispatcher before this handler runs (ARCH-4).
 		if (editor) {
 			const mouse = (editor as unknown as { posAtMouse(evt: MouseEvent): { line: number; ch: number } }).posAtMouse(evt);
 			const line = mouse.line; // Line where the click occurred

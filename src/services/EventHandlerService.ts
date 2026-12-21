@@ -1,41 +1,86 @@
 /**
- * EventHandlerService - Handles all Obsidian events
- * Extracts event handling logic from main.ts
+ * EventHandlerService - Handles all Obsidian events.
+ * All reactive sync paths go through `ReactiveSyncDispatcher` (ARCH-4):
+ * event source -> dispatch(trigger) -> single gate -> scheduler/defer queue -> handler.
  */
-
-import { App, Editor, type MarkdownFileInfo, MarkdownView, TFile, TFolder } from 'obsidian';
+import { App, MarkdownView, TFile, TFolder } from 'obsidian';
 import type { PluginContext } from '@/pluginContext';
 import { getSettings } from '@/settings';
-import { isAutomaticSyncEnabled } from '@/sync/syncEnabled';
 import { isPathInPushScope } from '@/syncScope';
 import {
 	ABYSS_VAULT_MODIFY_PUSH_MS,
 	createActiveFilePushScheduler,
-	deferActiveFilePush,
 	planActiveFilePush,
-	setActiveFilePushRelease,
-	shouldNotifyPushOnVaultModify,
 } from '@/services/activeFilePush';
 import { noteEditorActivity } from '@/services/editorActivity';
 import { traceWrite } from '@/services/writeTrace';
 import { repairEmptyEditorFromDisk } from '@/sync/vault-io';
+import { ReactiveSyncDispatcher, type ReactiveHandlers, type ReactivePayload } from '@/sync/reactiveDispatcher';
 import log from '@/utils/logger';
 
 export class EventHandlerService {
 	private app: App;
 	private plugin: PluginContext;
 	private processTimeout?: number;
-	private activeFilePush = createActiveFilePushScheduler({
-		debounceMs: 5000,
-		push: (filepath) => { void this.flushActiveFilePush(filepath); },
-	});
+	private dispatcher: ReactiveSyncDispatcher;
+	private activeFilePush: ReturnType<typeof createActiveFilePushScheduler>;
 
 	constructor(app: App, plugin: PluginContext) {
 		this.app = app;
 		this.plugin = plugin;
-		setActiveFilePushRelease((paths) => {
-			for (const path of paths) void this.flushActiveFilePush(path);
+		this.dispatcher = new ReactiveSyncDispatcher(plugin, this.buildHandlers());
+		this.activeFilePush = createActiveFilePushScheduler({
+			debounceMs: 5000,
+			push: (filepath) => {
+				void this.dispatcher.dispatch('active-file-push', { filepath, source: 'editor' });
+			},
 		});
+	}
+
+	private buildHandlers(): ReactiveHandlers {
+		return {
+			'editor-change': (payload) => {
+				const filepath = payload.filepath;
+				if (!filepath) return;
+				noteEditorActivity(filepath);
+				this.activeFilePush.notify(filepath);
+			},
+			'vault-modify': async (payload) => {
+				const filepath = payload.filepath;
+				if (!filepath) return;
+				// Abyss Tasks writes via vault.modify while its leaf is focused (no editor-change).
+				this.activeFilePush.notify(filepath, ABYSS_VAULT_MODIFY_PUSH_MS);
+				// Markdown editor keystrokes: editor-change already debounces; skip immediate
+				// new-task scan so a half-typed checkbox is not created.
+				if (this.app.workspace.getActiveFile()?.path === filepath) return;
+				await this.plugin.service.fullTextNewTaskCheck(filepath);
+			},
+			'active-file-push': async (payload) => {
+				await this.flushActiveFilePush(payload);
+			},
+			'line-settled': async () => {
+				if (!this.plugin.checkModuleClass()) return;
+				await this.plugin.lineNumberCheck();
+			},
+			'checkbox-click': async (payload) => {
+				if (!this.plugin.checkModuleClass()) return;
+				await this.plugin.checkboxEventhandler(payload.evt as MouseEvent, payload.editor as never);
+			},
+			'file-create': async (payload) => {
+				if (!payload.filepath) return;
+				await this.plugin.fileMetadataService?.getFileMetadata(payload.filepath);
+			},
+			'file-delete': async (payload) => {
+				if (!payload.filepath) return;
+				const updated = await this.plugin.service.deletedFileCheck(payload.filepath);
+				if (updated) await this.plugin.saveSettings();
+			},
+			'file-rename': async (payload) => {
+				if (!payload.filepath || !payload.oldPath) return;
+				const updated = await this.plugin.service.renamedFileCheck(payload.filepath, payload.oldPath);
+				if (updated) await this.plugin.saveSettings();
+			},
+		};
 	}
 
 	/**
@@ -49,15 +94,16 @@ export class EventHandlerService {
 		this.registerWorkspaceEvents();
 	}
 
+	private activeFilepath(): string | undefined {
+		return this.app.workspace.getActiveFile()?.path
+			?? (this.app.workspace.activeEditor?.file as { path?: string } | undefined)?.path;
+	}
+
 	/**
 	 * Register keyboard event handlers
 	 */
 	private registerKeyboardEvents(): void {
 		this.plugin.registerDomEvent(document, 'keyup', async (evt: KeyboardEvent) => {
-			if (!getSettings().token) {
-				return;
-			}
-
 			const editor = this.app.workspace.activeEditor?.editor;
 			if (!editor || !editor.hasFocus()) {
 				return;
@@ -65,10 +111,7 @@ export class EventHandlerService {
 
 			// Handle arrow key navigation
 			if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown'].includes(evt.key)) {
-				if (!this.plugin.checkModuleClass()) {
-					return;
-				}
-				await this.plugin.lineNumberCheck();
+				await this.dispatcher.dispatch('line-settled', { filepath: this.activeFilepath() });
 			}
 
 			// BUG-OPENNOTE-DELETE-CONFIRM / UX-SYNC-ONE-FLOW: do not call deletedTaskCheck
@@ -82,23 +125,15 @@ export class EventHandlerService {
 	 */
 	private registerClickEvents(): void {
 		this.plugin.registerDomEvent(document, 'click', async (evt: MouseEvent) => {
-			const { target } = evt;
-
-			if (!getSettings().token) {
-				return;
-			}
-
+			const target = evt.target as HTMLInputElement | null;
 			const editor = this.app.workspace.activeEditor?.editor;
+			const filepath = this.activeFilepath();
 
-			if (!this.plugin.checkModuleClass()) {
-				return;
-			}
-
-			await this.plugin.lineNumberCheck();
+			await this.dispatcher.dispatch('line-settled', { filepath });
 
 			// Handle checkbox clicks
-			if (target && (target as HTMLInputElement).type === 'checkbox') {
-				await this.plugin.checkboxEventhandler(evt, editor!);
+			if (target && target.type === 'checkbox') {
+				await this.dispatcher.dispatch('checkbox-click', { evt, editor, filepath });
 			}
 		});
 	}
@@ -113,18 +148,15 @@ export class EventHandlerService {
 		this.plugin.registerEvent(
 			this.app.workspace.on('editor-change', (_editor, info) => {
 				const filepath = info?.file?.path;
-				if (!filepath || !getSettings().token) return;
-				// UX-SET-SYNC-MASTER-OFF: do not schedule open-note push when master off.
-				if (!isAutomaticSyncEnabled(getSettings())) return;
-				noteEditorActivity(filepath);
-				this.activeFilePush.notify(filepath);
+				if (!filepath) return;
+				void this.dispatcher.dispatch('editor-change', { filepath });
 			}),
 		);
 	}
 
-	private async flushActiveFilePush(filepath: string): Promise<void> {
-		// UX-SET-SYNC-MASTER-OFF: reactive open-note flush.
-		if (!isAutomaticSyncEnabled(getSettings())) return;
+	private async flushActiveFilePush(payload: ReactivePayload): Promise<void> {
+		const filepath = payload.filepath;
+		if (!filepath) return;
 		// BUG-COMMENT-ABYSS-VIEW: do not require getActiveFile() === filepath. Abyss view
 		// (and switching leaves before the 5s quiet period) still need the notified path pushed.
 		const file = this.app.vault.getAbstractFileByPath(filepath);
@@ -148,7 +180,8 @@ export class EventHandlerService {
 			caretRaw,
 		});
 		if (plan.retryAfterSync) {
-			deferActiveFilePush(filepath);
+			// Gate normally defers before the handler; keep direct/edge replays safe.
+			this.dispatcher.defer('active-file-push', { filepath, source: payload.source });
 			traceWrite(this.app, 'flushActiveFilePush', filepath, 'defer', { reason: 'syncRunning' });
 			return;
 		}
@@ -173,13 +206,10 @@ export class EventHandlerService {
 		// Create event - ensure new files are registered in metadata
 		this.plugin.registerEvent(
 			this.app.vault.on('create', async (file) => {
-				if (file instanceof TFolder || !getSettings().token) {
-					return;
-				}
-
+				if (file instanceof TFolder) return;
 				// Register the file in metadata so it can be scanned for tasks
 				if (this.plugin.fileOperation.isMarkdownFile(file.name)) {
-					await this.plugin.fileMetadataService?.getFileMetadata(file.path);
+					await this.dispatcher.dispatch('file-create', { filepath: file.path });
 				} else {
 					log.debug('non markdown file detected.', file.name);
 				}
@@ -189,28 +219,16 @@ export class EventHandlerService {
 		// Delete event
 		this.plugin.registerEvent(
 			this.app.vault.on('delete', async (file) => {
-				if (file instanceof TFolder || !getSettings().token) {
-					return;
-				}
-
-				const updated = await this.plugin.service.deletedFileCheck(file.path);
-				if (updated) {
-					await this.plugin.saveSettings();
-				}
+				if (file instanceof TFolder) return;
+				await this.dispatcher.dispatch('file-delete', { filepath: file.path });
 			})
 		);
 
 		// Rename event
 		this.plugin.registerEvent(
 			this.app.vault.on('rename', async (file, oldPath) => {
-				if (file instanceof TFolder || !getSettings().token) {
-					return;
-				}
-
-				const updated = await this.plugin.service.renamedFileCheck(file.path, oldPath);
-				if (updated) {
-					await this.plugin.saveSettings();
-				}
+				if (file instanceof TFolder) return;
+				await this.dispatcher.dispatch('file-rename', { filepath: file.path, oldPath });
 			})
 		);
 
@@ -218,38 +236,11 @@ export class EventHandlerService {
 		this.plugin.registerEvent(
 			this.app.vault.on('modify', async (file) => {
 				try {
-					if (!getSettings().token) {
-						return;
-					}
-					// UX-SET-SYNC-MASTER-OFF: vault.modify push / new-task scan are reactive.
-					if (!isAutomaticSyncEnabled(getSettings())) {
-						return;
-					}
-
-					const filepath = file.path;
 					if (!this.plugin.fileOperation.isMarkdownFile(file.path)) {
 						log.debug('on modify non markdown file detected.', file.path);
 						return;
 					}
-					const inScope = isPathInPushScope(filepath);
-					const activateFile = this.app.workspace.getActiveFile();
-					// BUG-COMMENT-ABYSS-VIEW: Abyss Tasks writes the note via vault.modify while the
-					// Abyss leaf is focused (no editor-change). Schedule the same 5s push as typing.
-					if (shouldNotifyPushOnVaultModify({
-						hasToken: true,
-						isMarkdown: true,
-						inScope,
-					})) {
-						this.activeFilePush.notify(filepath, ABYSS_VAULT_MODIFY_PUSH_MS);
-					}
-
-					// Markdown editor keystrokes: editor-change already debounces; skip immediate
-					// new-task scan so a half-typed checkbox is not created.
-					if (activateFile?.path === filepath) {
-						return;
-					}
-
-					await this.plugin.service.fullTextNewTaskCheck(filepath);
+					await this.dispatcher.dispatch('vault-modify', { filepath: file.path });
 				} catch (error) {
 					log.error('An error occurred while modifying the file: ', error);
 				}
@@ -283,5 +274,6 @@ export class EventHandlerService {
 			window.clearTimeout(this.processTimeout);
 		}
 		this.activeFilePush.dispose();
+		this.dispatcher.dispose();
 	}
 }
