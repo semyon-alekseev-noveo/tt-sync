@@ -13,7 +13,7 @@
  * an unknown trigger or omits a registered one.
  */
 import type { Editor, MarkdownFileInfo } from 'obsidian';
-import { getSettings } from '@/settings';
+import { obsidianSettingsPort, type SettingsPort } from '@/ports';
 import { reconcileSyncEnabledFromDisk } from '@/sync/syncEnabled';
 import { isPathInPushScope } from '@/syncScope';
 import log from '@/utils/logger';
@@ -113,6 +113,8 @@ export type ReactiveHandlers = Record<ReactiveTrigger, ReactiveHandler>;
 
 export interface ReactiveGateHost {
 	syncRunning: boolean;
+	/** Optional settings port (ARCH-1); defaults to the Obsidian adapter. */
+	settings?: SettingsPort;
 	loadData(): Promise<{ syncEnabled?: boolean } | null>;
 }
 
@@ -147,7 +149,8 @@ export class ReactiveSyncDispatcher {
 	async gate(trigger: ReactiveTrigger, payload: ReactivePayload = {}): Promise<ReactiveGateResult> {
 		const spec = REACTIVE_TRIGGERS[trigger];
 		if (!spec) throw new Error(`Unknown reactive trigger: ${String(trigger)}`);
-		if (spec.requiresToken && !getSettings().token) {
+		const settings = this.host.settings ?? obsidianSettingsPort;
+		if (spec.requiresToken && !settings.get('token')) {
 			return { allow: false, reason: 'no-token' };
 		}
 		if (!(await reconcileSyncEnabledFromDisk(() => this.host.loadData()))) {

@@ -1,13 +1,16 @@
 import type { PluginContext } from '@/pluginContext';
 import { SyncProgressNotice } from '@/modals/SyncProgressNotice';
-import { getSettings } from '@/settings';
+import { obsidianSettingsPort, type SettingsPort } from '@/ports';
 
 /** What started a full `synchronization()` run. */
 export type SyncTrigger = 'manual' | 'scheduled' | 'startup';
 
-export function shouldShowFullSyncProgress(trigger: SyncTrigger): boolean {
+export function shouldShowFullSyncProgress(
+	trigger: SyncTrigger,
+	settings: SettingsPort = obsidianSettingsPort,
+): boolean {
 	if (trigger !== 'scheduled') return true;
-	return getSettings().showSyncProgressOnScheduledSync;
+	return settings.get('showSyncProgressOnScheduledSync');
 }
 
 /**
@@ -18,10 +21,10 @@ export class SyncActivityIndicator {
 	private fullActive = false;
 	private inlineDepth = 0;
 
-	constructor(_plugin: PluginContext) {}
+	constructor(_plugin: PluginContext, private readonly settings: SettingsPort = obsidianSettingsPort) {}
 
 	beginFull(trigger: SyncTrigger): void {
-		if (!shouldShowFullSyncProgress(trigger)) return;
+		if (!shouldShowFullSyncProgress(trigger, this.settings)) return;
 		this.fullActive = true;
 		this.notice.show('TickTick sync', 'Starting…');
 	}

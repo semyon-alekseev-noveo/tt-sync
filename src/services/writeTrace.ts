@@ -1,5 +1,5 @@
 import { MarkdownView, TFile, type App, type Editor } from 'obsidian';
-import { getSettings } from '@/settings';
+import { obsidianSettingsPort, type SettingsPort } from '@/ports';
 import { typedAgoMs } from '@/services/editorActivity';
 import { fileRunIsActive } from '@/sync/vault-io/fileRunCache';
 import { currentSyncPhase, currentSyncTrigger } from '@/sync/perf';
@@ -83,8 +83,15 @@ async function appendTrace(app: App | null, entry: Record<string, unknown>): Pro
  * Log one write or one update decision. No-op when the setting is off.
  * `bufferEqDisk` is filled from `adapter.read` when an editor is open, not from `vault.read`.
  */
-export function traceWrite(app: App | null | undefined, site: string, path: string | undefined, api: string, extra: WriteTraceExtra = {}): void {
-	if (!getSettings().debugWriteTrace) return;
+export function traceWrite(
+	app: App | null | undefined,
+	site: string,
+	path: string | undefined,
+	api: string,
+	extra: WriteTraceExtra = {},
+	settings: SettingsPort = obsidianSettingsPort,
+): void {
+	if (!settings.get('debugWriteTrace')) return;
 	const live = app ?? traceApp;
 	const editors = live && path ? editorsOf(live, path) : [];
 	const active = live?.workspace?.activeEditor;
@@ -125,8 +132,12 @@ export function traceWrite(app: App | null | undefined, site: string, path: stri
 	})();
 }
 
-async function logViewVsDisk(app: App, file: { path?: string }): Promise<void> {
-	if (!getSettings().debugWriteTrace || !file?.path) return;
+async function logViewVsDisk(
+	app: App,
+	file: { path?: string },
+	settings: SettingsPort = obsidianSettingsPort,
+): Promise<void> {
+	if (!settings.get('debugWriteTrace') || !file?.path) return;
 	const editors = editorsOf(app, file.path);
 	if (!editors.length) return;
 	let diskLen = -1;
@@ -141,20 +152,23 @@ async function logViewVsDisk(app: App, file: { path?: string }): Promise<void> {
 		editorOpen: editors.length,
 		bufferEqDisk: viewLen === diskLen,
 		fileRunActive: fileRunIsActive(),
-	});
+	}, settings);
 }
 
 /**
  * Register the modify listener before any sync run. The `setViewData` wrap is installed
  * only while the setting is on, and only logs a reload whose text is not the disk.
  */
-export function installWriteTraceWatch(plugin: { app: App }): void {
+export function installWriteTraceWatch(
+	plugin: { app: App },
+	settings: SettingsPort = obsidianSettingsPort,
+): void {
 	traceApp = plugin.app;
 	if (watchInstalled) return;
 	watchInstalled = true;
-	const ref = plugin.app.vault.on('modify', file => { void logViewVsDisk(plugin.app, file); });
+	const ref = plugin.app.vault.on('modify', file => { void logViewVsDisk(plugin.app, file, settings); });
 	(plugin as { registerEvent?: (eventRef: typeof ref) => void }).registerEvent?.(ref);
-	if (!getSettings().debugWriteTrace) return;
+	if (!settings.get('debugWriteTrace')) return;
 	const proto = MarkdownView.prototype as unknown as {
 		setViewData?: (data: string, clear: boolean) => void;
 	};
@@ -162,7 +176,7 @@ export function installWriteTraceWatch(plugin: { app: App }): void {
 	if (!orig || (orig as { __ttsTrace?: boolean }).__ttsTrace) return;
 	const setViewData = orig;
 	function wrapped(this: { file?: TFile }, data: string, clear: boolean) {
-		if (getSettings().debugWriteTrace && traceApp && this?.file instanceof TFile) {
+		if (settings.get('debugWriteTrace') && traceApp && this?.file instanceof TFile) {
 			const path = this.file.path;
 			void traceApp.vault.adapter.read(path).then(disk => {
 				traceWrite(traceApp, 'setViewData', path, 'setViewData', {

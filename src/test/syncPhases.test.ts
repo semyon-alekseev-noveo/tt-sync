@@ -23,11 +23,22 @@ function mockDeps(overrides: Partial<SyncPhaseDeps> = {}): SyncPhaseDeps {
 		syncFiles: vi.fn(async () => undefined),
 		pullSubtaskOrder: vi.fn(async () => undefined),
 	};
+	const settings = {
+		get: vi.fn((key: string) => ({
+			SyncProject: '',
+			autoCleanupDatabase: true,
+		})[key]),
+		snapshot: vi.fn(() => ({ SyncProject: '', autoCleanupDatabase: true })),
+		patch: vi.fn(),
+	};
+	const notifier = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 	return {
 		plugin: plugin as unknown as SyncPhaseDeps['plugin'],
 		service: service as unknown as SyncPhaseDeps['service'],
 		ui: ui as unknown as SyncPhaseDeps['ui'],
 		ctx,
+		settings: settings as unknown as SyncPhaseDeps['settings'],
+		notifier: notifier as unknown as SyncPhaseDeps['notifier'],
 		...overrides,
 	};
 }

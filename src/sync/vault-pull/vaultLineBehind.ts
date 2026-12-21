@@ -8,7 +8,7 @@ import type { PluginContext } from '@/pluginContext';
 import type { ITask } from '@/api/types/Task';
 import type { ITaskComment } from '@/api/types/TaskComment';
 import type { TaskCommentMap } from '@/db/schema';
-import { getSettings } from '@/settings';
+import { obsidianSettingsPort, type SettingsPort } from '@/ports';
 import { deletionConfirmMode } from '@/sync/massDeleteGuard';
 import { syncFileMap, syncRead } from '@/sync/vault-io';
 import { deferReactiveTrigger } from '@/sync/reactiveDispatcher';
@@ -37,6 +37,7 @@ import { defineLocalLwwRewrite } from '@/sync/localLwwWin';
 export interface VaultLineBehindDeps {
 	app: App;
 	plugin: PluginContext;
+	settings?: SettingsPort;
 }
 
 /** Attach API list + merge hint for vault write (TP-COMMENT-TT-DELETE F1). */
@@ -94,6 +95,7 @@ export async function vaultLineBehindTask(
 	if (!(file instanceof TFile)) return same;
 	const parser = deps.plugin.taskParser;
 	if (!parser) return same;
+	const settings = deps.settings ?? obsidianSettingsPort;
 	// Reconcile comment push/pull uses on-disk note text. An open editor buffer can omit
 	// child comment lines while the task line still matches Dexie (test-11-12 pilot).
 	let text: string;
@@ -112,7 +114,7 @@ export async function vaultLineBehindTask(
 	if (!lineTask) return same;
 	if (task.lineHash || opts?.localLwwWin) {
 		let taskNotes = '';
-		if (getSettings().syncNotes && taskRec.taskLines?.length) {
+		if (settings.get('syncNotes') && taskRec.taskLines?.length) {
 			taskNotes = useAbyssCommentsApi()
 				? abyssLinesToNote(taskRec.taskLines)
 				: (parser.getNoteString(taskRec, task.id) ?? '');
@@ -149,7 +151,7 @@ export async function vaultLineBehindTask(
 			|| parser.isStatusChanged(lineTask as unknown as Record<string, unknown>, remote as unknown as Record<string, unknown>)) {
 			return true;
 		}
-		if (getSettings().syncNotes) {
+		if (settings.get('syncNotes')) {
 			if (parser.areNotesChanged(lineTask.content ?? '', remote.content ?? '')) return true;
 			if (parser.areNotesChanged(lineTask.desc ?? '', remote.desc ?? '')) return true;
 		}

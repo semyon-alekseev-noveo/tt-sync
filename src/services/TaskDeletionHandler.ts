@@ -12,12 +12,12 @@ import { stripFileLinks } from '@/projectScheme';
  * - Execute deletions in TickTick and database
  */
 
-import { App, MarkdownView, Notice, TFile, TFolder } from 'obsidian';
+import { App, MarkdownView, TFile, TFolder } from 'obsidian';
 import type { PluginContext } from '@/pluginContext';
 import type { ITask } from '@/api/types/Task';
 import type { FileTaskQueriesPort } from '@/repositories/ports';
 import { TaskDeletionModal, type DeletionPromptResult } from '@/modals/TaskDeletionModal';
-import { getSettings } from '@/settings';
+import { obsidianNotifier, obsidianSettingsPort, type NotifierPort, type SettingsPort } from '@/ports';
 import { syncCachedRead } from '@/sync/vault-io';
 import { isPathInPushScope } from '@/syncScope';
 import { db } from '@/db/dexie';
@@ -34,7 +34,12 @@ export class TaskDeletionHandler {
 	private plugin: PluginContext;
 	private fileTaskQueries: FileTaskQueriesPort;
 
-	constructor(app: App, plugin: PluginContext) {
+	constructor(
+		app: App,
+		plugin: PluginContext,
+		private readonly settings: SettingsPort = obsidianSettingsPort,
+		private readonly notifier: NotifierPort = obsidianNotifier,
+	) {
 		this.app = app;
 		this.plugin = plugin;
 		this.fileTaskQueries = plugin.fileTaskQueries;
@@ -94,7 +99,7 @@ export class TaskDeletionHandler {
 			const why = !currentFileValue ? 'unreadable' : trust;
 			const message = `TickTickSync: could not read ${filepath} (${why}). Skipping the deleted-task check for it, so no tasks will be removed from TickTick.`;
 			log.error(message);
-			new Notice(message, 5000);
+			this.notifier.warn(message, 5000);
 			return;
 		}
 
@@ -378,7 +383,7 @@ export class TaskDeletionHandler {
 
 			// Add Obsidian URL if configured
 			const taskURL = this.plugin.taskParser.getObsidianUrlFromFilepath(filepath);
-			if (taskURL && getSettings().fileLinksInTickTick === 'taskLink') {
+			if (taskURL && this.settings.get('fileLinksInTickTick') === 'taskLink') {
 				task.title = stripFileLinks(task.title) + ' ' + taskURL;
 			}
 
@@ -447,7 +452,7 @@ export class TaskDeletionHandler {
 				const msg = prompt.timedOut
 					? 'TickTickSync: TickTick tasks were not deleted (dialog timed out). Run Synchronize again and choose Delete in TickTick in the Sync discrepancies window.'
 					: 'TickTickSync: TickTick tasks were not deleted. Choose Don’t delete / Rebind on Sync discrepancies, restore the task lines in Obsidian, or delete the tasks in TickTick manually.';
-				new Notice(msg, 8000);
+				this.notifier.warn(msg, 8000);
 			}
 			return [];
 		}
@@ -477,7 +482,7 @@ export class TaskDeletionHandler {
 		if (deletedTaskIds.length > 0) {
 			await this.plugin.saveSettings();
 			log.debug(`Deleted ${deletedTaskIds.length} tasks`);
-			new Notice(`TickTickSync: deleted ${deletedTaskIds.length} task(s) on TickTick.`, 6000);
+			this.notifier.info(`TickTickSync: deleted ${deletedTaskIds.length} task(s) on TickTick.`, 6000);
 		}
 
 		return deletedTaskIds;
@@ -503,7 +508,7 @@ export class TaskDeletionHandler {
 				await applyConfirmRematch(this.plugin, items);
 			} catch (error) {
 				log.error('TickTickSync: Confirm Rebind failed', error);
-				new Notice('TickTickSync: Rebind failed — TickTick was not deleted. See console.', 8000);
+				this.notifier.error('TickTickSync: Rebind failed — TickTick was not deleted. See console.', 8000);
 			}
 		}
 		return prompt;

@@ -1,9 +1,10 @@
-import { App, Notice, TFile, TFolder } from 'obsidian';
+import { App, TFile, TFolder } from 'obsidian';
 import type { PluginContext } from '@/pluginContext';
 import type { IProject } from '@/api/types/Project';
 import type { FolderSyncService } from '@/services/FolderSyncService';
 import { FoundDuplicateListsModal } from '@/modals/FoundDuplicateListsModal';
-import { getDefaultFolder, getSettings, updateSettings } from '@/settings';
+import { getDefaultFolder } from '@/settings';
+import { obsidianNotifier, obsidianSettingsPort, type NotifierPort, type SettingsPort } from '@/ports';
 import log from '@/utils/logger';
 import { db } from '@/db/dexie';
 import { getAllProjects } from '@/db/projects';
@@ -15,7 +16,12 @@ export class ProjectSyncService {
 	plugin: PluginContext;
 	folderSyncService?: FolderSyncService;
 
-	constructor(app: App, plugin: PluginContext) {
+	constructor(
+		app: App,
+		plugin: PluginContext,
+		private readonly settings: SettingsPort = obsidianSettingsPort,
+		private readonly notifier: NotifierPort = obsidianNotifier,
+	) {
 		this.app = app;
 		this.plugin = plugin;
 	}
@@ -27,8 +33,8 @@ export class ProjectSyncService {
 	async saveProjectsToCache(projects: IProject[]): Promise<boolean> {
 		try {
 			const inboxProject = {
-				id: getSettings().inboxID,
-				name: getSettings().inboxName
+				id: this.settings.get('inboxID'),
+				name: this.settings.get('inboxName')
 			} as IProject;
 			projects.push(inboxProject);
 
@@ -49,13 +55,13 @@ export class ProjectSyncService {
 
 			// GTD scope: only allow-listed lists get a file entry / vault stub. Empty list = none.
 			// A list renamed in TickTick keeps its entry (old name -> new name).
-			const healed = healSyncedLists(getSettings().syncedLists, await getAllProjects(), projects);
+			const healed = healSyncedLists(this.settings.get('syncedLists'), await getAllProjects(), projects);
 			if (healed) {
-				updateSettings({ syncedLists: healed });
+				this.settings.patch({ syncedLists: healed });
 				await this.plugin.saveSettings();
 				log.info('syncedLists refreshed for renamed list(s)', healed);
 			}
-			const entries = getSettings().syncedLists ?? [];
+			const entries = this.settings.get('syncedLists') ?? [];
 			if (!entries.length) {
 				log.warn('syncedLists is empty: no list files are created and nothing is pulled.');
 			}
@@ -75,14 +81,14 @@ export class ProjectSyncService {
 			return true;
 		} catch (error) {
 			log.error('Error on save projects: ', error);
-			new Notice(`error on save projects: ${error instanceof Error ? error.message : String(error)}`);
+			this.notifier.warn(`error on save projects: ${error instanceof Error ? error.message : String(error)}`);
 		}
 		return false;
 	}
 
 	/** Allow-listed (syncedLists), including the scheme Projects list (empty list stub). */
 	private isListSynced(list: { id: string; name: string }): boolean {
-		return isListAllowed(getSettings().syncedLists, list);
+		return isListAllowed(this.settings.get('syncedLists'), list);
 	}
 
 	async checkProjectRename(ttProjectId: string, ttProjectName: string, ttProject?: IProject): Promise<void> {
@@ -106,7 +112,7 @@ export class ProjectSyncService {
 				name.replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim();
 			const safeProjectName = sanitize(ttProjectName);
 
-			if (getSettings().keepProjectFolders && ttProject?.groupId) {
+			if (this.settings.get('keepProjectFolders') && ttProject?.groupId) {
 				const group = await db.projectGroups.get(ttProject.groupId);
 				const groupName = group?.group?.name;
 				if (groupName && groupName.trim().length > 0) {

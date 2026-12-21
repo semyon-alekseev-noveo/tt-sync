@@ -2,7 +2,7 @@
  * TickTick task tree sort helpers (#66).
  * Extracted from FileOperation — behavior unchanged.
  */
-import { Notice } from 'obsidian';
+import { obsidianNotifier, type NotifierPort } from '@/ports';
 import type { ITask } from '@/api/types/Task';
 import log from '@/utils/logger';
 
@@ -149,7 +149,7 @@ export function doTheSortMambo(tasks: ITask[]) {
 	return sortedTasks as ITask[];
 }
 
-export function sortTasksByLevel(tasks: ITask[]) {
+export function sortTasksByLevel(tasks: ITask[], notifier: NotifierPort = obsidianNotifier) {
 	// Create a map of tasks by ID for easy reference
 	type TaskWithLevel = ITask & { level: number };
 	const taskMap: Record<string, TaskWithLevel> = {};
@@ -173,7 +173,7 @@ export function sortTasksByLevel(tasks: ITask[]) {
 				//This happened once. It caused an infinite loop. Throw an error.
 				if (level > 6) {
 					log.debug('this is the issue: ', currentId, ' ', taskMap[currentId].parentId, '');
-					new Notice('A circular parent-child dependency was found. Please fix in ticktick by checking parent-child relationships.');
+					notifier.error('A circular parent-child dependency was found. Please fix in ticktick by checking parent-child relationships.');
 					throw new Error('Circular parent-child dependency was found.');
 				}
 				currentId = taskMap[currentId].parentId;

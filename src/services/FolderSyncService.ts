@@ -3,11 +3,12 @@
  * Handles folder path determination, creation, and file movement based on projectGroups
  */
 
-import { App, Notice, TFile } from 'obsidian';
+import { App, TFile } from 'obsidian';
 import type { ITask } from '@/api/types/Task';
 import type { IProject } from '@/api/types/Project';
 import { db } from '@/db/dexie';
-import { getDefaultFolder, getSettings } from '@/settings';
+import { getDefaultFolder } from '@/settings';
+import { obsidianNotifier, obsidianSettingsPort, type NotifierPort, type SettingsPort } from '@/ports';
 import { ProjectGroupRepository } from '@/repositories/ProjectGroupRepository';
 import { getProjectById } from '@/db/projects';
 import { upsertFile, deleteFile } from '@/db/files';
@@ -22,7 +23,13 @@ export class FolderSyncService {
 	private projectGroupRepo: ProjectGroupRepository;
 	private plugin: PluginContext;
 
-	constructor(app: App, plugin: PluginContext, projectGroupRepo: ProjectGroupRepository) {
+	constructor(
+		app: App,
+		plugin: PluginContext,
+		projectGroupRepo: ProjectGroupRepository,
+		private readonly settings: SettingsPort = obsidianSettingsPort,
+		private readonly notifier: NotifierPort = obsidianNotifier,
+	) {
 		this.app = app;
 		this.projectGroupRepo = projectGroupRepo;
 		this.plugin = plugin;
@@ -35,7 +42,7 @@ export class FolderSyncService {
 	 * @returns Folder path (without trailing slash)
 	 */
 	async getFolderPathForProject(projectId: string, groupIdOverride?: string): Promise<string> {
-		const settings = getSettings();
+		const settings = this.settings.snapshot();
 		const basePath = getDefaultFolder();
 
 		// If folder organization is disabled, return base path
@@ -205,7 +212,7 @@ export class FolderSyncService {
 			const existingFile = this.app.vault.getAbstractFileByPath(newPath);
 			if (existingFile) {
 				log.warn(`File ${newPath} already exists, cannot move ${oldPath}`);
-				new Notice(`Cannot move file: ${newPath} already exists`);
+				this.notifier.warn(`Cannot move file: ${newPath} already exists`);
 				return undefined;
 			}
 
@@ -220,7 +227,7 @@ export class FolderSyncService {
 			return newPath;
 		} catch (error) {
 			log.error(`Error moving file from ${oldPath} to ${newFolderPath}/${filename}:`, error);
-			new Notice(`Error moving file: ${error instanceof Error ? error.message : 'Unknown error'}`);
+			this.notifier.error(`Error moving file: ${error instanceof Error ? error.message : 'Unknown error'}`);
 			return undefined;
 		}
 	}
@@ -293,7 +300,7 @@ export class FolderSyncService {
 					await deleteFile(filePath);
 				}
 				await upsertFile(expectedPath, project.id);
-				new Notice(`Moved ${filePath} to ${expectedPath}`);
+				this.notifier.info(`Moved ${filePath} to ${expectedPath}`);
 				break;
 			}
 			case 'delete-misplaced': {
@@ -308,7 +315,7 @@ export class FolderSyncService {
 				if (targetExists) {
 					await upsertFile(expectedPath, project.id);
 				}
-				new Notice(`Deleted ${filePath}`);
+				this.notifier.info(`Deleted ${filePath}`);
 				break;
 			}
 			case 'delete-correct': {
@@ -322,7 +329,7 @@ export class FolderSyncService {
 					await this.repointTasks(filePath, expectedPath);
 					await deleteFile(filePath);
 					await upsertFile(expectedPath, project.id);
-					new Notice(`Deleted ${expectedPath} and moved ${filePath} in its place`);
+					this.notifier.info(`Deleted ${expectedPath} and moved ${filePath} in its place`);
 				}
 				break;
 			}
@@ -538,7 +545,7 @@ export class FolderSyncService {
 		newProjectId?: string;
 		newProjectName?: string;
 	}> {
-		const settings = getSettings();
+		const settings = this.settings.snapshot();
 
 		// Only detect changes if folder organization is enabled
 		if (!settings.keepProjectFolders) {

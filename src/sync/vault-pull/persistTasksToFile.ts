@@ -8,7 +8,7 @@ import type { App } from 'obsidian';
 import { TFile } from 'obsidian';
 import type { PluginContext } from '@/pluginContext';
 import type { ITask } from '@/api/types/Task';
-import { getSettings } from '@/settings';
+import { obsidianSettingsPort, type SettingsPort } from '@/ports';
 import { NewFileMap } from '@/services/NewFileMap';
 import { takePreMergeNoteBase } from '@/sync/preMergeNoteBase';
 import { abyssLineInPlace } from '@/syncScope';
@@ -25,11 +25,12 @@ export interface PersistTasksHost {
 	): Promise<string>;
 }
 
-export async function persistToFile(host: PersistTasksHost, 
+export async function persistToFile(host: PersistTasksHost,
 	tasks: ITask[],
 	file: TFile,
 	bUpdating: boolean,
 	snapshot: string,
+	settings: SettingsPort = obsidianSettingsPort,
 ): Promise<{ text: string; afterWrite: () => Promise<void> }> {
 	// Go through the tasks.
 	// For every task
@@ -105,7 +106,7 @@ export async function persistToFile(host: PersistTasksHost,
 				const vaultTask: ITask = { ...task, projectId: vaultProjectId ?? '', parentId: vaultParentId ?? '' };
 
 				//Only check for Project/Parent change if task is in cache.
-				const keepLineInPlace = abyssLineInPlace(getSettings());
+				const keepLineInPlace = abyssLineInPlace(settings.snapshot());
 				if (!keepLineInPlace && (await host.plugin.taskParser?.isProjectIdChanged(vaultTask, task))) {
 					log.debug('Moving Task: ', task.id, task.title, ' from Project: ', vaultTask.projectId, ' to Project: ', task.projectId);
 					filePath = await host.handleTickTickStructureMove(task, vaultTask, lineText, fileMap);
@@ -154,7 +155,7 @@ export async function persistToFile(host: PersistTasksHost,
 		// Backwards compatibility: keep the "ticktick" tag injected on
 		// the TickTick task unless the user opted out (see
 		// stopInjectingTickTickTag setting).
-		if (!getSettings().stopInjectingTickTickTag && !task.tags?.includes(markerName())) {
+		if (!settings.get('stopInjectingTickTickTag') && !task.tags?.includes(markerName())) {
 			task.tags = [...(task.tags || []), markerName()];
 		}
 

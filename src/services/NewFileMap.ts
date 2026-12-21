@@ -6,7 +6,7 @@ import { isLocalLwwRewrite } from '@/sync/localLwwWin';
 import { App, type ListItemCache, TFile } from 'obsidian';
 import type { ITask } from '@/api/types/Task';
 import type { PluginContext } from '@/pluginContext';
-import { getSettings } from '@/settings';
+import { obsidianSettingsPort, type SettingsPort } from '@/ports';
 import log from '@/utils/logger';
 
 export interface ITaskRecord {
@@ -67,7 +67,12 @@ export class NewFileMap {
 	private fileLines: string[] = [];
 	private entries: TaskEntry[] = [];
 
-	constructor(app: App, plugin: PluginContext, file: TFile) {
+	constructor(
+		app: App,
+		plugin: PluginContext,
+		file: TFile,
+		private readonly settings: SettingsPort = obsidianSettingsPort,
+	) {
 		this.app = app;
 		this.plugin = plugin;
 		this.file = file;
@@ -131,7 +136,7 @@ export class NewFileMap {
 		const oldTabs = entry.tabs;
 
 		const linesToReplaceCount = oldContentEndLine - oldLineIdx + 1;
-		if (getSettings().abyssTasksFormat) {
+		if (this.settings.get('abyssTasksFormat')) {
 			const hint = task as { __baseContent?: string; __ticktickComments?: TickTickCommentSync };
 			const oldChild = this.fileLines.slice(oldLineIdx + 1, oldContentEndLine + 1);
 			// Local LWW win: generated title/status/content replace the stale vault body.
@@ -429,7 +434,7 @@ export class NewFileMap {
 			}
 
 			// ensure items/notes past the metadata cache end are included
-			entry.contentEndLine = getSettings().abyssTasksFormat
+			entry.contentEndLine = this.settings.get('abyssTasksFormat')
 				? this.computeContentEndLine(entry.lineIdx)
 				: Math.max(entry.contentEndLine, this.computeContentEndLine(entry.lineIdx));
 		}
@@ -459,7 +464,7 @@ export class NewFileMap {
 	}
 
 	private computeContentEndLine(taskIdx: number): number {
-		if (getSettings().abyssTasksFormat) return abyssRegionEnd(this.fileLines, taskIdx);
+		if (this.settings.get('abyssTasksFormat')) return abyssRegionEnd(this.fileLines, taskIdx);
 		const taskTabs = this.plugin.taskParser.getTabs(this.fileLines[taskIdx]);
 		const numTaskTabs = taskTabs.length;
 		const notePrefix = taskTabs + '  ';
@@ -502,7 +507,7 @@ export class NewFileMap {
 	}
 
 	private getTaskEndLineByIdx(taskIdx: number) {
-		if (getSettings().abyssTasksFormat) return abyssRegionEnd(this.fileLines, taskIdx);
+		if (this.settings.get('abyssTasksFormat')) return abyssRegionEnd(this.fileLines, taskIdx);
 		const taskTabs = this.plugin.taskParser.getTabs(this.fileLines[taskIdx]);
 		const numTaskTabs = taskTabs.length;
 		const notePrefix = taskTabs + '  ';
@@ -548,12 +553,12 @@ export class NewFileMap {
 		taskRecord.parentId = this.getParentIDByIdx(taskIdx);
 		taskRecord.task = taskLine;
 
-		if (getSettings().abyssTasksFormat) {
+		if (this.settings.get('abyssTasksFormat')) {
 			taskLines.push(...this.fileLines.slice(taskIdx + 1, abyssRegionEnd(this.fileLines, taskIdx) + 1));
 			taskRecord.taskLines = taskLines;
 			return taskRecord;
 		}
-		const cfgDelim = getSettings().noteDelimiter as unknown;
+		const cfgDelim = this.settings.get('noteDelimiter') as unknown;
 		const hasConfiguredDelimiter = (typeof cfgDelim === 'string') && (cfgDelim.length > 0);
 
 		let i = taskIdx + 1;

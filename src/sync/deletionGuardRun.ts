@@ -1,8 +1,8 @@
-import { Notice, TFile } from 'obsidian';
+import { TFile } from 'obsidian';
 import type { ITask } from '@/api/types/Task';
 import { db } from '@/db/dexie';
 import { MassDeleteGuardModal } from '@/modals/MassDeleteGuardModal';
-import { getSettings } from '@/settings';
+import type { NotifierPort, SettingsPort } from '@/ports';
 import {
 	deletionConfirmModeOf,
 	evaluateMassDeleteGuard,
@@ -42,14 +42,20 @@ export interface GuardedPull {
 	rematch?: PlannedDeletion[];
 }
 
+export interface DeletionGuardPorts {
+	settings: SettingsPort;
+	notifier: NotifierPort;
+}
+
 export async function prepareDeletionGuard(
 	plugin: PluginContext,
 	api: TickTickRestAPI,
 	trigger: SyncRunTrigger,
 	fullSync: boolean,
 	projects: { id: string }[] | undefined,
+	ports: DeletionGuardPorts,
 ): Promise<GuardedPull> {
-	const settings = massDeleteSettingsFrom(getSettings());
+	const settings = massDeleteSettingsFrom(ports.settings.snapshot());
 	const previousCheckpoint = api.checkpoint;
 	if (!settings.enabled) {
 		const decision = evaluateMassDeleteGuard([], {
@@ -85,7 +91,7 @@ export async function prepareDeletionGuard(
 			taskCountThreshold: settings.taskCountThreshold,
 			taskPercentThreshold: settings.taskPercentThreshold,
 		});
-	const remoteAction: DeletionAction = getSettings().onTickTickDeletion === 'cancel' ? 'detach' : 'mark-cancelled';
+	const remoteAction: DeletionAction = ports.settings.get('onTickTickDeletion') === 'cancel' ? 'detach' : 'mark-cancelled';
 	const localById = new Map(live.map(row => [row.taskId, {
 		title: row.task?.title,
 		file: row.file,
@@ -170,8 +176,8 @@ export async function prepareDeletionGuard(
 		} catch (error) {
 			log.error('TickTickSync: could not record the deletion-guard decision', error);
 		}
-		new Notice(guardNotice(decision, choice), 10000);
-		if (choice === 'open-report' && reportPath) await openReport(plugin, reportPath);
+		ports.notifier.info(guardNotice(decision, choice), 10000);
+		if (choice === 'open-report' && reportPath) await openReport(plugin, reportPath, ports.notifier);
 	}
 
 	const mode = deletionConfirmModeOf(choice, decision.block);
@@ -188,7 +194,7 @@ export async function prepareDeletionGuard(
 	};
 }
 
-async function openReport(plugin: PluginContext, path: string): Promise<void> {
+async function openReport(plugin: PluginContext, path: string, notifier: NotifierPort): Promise<void> {
 	try {
 		const file = plugin.app.vault.getAbstractFileByPath(path);
 		if (file instanceof TFile) {
@@ -198,5 +204,5 @@ async function openReport(plugin: PluginContext, path: string): Promise<void> {
 	} catch (error) {
 		log.warn('TickTickSync: could not open the deletion report', error);
 	}
-	new Notice(`TickTickSync: deletion report written to ${path}`, 10000);
+	notifier.warn(`TickTickSync: deletion report written to ${path}`, 10000);
 }

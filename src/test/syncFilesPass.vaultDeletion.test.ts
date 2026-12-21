@@ -78,7 +78,17 @@ describe('TECH-SYNC-MODULARIZATION timed vaultDeletion (#66)', () => {
 
 		const run = startSyncPerf({ trigger: 'manual', fullSync: false });
 		await runSyncFilesPass(
-			{ plugin: plugin as never, service: service as never, ctx },
+			{
+				plugin: plugin as never,
+				service: service as never,
+				ctx,
+				settings: {
+					get: () => '',
+					snapshot: () => ({ SyncProject: '', autoCleanupDatabase: true }),
+					patch: vi.fn(),
+				} as never,
+				notifier: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } as never,
+			},
 			false,
 		);
 		const report = finishSyncPerf(run, true);

@@ -1,6 +1,7 @@
 import { childBlocks, sortOrdersFromLines, reorderLinesBySortOrder } from '@/subtaskOrder';
 import { beginFileRun, commitVaultText, editorsForFile, readNoteForWrite, syncRead } from '@/sync/vault-io';
 import { releaseDeferredReactiveTriggers } from '@/sync/reactiveDispatcher';
+import { obsidianNotifier, obsidianSettingsPort } from '@/ports';
 import { loadPluginWrites, pluginWriteMtimes } from '@/utils/editedSince';
 import { idsPresentInVault } from '@/utils/vaultIdScan';
 import { shouldBackupToday } from '@/backupPolicy';
@@ -265,7 +266,14 @@ export class TickTickService {
 		let errorMessage = '';
 		clearGuardRun();
 		const syncCtx = createSyncRunContext({ trigger, fullSync });
-		const phaseDeps = { plugin: this.plugin, service: this, ui, ctx: syncCtx };
+		const phaseDeps = {
+			plugin: this.plugin,
+			service: this,
+			ui,
+			ctx: syncCtx,
+			settings: obsidianSettingsPort,
+			notifier: obsidianNotifier,
+		};
 		await syncCtx.reconcilePendingMarkers((ids) => idsPresentInVault(this.plugin.app, ids));
 		log.debug(`TickTickSync run ${syncCtx.syncId} (${trigger}, fullSync=${fullSync})`);
 		try {
@@ -609,7 +617,13 @@ export class TickTickService {
 	async syncFiles(bForceUpdate: boolean, ctx?: SyncRunContext) {
 		const syncCtx = ctx ?? createSyncRunContext({ trigger: 'manual', fullSync: false });
 		await runSyncFilesPass(
-			{ plugin: this.plugin, service: this, ctx: syncCtx },
+			{
+				plugin: this.plugin,
+				service: this,
+				ctx: syncCtx,
+				settings: obsidianSettingsPort,
+				notifier: obsidianNotifier,
+			},
 			bForceUpdate,
 		);
 	}

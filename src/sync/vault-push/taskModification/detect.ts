@@ -1,6 +1,6 @@
 import type { ITask } from '@/api/types/Task';
 import type { ITaskRecord } from '@/services/NewFileMap';
-import { getSettings } from '@/settings';
+import { obsidianSettingsPort, type SettingsPort } from '@/ports';
 import { normalizeRepeatFlag } from '@/utils/RecurrenceConverter';
 import type { TaskModificationDetector } from '@/sync/vault-push/taskModification/TaskModificationDetector';
 import type { TaskModifications } from '@/sync/vault-push/taskModification/types';
@@ -31,8 +31,13 @@ export class TaskModificationDetect {
 	 * Compare both sides: an empty vault note vs a non-empty TickTick body is a change
 	 * (BUG-NOTE-BODY-WIPE — previously skipped when lineTask.content/desc were falsy).
 	 */
-	detectNotesModification(this: TaskModificationDetector, lineTask: ITask, savedTask: ITask): boolean {
-		if (!getSettings().syncNotes) {
+	detectNotesModification(
+		this: TaskModificationDetector,
+		lineTask: ITask,
+		savedTask: ITask,
+		settings: SettingsPort = obsidianSettingsPort,
+	): boolean {
+		if (!settings.get('syncNotes')) {
 			return false;
 		}
 

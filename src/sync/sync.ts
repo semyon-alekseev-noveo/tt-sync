@@ -2,12 +2,18 @@ import { db } from "@/db/dexie";
 import { pullFromTickTick, type PullApplyOptions } from "./pull";
 import { logSyncEvent } from "./journal";
 import type { TickTickRestAPI } from '@/services/TicktickRestAPI';
-import { getSettings, updateSettings, mergeDeviceLists } from '@/settings';
+import { mergeDeviceLists } from '@/settings';
+import { obsidianSettingsPort, type SettingsPort } from '@/ports';
 import log from '@/utils/logger';
 
 let syncing = false;
 
-export async function syncTickTickWithDexie(ticktickRestApi: TickTickRestAPI, fullSync: boolean = false, pull?: PullApplyOptions) {
+export async function syncTickTickWithDexie(
+	ticktickRestApi: TickTickRestAPI,
+	fullSync: boolean = false,
+	pull?: PullApplyOptions,
+	settings: SettingsPort = obsidianSettingsPort,
+) {
 	if (syncing) return;
 	syncing = true;
 
@@ -23,6 +29,7 @@ log.debug("[TickTickSync] meta", meta);
 			meta,
 			fullSync,
 			pull,
+			settings,
 		);
 log.debug("[TickTickSync] pulled", pulled);
 
@@ -30,12 +37,12 @@ log.debug("[TickTickSync] pulled", pulled);
 		// This ensures devices added by other instances via Obsidian Sync are
 		// preserved in both locations. Settings take precedence for label
 		// (reflects user edits).
-		const settingsDevices = getSettings().devices || [];
+		const settingsDevices = settings.get('devices') || [];
 		const dbDevices = meta.devices || [];
 		const merged = mergeDeviceLists(dbDevices, settingsDevices);
 		if (merged.length !== settingsDevices.length ||
 			merged.some((d, i) => d.deviceId !== settingsDevices[i]?.deviceId)) {
-			updateSettings({ devices: merged }, { persist: false });
+			settings.patch({ devices: merged }, { persist: false });
 			await db.meta.update("sync", { devices: merged });
 			await ticktickRestApi.plugin.saveSettings();
 			log.debug("[TickTickSync] reconciled device list", merged);

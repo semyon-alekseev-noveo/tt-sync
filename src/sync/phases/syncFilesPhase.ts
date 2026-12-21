@@ -6,7 +6,7 @@ import { runSyncFilesPass } from '@/sync/phases/syncFilesPass';
  * Times `syncFiles` and `vaultDeletion` inside one LOCK_TASKS (#66).
  */
 export async function runSyncFilesPhase(deps: SyncPhaseDeps): Promise<void> {
-	const { service, ui, ctx, plugin } = deps;
+	const { service, ui, ctx, plugin, settings, notifier } = deps;
 	ui.setFullStep('Syncing project notes…');
-	await runSyncFilesPass({ plugin, service, ctx }, false);
+	await runSyncFilesPass({ plugin, service, ctx, settings, notifier }, false);
 }
