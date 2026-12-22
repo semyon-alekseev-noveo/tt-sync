@@ -6,6 +6,7 @@
 	import { getSettings, updateSettings } from '@/settings';
 	import log from 'loglevel';
 	import { getTick } from '@/api/tick_singleton_factory';
+	import { createTickTickClient } from '@/providers/ticktick';
 	import { loginPatch } from '@/loginSettings';
 	import { ConfirmPasswordPlaintextModal } from '@/modals/ConfirmPasswordPlaintextModal';
 	import {
@@ -39,7 +40,7 @@
 
 		const api = getTick({ baseUrl: $settingsStore.baseURL, token: info.token, checkPoint: 0 });
 		if (plugin.tickTickRestAPI && plugin.tickTickRestAPI.api) plugin.tickTickRestAPI.api = api;
-		if (plugin.service) plugin.service.api = api;
+		if (plugin.service) plugin.service.api = createTickTickClient(api);
 
 		await plugin.initializePlugin();
 		await plugin.saveSettings(true);
@@ -95,7 +96,7 @@
 				checkPoint: 0
 			});
 			if (plugin.tickTickRestAPI) plugin.tickTickRestAPI.api = api;
-			plugin.service.api = api;
+			plugin.service.api = createTickTickClient(api);
 
 			const info = await api.getUserStatus();
 			if (!info) throw new Error('Failed to verify login with API.');
@@ -181,7 +182,7 @@
 					if ($settingsStore.token) {
 						const api = getTick({ baseUrl: baseURL, token: $settingsStore.token, checkPoint: $settingsStore.checkPoint ?? 0 });
 						if (plugin.tickTickRestAPI) plugin.tickTickRestAPI.api = api;
-						plugin.service.api = api;
+						plugin.service.api = createTickTickClient(api);
 					}
 					await plugin.saveSettings();
 				}}>

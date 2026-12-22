@@ -2,7 +2,7 @@
  * Manual "Check database" maintenance (settings). Extracted from TickTickService (#66).
  */
 import type { PluginContext } from '@/pluginContext';
-import type { Tick } from '@/api';
+import type { ProjectProvider } from '@/providers/ports';
 import type { ITask } from '@/api/types/Task';
 import type { IProject } from '@/api/types/Project';
 import type { FileOperation } from '@/fileOperation';
@@ -35,7 +35,7 @@ const LOCK_TASKS = 'LOCK_TASKS';
 
 export interface CheckDatabaseHost {
 	plugin: PluginContext;
-	api?: Tick;
+	api?: Pick<ProjectProvider, 'getProjectGroups'>;
 	fileOperation?: FileOperation;
 	stores?: StorePorts;
 	getProjects(): Promise<IProject[]>;

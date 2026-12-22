@@ -19,6 +19,7 @@ import { ensureSession } from '@/autoLogin';
 import { loginPatch } from '@/loginSettings';
 import { bumpProjectsVersion } from '@/projectsVersion';
 import { getTick } from '@/api/tick_singleton_factory';
+import { createTickTickClient } from '@/providers/ticktick';
 import type { PluginContext } from '@/pluginContext';
 import '@/static/styles.css';
 
@@ -449,7 +450,7 @@ export default class TickTickSync extends Plugin implements PluginContext {
 			updateSettings(loginPatch(res.info), { persist: false }); // login fields only; saveSettings merges GTD from disk
 			const api = getTick({ baseUrl: getSettings().baseURL, token: res.info.token ?? '', checkPoint: 0 });
 			if (this.tickTickRestAPI && this.tickTickRestAPI.api) this.tickTickRestAPI.api = api;
-			this.service.api = api;
+			this.service.api = createTickTickClient(api);
 			await this.saveSettings();
 			log.info('Logged in automatically with stored credentials.');
 		}

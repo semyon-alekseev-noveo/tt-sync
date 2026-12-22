@@ -1,14 +1,26 @@
+/**
+ * ARCH-7 (#373) — thin TickTick facade over capability adapters.
+ *
+ * Public methods and wire behavior are unchanged. Obsidian-specific concerns
+ * (notices, date holders, settings persistence, repository updates) stay here;
+ * raw web-session calls live in `src/providers/ticktick/adapters.ts`.
+ */
 import type { ITask } from '@/api/types/Task';
 import type { ITag } from '@/api/types/Tag';
-import { type IBatch, Tick, TickTickPullError } from '@/api';
-import { App, Notice } from 'obsidian';
-import type { PluginContext } from '@/pluginContext';
+import type { IBatch } from '@/api/types/Batch';
 import type { IProject } from '@/api/types/Project';
 import type { ITaskComment } from '@/api/types/TaskComment';
+import { TickTickPullError } from '@/api/errors';
+import { App, Notice } from 'obsidian';
+import type { PluginContext } from '@/pluginContext';
 import { getSettings, updateSettings } from '@/settings';
-//logging
-import log from '@/utils/logger';
 import { getTick } from '@/api/tick_singleton_factory';
+import {
+	createTickTickProviders,
+	type RawTick,
+	type TickTickProviders,
+} from '@/providers/ticktick';
+import log from '@/utils/logger';
 
 export class TickTickRestAPI {
 	get checkpoint(): number {
@@ -17,16 +29,33 @@ export class TickTickRestAPI {
 
 	set checkpoint(value: number) {
 		this._checkpoint = value;
+		if (this.providers) this.providers.tasks.checkpoint = value;
 	}
+
 	app: App;
 	plugin: PluginContext;
-	api: Tick | null;
+	private _api: RawTick | null = null;
 	token: string;
 	baseURL: string;
 	private _checkpoint: number;
+	private providers!: TickTickProviders;
 
-	constructor(app: App, plugin: PluginContext, api: Tick | null) {
-		//super(app,settings);
+	get api(): RawTick | null {
+		return this._api;
+	}
+
+	set api(value: RawTick | null) {
+		this._api = value;
+		if (value) this.providers = this.buildProviders(value);
+	}
+
+	private buildProviders(api: RawTick): TickTickProviders {
+		return createTickTickProviders(api, {
+			loadTaskById: async (id) => (await this.plugin?.taskRepository?.loadTaskById?.(id)) ?? null,
+		});
+	}
+
+	constructor(app: App, plugin: PluginContext, api: RawTick | null) {
 		this.app = app;
 		this.plugin = plugin;
 		this.token = getSettings().token ?? '';
@@ -35,58 +64,51 @@ export class TickTickRestAPI {
 
 		if (!this.token || this.token === '') {
 			new Notice('Please login from settings.', 5000);
-			this.api = null;
+			this._api = null;
 			log.error('No Token');
 			throw new Error('API Not Initialized.');
-		} else {
-			if (getSettings().debugMode) {
-				log.debug(JSON.stringify({
-					baseUrl: this.baseURL,
-					token: '[' + this.token.substring(0, 10) + '...]' + ' len: ' + this.token.length
-				}));
-			}
-			if (!api) {
-				this.api = getTick({
-					baseUrl: getSettings().baseURL,
-					token: this.token,
-					checkPoint: getSettings().checkPoint
-				});
-				this.api.inboxProperties = { id: getSettings().inboxID, sortOrder: 0 };
-				//this.plugin.settings.checkPoint = this.api.checkpoint;
-			} else {
-				this.api = api;
-			}
-			//getSettings().apiInitialized = false;
 		}
+		if (getSettings().debugMode) {
+			log.debug(JSON.stringify({
+				baseUrl: this.baseURL,
+				token: '[' + this.token.substring(0, 10) + '...]' + ' len: ' + this.token.length
+			}));
+		}
+		if (!api) {
+			this._api = getTick({
+				baseUrl: getSettings().baseURL,
+				token: this.token,
+				checkPoint: getSettings().checkPoint
+			});
+			this._api.inboxProperties = { id: getSettings().inboxID, sortOrder: 0 };
+		} else {
+			this._api = api;
+		}
+		this.providers = this.buildProviders(this._api);
 	}
 
-
 	async initializeAPI() {
-		if (this.api === null || this.api === undefined) {
+		if (this._api === null || this._api === undefined) {
 			throw new Error('API Not Initialized. Please restart Obsidian.');
 		}
 
-		let apiInitialized = !!getSettings().token; //getSettings().apiInitialized;
-		if (!apiInitialized)
+		let apiInitialized = !!getSettings().token;
+		if (!apiInitialized) {
 			try {
-				const userSettings = await this.api?.getUserSettings();
+				const userSettings = await this.providers.session.getUserSettings();
 				if (userSettings) {
 					apiInitialized = true;
 
-					await this.api?.getInboxProperties();
+					await this.providers.session.getInboxProperties();
 					let bSaveSettings = false;
-					if (getSettings().inboxID != this.api?.inboxId) {
+					if (getSettings().inboxID != this.providers.session.inboxId) {
 						//they've logged in with a different user id!
 						bSaveSettings = true;
 					}
-					//this.plugin.settings.inboxID = this.api?.inboxId;
-					//this.token = this.plugin.settings.token = this.api?.token;
 
-					//TickTick doesn't allow default Inbox to be renamed. This is safe to do.
-					//updateSettings({inboxName: "Inbox"})
 					if (!getSettings().defaultProjectId) {
 						updateSettings({
-							defaultProjectId: this.api?.inboxId,
+							defaultProjectId: this.providers.session.inboxId,
 							defaultProjectName: 'Inbox'
 						});
 					}
@@ -94,9 +116,8 @@ export class TickTickRestAPI {
 						await this.plugin.saveSettings();
 					}
 				} else {
-					log.error(this.api?.lastError);
+					log.error(this.providers.session.lastError);
 				}
-				//updateSettings({apiInitialized: apiInitialized});
 
 				if (apiInitialized) {
 					if (getSettings().debugMode) {
@@ -105,30 +126,26 @@ export class TickTickRestAPI {
 				} else {
 					new Notice('Login failed, please login through settings.');
 					log.error('Login failed! ');
-					//updateSettings({apiInitialized: false});
 				}
 			} catch (error) {
 				log.error('Login failed! ', error);
-				//updateSettings({apiInitialized: false});
-				//apiInitialized = false;
 				new Notice(`Login failed: ${error instanceof Error ? error.message : String(error)}\nPlease login again`);
 			} finally {
 				await this.plugin.saveSettings();
 			}
+		}
 	}
-
 
 	async createTask(taskToAdd: ITask): Promise<ITask | null> {
 		await this.initializeAPI();
 		try {
-			const response = await this.api?.addTask(taskToAdd);
-			const newTask = response as ITask | undefined;
+			const response = await this.providers.tasks.createTask(taskToAdd);
+			const newTask = response as ITask | null;
 
 			// POST /task returns `[]`/`null` on failure. Surface the real error
-			// instead of silently pretending the locally parsed task was created
-			// (that previously stamped a made-up id and lost the task).
-			if (!newTask || Array.isArray(newTask)) {
-				const lastError = this.api?.lastError as { operation?: string; statusCode?: number; errorMessage?: unknown } | undefined;
+			// instead of silently pretending the locally parsed task was created.
+			if (!newTask) {
+				const lastError = this.providers.tasks.lastError as { operation?: string; statusCode?: number; errorMessage?: unknown } | undefined;
 				const detail = typeof lastError?.errorMessage === 'string'
 					? lastError.errorMessage
 					: lastError ? JSON.stringify(lastError) : 'no error details';
@@ -137,7 +154,6 @@ export class TickTickRestAPI {
 				return null;
 			}
 
-			// Merge local-only fields onto the task TickTick returned.
 			const merged = { ...taskToAdd, ...newTask };
 			if (!merged.tags?.length && taskToAdd.tags?.length) merged.tags = taskToAdd.tags;
 			this.plugin.dateMan?.addDateHolderToTask(merged, undefined);
@@ -150,8 +166,7 @@ export class TickTickRestAPI {
 	async deleteTask(deletedTaskId: string, deletedTaskProjectId: string) {
 		await this.initializeAPI();
 		try {
-			const response = await this.api?.deleteTask(deletedTaskId, deletedTaskProjectId);
-			return response;
+			return await this.providers.tasks.deleteTask(deletedTaskId, deletedTaskProjectId);
 		} catch (error) {
 			throw new Error(`Error deleting task: ${error instanceof Error ? error.message : String(error)}`);
 		}
@@ -160,7 +175,7 @@ export class TickTickRestAPI {
 	async updateProject(projectId: IProject) {
 		await this.initializeAPI();
 		try {
-			return await this.api?.updateProject(projectId);
+			return await this.providers.projects.updateProject(projectId);
 		} catch (error) {
 			throw new Error(`Error updating project: ${error instanceof Error ? error.message : String(error)}`);
 		}
@@ -169,21 +184,16 @@ export class TickTickRestAPI {
 	async getProjectSections(projectId: string) {
 		await this.initializeAPI();
 		try {
-			const response = await this.api?.getProjectSections(projectId);
-			return response;
+			return await this.providers.projects.getProjectSections(projectId);
 		} catch (error) {
 			throw new Error(`Error getting Sections: ${error instanceof Error ? error.message : String(error)}`);
 		}
 	}
 
-	//options:{ projectId?: string, section_id?: string, label?: string , filter?: string,lang?: string, ids?: Array<string>}
-	// async GetActiveTasks(options:{ projectId?: string, section_id?: string, label?: string , filter?: string,lang?: string, ids?: Array<string>}) {
 	async GetActiveTasks() {
 		await this.initializeAPI();
 		try {
-			//TODO: ALL Tasks are fetched. Evaluate filtering.
-			// log.debug("getting all tasks, look into filtering.")
-			const result = await this.api?.getTasks();
+			const result = await this.providers.tasks.getTasks();
 			if (result) {
 				result.forEach(t => this.plugin.dateMan?.addDateHolderToTask(t, undefined));
 			}
@@ -193,27 +203,19 @@ export class TickTickRestAPI {
 		}
 	}
 
-
-	//Also note that to remove the due date of a task completely, you should set the due_string parameter to no date or no due date.
-	//api does not have a function to update task project id
-
 	async updateTask(taskToUpdate: ITask) {
 		await this.initializeAPI();
 
 		try {
 			const saveDateHolder = taskToUpdate.dateHolder;
 			const saveLineHash = taskToUpdate.lineHash;
-			const updateResult = await this.api?.updateTask(taskToUpdate);
+			const updateResult = await this.providers.tasks.updateTask(taskToUpdate);
 			if (!updateResult) {
-				//bad shit happened.
-				log.error('Error', 'Update Failed.', this.api?.lastError, taskToUpdate);
-				const error = 'Error updating task: ' + JSON.stringify(this.api?.lastError);
+				log.error('Error', 'Update Failed.', this.providers.tasks.lastError, taskToUpdate);
+				const error = 'Error updating task: ' + JSON.stringify(this.providers.tasks.lastError);
 				throw new Error(error);
 			}
-			// log.debug("update result: ", updateResult.id2error);
-			if (JSON.stringify((updateResult as { id2error: Record<string, unknown> }).id2error) === '{}') {
-				// log.debug('it is fine');
-				//because of the due date BS, we need it back.
+			if (JSON.stringify((updateResult as unknown as { id2error?: Record<string, unknown> }).id2error) === '{}') {
 				const serverTask = await this.getTaskById(taskToUpdate.id, taskToUpdate.projectId);
 				if (serverTask) {
 					serverTask.dateHolder = saveDateHolder;
@@ -230,12 +232,11 @@ export class TickTickRestAPI {
 		}
 	}
 
-
 	async getTaskComments(projectId: string, taskId: string): Promise<ITaskComment[] | null> {
 		await this.initializeAPI();
 		try {
-			if (!this.api) return null;
-			return await this.api.getTaskComments(projectId, taskId);
+			if (!this._api) return null;
+			return await this.providers.comments.getTaskComments(projectId, taskId);
 		} catch (error) {
 			log.error('Error getting task comments:', error);
 			return null;
@@ -245,7 +246,7 @@ export class TickTickRestAPI {
 	async addTaskComment(projectId: string, taskId: string, title: string): Promise<ITaskComment | null> {
 		await this.initializeAPI();
 		try {
-			return (await this.api?.addTaskComment(projectId, taskId, title)) ?? null;
+			return (await this.providers.comments.addTaskComment(projectId, taskId, title)) ?? null;
 		} catch (error) {
 			log.error('Error adding task comment:', error);
 			return null;
@@ -255,7 +256,7 @@ export class TickTickRestAPI {
 	async updateTaskComment(projectId: string, taskId: string, commentId: string, title: string): Promise<ITaskComment | null> {
 		await this.initializeAPI();
 		try {
-			return (await this.api?.updateTaskComment(projectId, taskId, commentId, title)) ?? null;
+			return (await this.providers.comments.updateTaskComment(projectId, taskId, commentId, title)) ?? null;
 		} catch (error) {
 			log.error('Error updating task comment:', error);
 			return null;
@@ -265,7 +266,7 @@ export class TickTickRestAPI {
 	async deleteTaskComment(projectId: string, taskId: string, commentId: string): Promise<boolean> {
 		await this.initializeAPI();
 		try {
-			return (await this.api?.deleteTaskComment(projectId, taskId, commentId)) ?? false;
+			return (await this.providers.comments.deleteTaskComment(projectId, taskId, commentId)) ?? false;
 		} catch (error) {
 			log.error('Error deleting task comment:', error);
 			return false;
@@ -275,21 +276,12 @@ export class TickTickRestAPI {
 	async modifyTaskStatus(taskId: string, projectId: string, taskStatus: number) {
 		await this.initializeAPI();
 		try {
-			let task = await this.api?.getTask(taskId, projectId);
-			if (task) {
-				task.status = taskStatus;
-				const isSuccess = await this.api?.updateTask(task);
-				// log.debug(`Task ${taskId} is reopened`)
-				return (isSuccess);
-			} else {
-				return false;
-			}
+			return await this.providers.tasks.modifyTaskStatus(taskId, projectId, taskStatus);
 		} catch (error) {
 			log.error('Error modifying task:', error);
 			return;
 		}
 	}
-
 
 	//open a task
 	async OpenTask(taskId: string, projectId: string) {
@@ -310,12 +302,10 @@ export class TickTickRestAPI {
 			return Boolean(result);
 		} catch (error) {
 			log.error('Error closing task:', error);
-			throw error; // Throw an error so that the caller can catch and handle it
+			throw error;
 		}
 	}
 
-
-	// get a task by Id
 	async getTaskById(taskId: string, projectId?: string): Promise<ITask | null | undefined> {
 		await this.initializeAPI();
 		if (!taskId) {
@@ -323,7 +313,7 @@ export class TickTickRestAPI {
 		}
 
 		try {
-			const task = await this.api?.getTask(taskId, projectId);
+			const task = await this.providers.tasks.getTaskById(taskId, projectId);
 			if (task) {
 				this.plugin.dateMan?.addDateHolderToTask(task, undefined);
 			}
@@ -339,42 +329,36 @@ export class TickTickRestAPI {
 		}
 	}
 
-	//get a task due by id
 	async getTaskDueById(taskId: string) {
 		await this.initializeAPI();
 		if (!taskId) {
 			throw new Error('taskId is required');
 		}
 		try {
-			const task = await this.api?.getTask(taskId, null);
-			const due = task?.dueDate ?? null;
-			return due;
+			return await this.providers.tasks.getTaskDueById(taskId);
 		} catch (error) {
 			throw new Error(`Error get Task Due By ID: ${error instanceof Error ? error.message : String(error)}`);
 		}
 	}
 
-
-	//get all projects
 	async GetAllProjects(): Promise<IProject[]> {
 		await this.initializeAPI();
 		try {
-			return await this.api?.getProjects() ?? [];
+			return await this.providers.projects.getProjects();
 		} catch (error) {
 			log.error('Error get all projects', error);
 			return [];
 		}
 	}
 
-	//get project groups
 	async GetProjectGroups() {
 		await this.initializeAPI();
 		try {
-			const result = await this.api?.getProjectGroups();
+			const result = await this.providers.projects.getProjectGroups();
 
-			if ((result?.length == 0) && (this.api?.lastError)) {
-				if ((this.api?.lastError as { statusCode?: number } | undefined)?.statusCode != 200) {
-					const lastError = this.api?.lastError as { operation?: string; statusCode?: number; errorMessage?: string } | undefined;
+			if ((result?.length == 0) && (this.providers.projects.lastError)) {
+				if ((this.providers.projects.lastError as { statusCode?: number } | undefined)?.statusCode != 200) {
+					const lastError = this.providers.projects.lastError as { operation?: string; statusCode?: number; errorMessage?: string } | undefined;
 					if (lastError) {
 						log.error('Error: ', lastError.operation, lastError.statusCode, lastError.errorMessage);
 						throw new Error(lastError.errorMessage ?? 'Unknown error');
@@ -393,7 +377,7 @@ export class TickTickRestAPI {
 	async GetTags(): Promise<ITag[]> {
 		await this.initializeAPI();
 		try {
-			const result = await this.api?.getTags();
+			const result = await this.providers.projects.getTags();
 			if (!result) {
 				log.warn('GetTags: no tags returned');
 				return [];
@@ -408,37 +392,29 @@ export class TickTickRestAPI {
 	async CreateTags(tags: { label: string; name: string; parent: string | null }[]): Promise<boolean> {
 		await this.initializeAPI();
 		try {
-			const payload = tags.map(t => ({ label: t.label, name: t.name, parent: t.parent }));
-			const result = await this.api?.createTags(payload);
-			return result !== null;
+			return await this.providers.projects.createTags(tags);
 		} catch (error) {
 			log.error('Error creating tags', error);
 			return false;
 		}
 	}
 
-	//TODO: Added for completeness. Evaluate use later.
 	async getUserResources(): Promise<unknown[]> {
 		await this.initializeAPI();
 		try {
-			const result = await this.api?.getUserSettings();
-
+			const result = await this.providers.session.getUserSettings();
 			return (result ?? []);
-
 		} catch (error) {
 			log.error('Error get user resources', error);
 			return [];
 		}
 	}
 
-	//TODO: Added for completeness. Evaluate use later.
 	async getAllCompletedItems(): Promise<unknown[]> {
 		await this.initializeAPI();
 		try {
-			const result = await this.api?.getAllCompletedItems();
-
+			const result = await this.providers.tasks.getAllCompletedItems();
 			return (result ?? []);
-
 		} catch (error) {
 			log.error('Error get all completed items', error);
 			return [];
@@ -447,34 +423,32 @@ export class TickTickRestAPI {
 
 	async getUpdatedTasks(since: number): Promise<{ update: ITask[], delete: string[] }> {
 		await this.initializeAPI();
-		if (!this.api) {
+		if (!this._api) {
 			throw new TickTickPullError('getUpdatedTasks: TickTick API is not available');
 		}
-		const result = await this.api.getUpdatedTasks(since);
-		this._checkpoint = this.api.checkpoint;
+		const result = await this.providers.tasks.getUpdatedTasks(since);
+		this._checkpoint = this.providers.tasks.checkpoint;
 		if (result.update) {
 			result.update.forEach(t => this.plugin.dateMan?.addDateHolderToTask(t, undefined));
 		}
 		return result;
 	}
 
-
 	async getAllResources(): Promise<IBatch | null> {
 		await this.initializeAPI();
-		if (!this.api) {
+		if (!this._api) {
 			log.error('getAllResources No API.');
 			return null;
 		}
 		try {
-			const result = await this.api.getAllResources();
-			if (!result || (this.api.lastError && (this.api.lastError as { statusCode?: number })?.statusCode != 200)) {
+			const result = await this.providers.tasks.getAllResources();
+			if (!result || (this.providers.tasks.lastError && (this.providers.tasks.lastError as { statusCode?: number })?.statusCode != 200)) {
 				throw new Error('getAllResources No Results.');
 			}
 
-			//checkpoint, may have changed. Save it if it has.
 			if (getSettings().checkPoint != result.checkPoint) {
-				this.api.checkpoint = result.checkPoint;
-				getSettings().checkPoint = this.api?.checkpoint ?? 0;
+				this.providers.tasks.checkpoint = result.checkPoint;
+				getSettings().checkPoint = this.providers.tasks.checkpoint;
 				await this.plugin.saveSettings();
 			}
 			return result;
@@ -494,27 +468,25 @@ export class TickTickRestAPI {
 		await this.initializeAPI();
 		const oldRestCp = this._checkpoint;
 		try {
-			// fromCheckpoint=0, persistCheckpoint=false — full bean, sync cursor unchanged
-			const result = await this.api?.getTaskDetails(0, false);
-			if (!result || result.length === 0 && (this.api?.lastError as { statusCode?: number } | undefined)?.statusCode != 200) {
+			const result = await this.providers.tasks.getAllTasks();
+			if (!result || (Array.isArray(result) && result.length === 0 && (this.providers.tasks.lastError as { statusCode?: number } | undefined)?.statusCode != 200)) {
 				throw new Error('No Results.');
 			}
-			return result;
+			return result as unknown[];
 		} catch (error) {
 			log.error('Error get all Tasks', error);
 			return [];
 		} finally {
 			this._checkpoint = oldRestCp;
+			this.providers.tasks.checkpoint = oldRestCp;
 		}
 	}
 
 	async exportData(): Promise<string> {
 		await this.initializeAPI();
-		//This is a CSV backup.
-		const result = await this.api?.exportData();
+		const result = await this.providers.tasks.exportData();
 		if (!result) {
-			//TODO Assume if something bad happened, API done logged it.
-			let error = JSON.stringify(this.api?.lastError);
+			let error = JSON.stringify(this.providers.tasks.lastError);
 			error = error.replace(/{/g, '\n').replace(/,/g, '\n');
 			throw new Error(`Back up failed ${error}`);
 		}
@@ -523,40 +495,16 @@ export class TickTickRestAPI {
 
 	async moveTaskProject(task: ITask, fromProject: string, toProject: string): Promise<boolean> {
 		await this.initializeAPI();
-
-		const result = await this.api?.projectMove(task.id, fromProject, toProject);
+		const result = await this.providers.tasks.moveTaskProject(task, fromProject, toProject);
 		if (!result) {
-			log.error('Project Moved Failed: ', this.api?.lastError);
+			log.error('Project Moved Failed: ', this.providers.tasks.lastError);
 			return false;
 		}
-
-		// TickTick follows a project move with an update. Send the destination list.
-		task.projectId = toProject;
-		await this.api?.updateTask(task);
 		return true;
 	}
 
 	async moveTaskParent(taskId: string, oldParentId: string, newParentId: string, projectId: string) {
-
-		if (oldParentId) {
-			//Turns out TT does not adjust the parent's children. We have to do it.
-			const task = await this.plugin.taskRepository.loadTaskById(oldParentId);
-			// log.debug('childIds before filtering:', task?.childIds);
-			if (task?.childIds && task.childIds.length > 0) {
-				task.childIds = task.childIds.filter(id => id !== taskId);
-			}
-
-			// log.debug('childIds after filtering:', task?.childIds);
-			// Old parent may not be locally known (e.g. never synced to this
-			// device) -- skip rather than call updateTask on an undefined task.
-			if (task) {
-				await this.api?.updateTask(task);
-			}
-			// log.debug('updateResult', updateResult);
-		}
-
-		await this.api?.parentMove(taskId, newParentId, projectId);
-		// log.debug('moveResult of moveResult', moveResult);
+		await this.initializeAPI();
+		await this.providers.tasks.moveTaskParent(taskId, oldParentId, newParentId, projectId);
 	}
-
 }
