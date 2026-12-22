@@ -19,6 +19,7 @@ import {
 	upsertCommentMap,
 } from '@/db/taskCommentMaps';
 import { getSettings } from '@/settings';
+import { deriveCapabilities } from '@/settingsCapabilities';
 import {
 	commentSetsEquivalentByNormalizedKey,
 	normalizedKeysFromVaultLines,
@@ -35,8 +36,7 @@ export function apiCommentsDifferFromVault(taskLines: string[] | undefined, remo
 }
 
 export function useAbyssCommentsApi(): boolean {
-	const s = getSettings();
-	return !!(s.syncNotes && s.abyssTasksFormat && s.syncAbyssCommentsViaApi);
+	return deriveCapabilities(getSettings()).abyssCommentsViaApi;
 }
 
 function mapFingerprintForThread(thread: AbyssCommentThread): string {

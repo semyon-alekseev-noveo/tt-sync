@@ -7,6 +7,7 @@
  */
 import { App, Modal, Setting } from 'obsidian';
 import { obsidianSettingsPort, type SettingsPort } from '@/ports';
+import { deriveCapabilities, type SettingsCapabilitySlice } from '@/settingsCapabilities';
 
 export const FMT_OFF_WARN_TITLE = 'Abyss format is OFF — syncing now re-syncs in classic mode';
 export const FMT_OFF_WARN_BODY =
@@ -14,20 +15,11 @@ export const FMT_OFF_WARN_BODY =
 export const FMT_OFF_WARN_SYNC_ANYWAY = 'Sync anyway';
 export const FMT_OFF_WARN_CANCEL = 'Cancel';
 
-export interface FmtOffWarnSettingsSlice {
-	abyssTasksFormat?: boolean | null;
-	projectSchemeEnabled?: boolean | null;
-	statusListMappings?: readonly unknown[] | null;
-	syncScopeFolders?: readonly string[] | null;
-}
+export type FmtOffWarnSettingsSlice = SettingsCapabilitySlice;
 
 /** True = Abyss config present + flag OFF = classic sync would reshape data. */
 export function fmtOffWarnPredicate(s: FmtOffWarnSettingsSlice): boolean {
-	if (s.abyssTasksFormat) return false;
-	if (!s.projectSchemeEnabled) return false;
-	const hasMap = Array.isArray(s.statusListMappings) && s.statusListMappings.length > 0;
-	const hasScope = Array.isArray(s.syncScopeFolders) && s.syncScopeFolders.some(f => !!f?.trim());
-	return hasMap && hasScope;
+	return deriveCapabilities(s).fmtOffLossy;
 }
 
 let confirmedThisSession = false;

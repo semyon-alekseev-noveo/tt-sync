@@ -2,6 +2,7 @@
 // - syncedLists: TickTick lists (name or id) that are pulled / get list files. Empty = none.
 // - syncScopeFolders: vault folders that may push to TickTick. Empty = no restriction.
 import { getDefaultFolder, getSettings } from '@/settings';
+import { deriveCapabilities } from '@/settingsCapabilities';
 
 export interface ListRef { id: string; name: string }
 
@@ -222,7 +223,7 @@ export function implicitScopeFolders(): string[] {
 	const out: string[] = [];
 	const tasks = getDefaultFolder();
 	if (tasks) out.push(tasks);
-	if (s.projectSchemeEnabled && s.projectsFolder?.trim()) out.push(s.projectsFolder.trim());
+	if (deriveCapabilities(s).projectScheme && s.projectsFolder?.trim()) out.push(s.projectsFolder.trim());
 	if (s.newTasksFile?.trim()) out.push(s.newTasksFile.trim());
 	return out;
 }
@@ -235,12 +236,12 @@ export function isPathInPushScope(path: string | undefined | null): boolean {
 
 /** Non-empty `syncScopeFolders` — Step 4 applies only when push scope is explicit (pilot). */
 export function hasConfiguredPushScope(): boolean {
-	return (getSettings().syncScopeFolders ?? []).some(f => !!f?.trim());
+	return deriveCapabilities(getSettings()).pushScopeConfigured;
 }
 
 /** Abyss-first (Step 4): tasks in push scope sync without #ticktick on every line. */
 export function scopePushWithoutMarker(): boolean {
-	return !!getSettings().abyssTasksFormat && hasConfiguredPushScope();
+	return deriveCapabilities(getSettings()).pushWithoutMarker;
 }
 
 /** Settings slice that decides whether vault task lines are managed in place (Abyss engine). */
@@ -258,10 +259,7 @@ export interface AbyssLineInPlaceSettings {
  * relocate the vault line while the Abyss config is in play.
  */
 export function abyssLineInPlace(s: AbyssLineInPlaceSettings): boolean {
-	if (s.newTasksFile?.trim()) return true;
-	if (s.abyssTasksFormat) return true;
-	if (s.projectSchemeEnabled && (s.syncScopeFolders ?? []).some(f => !!f?.trim())) return true;
-	return false;
+	return deriveCapabilities(s).lineInPlace;
 }
 
 /**
@@ -273,10 +271,7 @@ export function abyssLineInPlace(s: AbyssLineInPlaceSettings): boolean {
  *   (tasks live in scoped notes / project notes; list mirrors are not wanted — UX-STUB-1).
  */
 export function listStubFilesEnabled(): boolean {
-	if (getSettings().newTasksFile?.trim()) return false;
-	const s = getSettings();
-	if (s.projectSchemeEnabled && s.abyssTasksFormat && hasConfiguredPushScope()) return false;
-	return true;
+	return deriveCapabilities(getSettings()).listStubFilesEnabled;
 }
 
 /**

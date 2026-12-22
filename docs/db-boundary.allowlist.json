@@ -3,7 +3,6 @@
   "note": "Allowlist may only shrink. Migrate a file to a repository port and remove its entry in the same PR; never add entries without documenting the slice in the PR.",
   "files": [
     { "path": "projectAsTagMigrationRun.ts", "reason": "pending slice: project-as-tag migration" },
-    { "path": "settings.ts", "reason": "pending slice: DeviceInfo type re-export" },
     { "path": "main.ts", "reason": "bootstrap: initDB at plugin load" },
     { "path": "settingsDataMigrate.ts", "reason": "pending slice: legacy data.json migration" },
     { "path": "modals/FoundDuplicateTasksModal.ts", "reason": "pending slice: modal" },

@@ -26,7 +26,7 @@ import {
 } from '@/ui/settings/settingsUxNames';
 
 const SETTINGS_SVELTE_ROOT = join(__dirname, '../ui/settings');
-const SETTINGS_TS = join(__dirname, '../settings.ts');
+const SETTINGS_TS = join(__dirname, '../settingsSchema.ts');
 
 describe('UX-SET-SYNC-NOTES', () => {
 	it('label is Sync task descriptions (not Sync Notes)', () => {

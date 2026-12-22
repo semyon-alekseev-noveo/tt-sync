@@ -152,4 +152,21 @@ describe('Phase 4 #194 — Generate Debug dump includes GTD + statusListMappings
 		);
 		expect(src).toContain('buildSettingsDebugDump');
 	});
+
+	it('debug dump defaults missing arrays and null/undefined inputs stay safe', () => {
+		const dump = buildSettingsDebugDump({});
+		expect(dump.gtd).toMatchObject({
+			syncedLists: [],
+			syncScopeFolders: [],
+			tagListMappings: [],
+			statusListMappings: [],
+			statusMappings: [],
+		});
+		const devices = [{ deviceId: 'a', deviceLabel: 'Laptop' }];
+		expect(pruneDeviceFromList(devices, 'b', null)).toEqual(devices);
+		expect(pruneDeviceFromList(devices, 'b', undefined)).toEqual(devices);
+		expect(pruneDeviceFromList(devices, undefined as unknown as string, 'a')).toEqual(devices);
+		expect(passwordNeedsPlaintextConfirm(null, undefined)).toBe(false);
+		expect(passwordNeedsPlaintextConfirm(undefined, null)).toBe(false);
+	});
 });

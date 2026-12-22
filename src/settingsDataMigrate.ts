@@ -4,6 +4,7 @@
 import { isOlder } from '@/utils/version';
 import { NOTABLE_CHANGES } from '@/notable-changes';
 import { migrateFromDataJson } from '@/db/migrations';
+import { migrateSettingsSchema } from '@/settingsSchema';
 import log from '@/utils/logger';
 
 export type ShowNotableChanges = (items: string[][]) => Promise<boolean>;
@@ -60,6 +61,10 @@ export async function migratePersistedSettingsData(
 	} else {
 		log.debug('Skipping LatestChangesModal - no notable changes');
 	}
+
+	// ARCH-5: bring persisted settings up to the current schema version (mutates in place; v1 only stamps).
+	const schemaMigrated = migrateSettingsSchema(data);
+	for (const [key, value] of Object.entries(schemaMigrated)) data[key] = value;
 
 	//Update the version number. It will save me headaches later.
 
