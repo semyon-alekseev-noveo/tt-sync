@@ -18,7 +18,7 @@ import { shouldShowFullSyncProgress } from '@/services/SyncActivityIndicator';
 import type { ITask } from '@/api/types/Task';
 import type { NotifierPort, SettingsPort } from '@/ports';
 
-const SRC_ROOT = join(__dirname, '..');
+const SRC_ROOT = join(__dirname, '../..');
 const ALLOWLIST_PATH = join(SRC_ROOT, '..', 'docs', 'ports.allowlist.json');
 
 function scan(dir: string, out: string[] = []): string[] {

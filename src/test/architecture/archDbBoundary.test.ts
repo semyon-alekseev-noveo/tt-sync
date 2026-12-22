@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'fs';
 import { join, relative } from 'path';
 
-const SRC_ROOT = join(__dirname, '..');
+const SRC_ROOT = join(__dirname, '../..');
 const ALLOWLIST_PATH = join(SRC_ROOT, '..', 'docs', 'db-boundary.allowlist.json');
 const DB_IMPORT = /['"]@\/db\//;
 
