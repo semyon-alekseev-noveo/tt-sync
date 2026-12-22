@@ -335,7 +335,7 @@ describe('BUG-PULL-COMMENT-STALE', () => {
 		expect(addTaskComment).toHaveBeenCalled();
 	});
 
-	it('BUG-COMMENT-RECONCILE-UPDATE does not pull when vault-ahead push returns no changes', async () => {
+	it('BUG-COMMENT-RECONCILE-UPDATE / BUG-COMMENT-DISK-READ does not pull when vault-ahead push returns no changes', async () => {
 		updateSettings({
 			syncNotes: true,
 			abyssTasksFormat: true,
@@ -507,6 +507,85 @@ describe('BUG-PULL-COMMENT-STALE', () => {
 		expect(addTaskComment).toHaveBeenCalled();
 		expect(addTaskComment).toHaveBeenCalledWith('proj-1', taskId, 'comment 1');
 		expect(addTaskComment).toHaveBeenCalledWith('proj-1', taskId, 'test-new-verision');
+	});
+
+	it('BUG-COMMENT-DISK-READ uses on-disk note text for comment bullets, not a partial open-editor buffer', async () => {
+		updateSettings({
+			syncNotes: true,
+			abyssTasksFormat: true,
+			syncAbyssCommentsViaApi: true,
+			syncScopeFolders: ['00 Inbox/'],
+			tagMappings: [],
+			tagListMappings: [],
+		}, { persist: false });
+
+		const taskId = '6ad83bc73e30f4429d749e09';
+		const file = new NoteFile('00 Inbox/2026-10-21.md');
+		const taskLine = `- [ ] test-11-12 #inbox #note/2026-10-21 #obsidian %%[ticktick_id:: ${taskId}]%%`;
+		const diskText = [
+			taskLine,
+			'\t- > new',
+			'\t- 2026-10-21T11:14:22+07:00: comment 1',
+		].join('\n');
+		// The open editor still shows a partial buffer without the comment child.
+		const editorBuffer = taskLine;
+		const getTaskComments = vi.fn().mockResolvedValue([]);
+		const addTaskComment = vi.fn().mockResolvedValue({ id: 'c-new', title: 'comment 1' });
+		vi.mocked(listCommentMapsForTask).mockResolvedValue([]);
+		const { TaskParser } = await import('@/taskParser');
+		const parser = new TaskParser({} as never, {} as never);
+		const plugin = {
+			tickTickRestAPI: { getTaskComments, addTaskComment, deleteTaskComment: vi.fn() },
+			taskParser: parser,
+			projectScheme: { isParentTask: () => false },
+			fileOperation: { readFileContent: async () => editorBuffer },
+			dateMan: {
+				parseDates: () => ({}),
+				stripDatesFromLine: (s: string) => s,
+				formatDateToISO: () => '',
+				addDatesToLine: (s: string) => s,
+				areDatesChanged: () => false,
+				addDateHolderToTask: () => undefined,
+			},
+			fileTaskQueries: { getDefaultProjectIdForFilepath: async () => 'proj-1' },
+			taskRepository: {
+				loadTaskById: async () => ({ id: taskId, projectId: 'proj-1', title: 'test-11-12', content: 'new' }),
+			},
+		};
+		parser.plugin = plugin as never;
+		const editor = {
+			getValue: () => editorBuffer,
+			getLine: (i: number) => editorBuffer.split('\n')[i] ?? '',
+			lineCount: () => editorBuffer.split('\n').length,
+		};
+		const app = {
+			metadataCache: { getFileCache: () => ({ listItems: [] }) },
+			workspace: {
+				activeEditor: { file, editor },
+				iterateAllLeaves: (cb: (leaf: { view?: unknown }) => void) => cb({ view: { file, editor } }),
+			},
+			vault: {
+				getAbstractFileByPath: () => file,
+				read: async () => diskText,
+				cachedRead: async () => editorBuffer,
+			},
+		};
+		const behind = (task: unknown, path: string) =>
+			vaultLineBehindTask({ app: app as never, plugin: plugin as never }, task as never, path);
+
+		const result = await behind({
+			id: taskId,
+			projectId: 'proj-1',
+			title: 'test-11-12',
+			content: 'new',
+			desc: '',
+			status: 0,
+			commentCount: 0,
+		}, file.path);
+		expect(addTaskComment).toHaveBeenCalledWith('proj-1', taskId, 'comment 1');
+		expect(result.behind).toBe(false);
+		expect(result.localEdit).toBe(true);
+		expect(result.reason).toBe('vault-comments-ahead');
 	});
 
 	it('BUG-COMMENT-EMPTY-VAULT-WIPE: coordinator must not wipe TT on empty vault threads without hash flag', async () => {

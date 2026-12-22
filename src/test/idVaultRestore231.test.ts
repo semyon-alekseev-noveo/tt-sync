@@ -21,7 +21,7 @@ import {
 const cfg = { ...DEFAULT_MASS_DELETE_GUARD };
 
 describe('ID-VAULT-RESTORE-MATCH', () => {
-	it('matching markers → no vault→TT deletes; quiet allow', () => {
+	it('ID-TT-RESTORE-SAME-IDS: matching markers → no vault→TT deletes; quiet allow', () => {
 		const ids = ['match01match01match01mat1', 'match02match02match02mat2'];
 		const planned = planVaultTaskDeletions({
 			tasks: ids.map((taskId, i) => ({

@@ -63,7 +63,7 @@ describe('tag -> list mapping', () => {
 		return parser;
 	}
 
-	it('push: tag beats file default, tag not sent; pull: list rewrites tag', async () => {
+	it('AF-GTD-STAGE-MOVE: push tag beats file default; pull list rewrites stage tag (A → B replace)', async () => {
 		const S = (getSettings as unknown as () => Record<string, unknown>)();
 		Object.assign(S, { noteDelimiter: '', fileLinksInTickTick: 'noLink', stopInjectingTickTickTag: true,
 			abyssTasksFormat: true, syncNoteContextTags: false, tagMappings: [], tagListMappings: MAP, syncNotes: false });

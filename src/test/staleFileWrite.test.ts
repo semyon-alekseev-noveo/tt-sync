@@ -149,7 +149,7 @@ describe('BUG-STALE-EDITOR-WRITE', () => {
 		expect(disk).not.toContain('renamed');
 	});
 
-	it('TP-STALE-FILE-WRITE patches an open editor on the task line and keeps text typed on another line', async () => {
+	it('TP-STALE-FILE-WRITE / TP-EDITOR-TYPE-DURING-SYNC patches an open editor on the task line and keeps text typed on another line', async () => {
 		const file = makeTFile('notes/a.md');
 		const snapshot = '- [ ] old %%[ticktick_id:: task-1]%%\n';
 		let value = snapshot;
@@ -215,7 +215,7 @@ describe('BUG-STALE-EDITOR-WRITE', () => {
 		expect(value.split('\n')[1]).toBe('hello from the user');
 	});
 
-	it('TP-STALE-FILE-WRITE defers the write when the note was typed in the last 2 seconds', async () => {
+	it('TP-STALE-FILE-WRITE / TP-EDITOR-TYPE-DURING-SYNC defers the write when the note was typed in the last 2 seconds', async () => {
 		const file = makeTFile('notes/a.md');
 		const snapshot = '- [ ] old %%[ticktick_id:: task-1]%%\n';
 		let disk = snapshot;
