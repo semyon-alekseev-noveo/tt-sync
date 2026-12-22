@@ -1,9 +1,7 @@
 import { childBlocks, sortOrdersFromLines, reorderLinesBySortOrder } from '@/subtaskOrder';
 import { beginFileRun, commitVaultText, editorsForFile, readNoteForWrite, syncRead } from '@/sync/vault-io';
-import { releaseDeferredReactiveTriggers } from '@/sync/reactiveDispatcher';
 import { obsidianNotifier, obsidianSettingsPort } from '@/ports';
-import { loadPluginWrites, pluginWriteMtimes } from '@/utils/editedSince';
-import { idsPresentInVault } from '@/utils/vaultIdScan';
+import { loadPluginWrites } from '@/utils/editedSince';
 import { shouldBackupToday } from '@/backupPolicy';
 import type { PluginContext } from '@/pluginContext';
 import { Tick } from '@/api';
@@ -19,20 +17,8 @@ import { OrphanTaskModal, type OrphanItem } from '@/modals/OrphanTaskModal';
 import type { SyncTrigger } from '@/services/SyncActivityIndicator';
 import type { ITask } from '@/api/types/Task';
 import { getTick } from '@/api/tick_singleton_factory'
-import { clearGuardRun, shouldSkipOrphanVaultLineDelete } from '@/sync/massDeleteGuard';
 import { createSyncRunContext, type SyncRunContext } from '@/sync/SyncRunContext';
-import {
-	runDeletionGuardPhase,
-	runPreparePhase,
-	runProjectsPhase,
-	runPullPhase,
-	runPushPhase,
-	runRegisterPhase,
-	runRematchPhase,
-	runSubtasksPhase,
-	runSyncFilesPhase,
-	runVaultReconcilePhase,
-} from '@/sync/phases';
+import { SyncOrchestrator } from '@/sync/SyncOrchestrator';
 import { runSyncFilesPass } from '@/sync/phases/syncFilesPass';
 import { runCheckDatabase } from '@/services/checkDatabase';
 import { pathsForPrePullPush } from '@/sync/vault-push/pushLocalPaths';
@@ -257,90 +243,16 @@ export class TickTickService {
 	}
 
 	async synchronizationInner(fullSync: boolean = false, trigger: SyncTrigger = 'manual'): Promise<SyncRunResult> {
-		const startTime = performance.now();
-		const perfRun = startSyncPerf({ trigger, fullSync });
-		const ui = this.plugin.syncActivity;
-		ui.beginFull(trigger);
-		let endFiles: () => void = () => undefined;
-		let endApi: () => void = () => undefined;
-		let syncOk = true;
-		let errorMessage = '';
-		clearGuardRun();
-		const syncCtx = createSyncRunContext({ trigger, fullSync });
-		const phaseDeps = {
+		return new SyncOrchestrator({
 			plugin: this.plugin,
 			service: this,
-			ui,
-			ctx: syncCtx,
+			ui: this.plugin.syncActivity,
 			settings: obsidianSettingsPort,
 			notifier: obsidianNotifier,
-		};
-		await syncCtx.reconcilePendingMarkers((ids) => idsPresentInVault(this.plugin.app, ids));
-		log.debug(`TickTickSync run ${syncCtx.syncId} (${trigger}, fullSync=${fullSync})`);
-		try {
-			endFiles = beginFileRun(this.plugin.app.vault, { editorOpen: (path) => editorsForFile(this.plugin.app, path).length > 0 });
-			endApi = observeSyncApi(this.plugin.tickTickRestAPI);
-
-			log.debug(`TickTick scheduled synchronization task started at ${new Date().toLocaleString()}`);
-			// NEW: Use TaskCache
-			this.plugin.syncRunning = true;
-			await timePhase('prepare', async () => {
-				// BUG-RESET-CACHE-DELETE: capture empty/reset *before* pull fills Dexie.
-				const dexieTaskCount = await this.plugin.taskRepository.getTaskCount();
-				const checkPoint = getSettings().checkPoint ?? 0;
-				syncCtx.skipOrphanVaultLineDeletes = shouldSkipOrphanVaultLineDelete({
-					dexieTaskCount,
-					checkPoint,
-				});
-				if (syncCtx.skipOrphanVaultLineDeletes) {
-					log.info(
-						'BUG-RESET-CACHE-DELETE: bootstrap skip orphan vault-line removes',
-						`dexie=${dexieTaskCount}`,
-						`checkPoint=${checkPoint}`,
-					);
-				}
-				await runPreparePhase(phaseDeps);
-			});
-
-			await doWithLock(LOCK_TASKS, async () => {
-				if (this.plugin.tickTickRestAPI) {
-					const lockedDeps = { ...phaseDeps, tickApi: this.plugin.tickTickRestAPI };
-					await timePhase('projects', () => runProjectsPhase(lockedDeps));
-					await timePhase('register', () => runRegisterPhase(lockedDeps));
-					await timePhase('deletionGuard', () => runDeletionGuardPhase(lockedDeps));
-					await timePhase('push', () => runPushPhase(lockedDeps));
-					await timePhase('pull', () => runPullPhase(lockedDeps));
-					await timePhase('rematch', () => runRematchPhase(lockedDeps));
-					await timePhase('vaultReconcile', () => runVaultReconcilePhase(lockedDeps));
-					await timePhase('subtasks', () => runSubtasksPhase(lockedDeps));
-				}
-			});
-			// syncFilesPass times `syncFiles` + `vaultDeletion` under one LOCK_TASKS (#66).
-			await runSyncFilesPhase(phaseDeps);
-		} catch (error) {
-			syncOk = false;
-			errorMessage = error instanceof Error ? error.message : String(error);
-			ui.setFullStep('Sync failed', errorMessage);
-			log.error('Error on synchronization: ', error);
-		} finally {
-			syncCtx.resetLifecycle();
-			clearGuardRun();
-			endApi();
-			endFiles();
-			const report = finishSyncPerf(perfRun, syncOk);
-			log.info(`[perf] ${formatSyncPerf(report)}`);
-			ui.endFull(syncOk, formatSyncPerfShort(report));
-			// NEW: Clear TaskCache
-			this.plugin.taskCache?.clear();
-			try { await this.stores.meta.updateSyncMeta({ pluginWriteMtimes: pluginWriteMtimes() }); }
-			catch (e) { log.warn('plugin write map save failed', e); }
-			this.plugin.syncRunning = false;
-			releaseDeferredReactiveTriggers();
-			try { await this.plugin.applyExternalSettings(); } catch (e) { log.error('Applying external settings failed', e); }
-			const endTime = performance.now();
-			log.debug(`TickTick scheduled synchronization task completed at ${new Date().toLocaleString()}, took ${(endTime - startTime).toFixed(2)} ms`);
-		}
-		return syncOk ? { ok: true } : { ok: false, error: errorMessage || 'Sync failed' };
+			stores: this.stores,
+			fullSync,
+			trigger,
+		}).run();
 	}
 
 	async ensureVaultFilesRegistered(): Promise<void> {

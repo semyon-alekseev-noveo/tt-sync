@@ -8,11 +8,11 @@ import log from '@/utils/logger';
 
 /** Delta/full pull into Dexie, list-mapping heal, vanished-list detach. */
 export async function runPullPhase(deps: SyncPhaseDeps): Promise<void> {
-	const { plugin, ui, ctx, tickApi, settings } = deps;
+	const { plugin, ui, ctx, tickApi, settings, stores } = deps;
 	if (!tickApi) throw new Error('pull phase requires tickApi');
 
 	ui.setFullStep(ctx.fullSync ? 'Full sync from TickTick…' : 'Pulling updates from TickTick…');
-	await syncTickTickWithDexie(tickApi, ctx.fullSync, ctx.guardedPull, settings);
+	await syncTickTickWithDexie(tickApi, ctx.fullSync, ctx.guardedPull, settings, stores, ctx);
 
 	const projects = ctx.projects;
 	if (projects?.length) {

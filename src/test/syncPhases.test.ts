@@ -16,6 +16,7 @@ function mockDeps(overrides: Partial<SyncPhaseDeps> = {}): SyncPhaseDeps {
 		applyExternalSettings: vi.fn(async () => undefined),
 		checkSettingsMigration: vi.fn(async () => undefined),
 		taskCache: { fill: vi.fn(async () => undefined) },
+		taskRepository: { getTaskCount: vi.fn(async () => 0) },
 		vaultSyncCoordinator: { syncVaultWithDatabase: vi.fn(async () => undefined) },
 	};
 	const service = {
@@ -32,6 +33,11 @@ function mockDeps(overrides: Partial<SyncPhaseDeps> = {}): SyncPhaseDeps {
 		patch: vi.fn(),
 	};
 	const notifier = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+	const stores = {
+		tasks: { getTaskCount: vi.fn(async () => 0) },
+		meta: { getSyncMeta: vi.fn(async () => undefined), updateSyncMeta: vi.fn(async () => 0) },
+		uow: { run: vi.fn(async (_tables: string[], fn: () => Promise<unknown>) => fn()) },
+	};
 	return {
 		plugin: plugin as unknown as SyncPhaseDeps['plugin'],
 		service: service as unknown as SyncPhaseDeps['service'],
@@ -39,6 +45,7 @@ function mockDeps(overrides: Partial<SyncPhaseDeps> = {}): SyncPhaseDeps {
 		ctx,
 		settings: settings as unknown as SyncPhaseDeps['settings'],
 		notifier: notifier as unknown as SyncPhaseDeps['notifier'],
+		stores: stores as unknown as SyncPhaseDeps['stores'],
 		...overrides,
 	};
 }
