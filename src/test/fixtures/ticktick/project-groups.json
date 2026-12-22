@@ -1,0 +1,20 @@
+{
+	"projectGroups": [
+		{
+			"id": "group-link-000000000001",
+			"group": {
+				"id": "group000000000000000001",
+				"etag": "etag-group-1",
+				"name": "Work",
+				"showAll": true,
+				"sortOrder": 0,
+				"viewMode": "list",
+				"deleted": 0,
+				"userId": 1,
+				"sortType": "project",
+				"teamId": "",
+				"timeline": null
+			}
+		}
+	]
+}

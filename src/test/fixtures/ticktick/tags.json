@@ -1,0 +1,14 @@
+[
+	{
+		"id": "tag000000000000000000001",
+		"name": "work",
+		"label": "work",
+		"parent": null
+	},
+	{
+		"id": "tag000000000000000000002",
+		"name": "obsidian",
+		"label": "obsidian",
+		"parent": null
+	}
+]

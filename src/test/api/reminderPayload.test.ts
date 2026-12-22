@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import { Tick } from '@/api/index';
 import type { ITask } from '@/api/types/Task';
+import { fixture } from './fixtures';
 
 vi.mock('obsidian', () => ({
 	Platform: { isIosApp: false, isAndroidApp: false, isDesktopApp: true, isMobileApp: false },
@@ -104,13 +105,13 @@ describe('addTask payload reminders', () => {
 
 	it('unwraps an {ok, result} response from POST /task', async () => {
 		const { tick, mock } = makeApi();
-		const created = { id: 'task-1', projectId: 'proj-1', title: 'Meeting', sortOrder: 7 };
-		mock.mockResolvedValue({ ok: true, result: created });
+		const response = fixture<{ ok: true; result: ITask }>('task-create-response.json');
+		mock.mockResolvedValue(response);
 
 		const result = await tick.addTask(makeTask());
 
-		expect(result).toEqual(created);
-		expect(tick.inboxProperties.sortOrder).toBe(6);
+		expect(result).toEqual(response.result);
+		expect(tick.inboxProperties.sortOrder).toBe(-4);
 	});
 });
 
