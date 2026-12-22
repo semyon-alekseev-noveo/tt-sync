@@ -4,38 +4,28 @@
  * Cases: UX-SET-HIDE-DEFAULTS, UX-SET-EXTRA-FILTERS, UX-SET-STATUS-VS-STAGE
  * (+ hub / strip-on-reset / Keep TickTick folders from #192 scope).
  */
-import { fmtOffWarnPredicate } from '@/sync/fmtOffWarn';
+import { deriveCapabilities, type SettingsCapabilitySlice } from '@/settingsCapabilities';
 
-export type SettingsUxSlice = {
-	projectSchemeEnabled?: boolean | null;
-	abyssTasksFormat?: boolean | null;
-	syncScopeFolders?: readonly string[] | null;
-	syncedLists?: readonly string[] | null;
-	statusListMappings?: readonly unknown[] | null;
-};
+export type SettingsUxSlice = SettingsCapabilitySlice;
 
-/** Same stack as UX-STUB-1 / UX-SET-HIDE-DEFAULTS. */
+/** Same stack as UX-STUB-1 / UX-SET-HIDE-DEFAULTS (derived from capabilities). */
 export function isAbyssGtdPathActive(s: SettingsUxSlice): boolean {
-	return !!(
-		s.projectSchemeEnabled &&
-		s.abyssTasksFormat &&
-		(s.syncScopeFolders?.length ?? 0) > 0
-	);
+	return deriveCapabilities(s).abyssGtdPathActive;
 }
 
 /** UX-SET-HIDE-DEFAULTS — Defaults folder twin of GTD Tasks folder (`TickTickTasksFilePath`). */
 export function hideDefaultsTasksFolderTwin(s: SettingsUxSlice): boolean {
-	return isAbyssGtdPathActive(s);
+	return deriveCapabilities(s).hideDefaultsTasksFolderTwin;
 }
 
 /** UX-SET-EXTRA-FILTERS — hide Legacy SyncProject / AND-OR when GTD lists are active. */
 export function hideExtraFilters(s: SettingsUxSlice): boolean {
-	return (s.syncedLists?.length ?? 0) > 0;
+	return deriveCapabilities(s).hideExtraFilters;
 }
 
 /** Single tasks file (hub) — Abyss path owns placement; hub is classic noise. */
 export function hideHubSingleTasksFile(s: SettingsUxSlice): boolean {
-	return isAbyssGtdPathActive(s);
+	return deriveCapabilities(s).hideHubSingleTasksFile;
 }
 
 /**
@@ -48,16 +38,16 @@ export function hideStripTickTickOnReset(): boolean {
 
 /** Keep / organize by TickTick folders — hide when project scheme is on. */
 export function hideKeepTickTickFolders(s: SettingsUxSlice): boolean {
-	return !!s.projectSchemeEnabled;
+	return deriveCapabilities(s).hideKeepTickTickFolders;
 }
 
 /** UX-SET-STATUS-VS-STAGE — list SoT = status→list when mappings non-empty. */
 export function statusListIsSourceOfTruth(s: SettingsUxSlice): boolean {
-	return (s.statusListMappings?.length ?? 0) > 0;
+	return deriveCapabilities(s).statusListSourceOfTruth;
 }
 
 export function hideOrInactiveGtdStageMapping(s: SettingsUxSlice): boolean {
-	return statusListIsSourceOfTruth(s);
+	return deriveCapabilities(s).hideOrInactiveGtdStageMapping;
 }
 
 export const DEFAULTS_FOLDER_MERGED_NOTE =
@@ -72,7 +62,7 @@ export const TASKS_FOLDER_HELP_ABYSS =
 
 /** Pick the Tasks folder help that matches the active path. */
 export function tasksFolderHelp(s: SettingsUxSlice): string {
-	return isAbyssGtdPathActive(s) ? TASKS_FOLDER_HELP_ABYSS : TASKS_FOLDER_HELP_CLASSIC;
+	return deriveCapabilities(s).tasksFolderHelpMode === 'abyss' ? TASKS_FOLDER_HELP_ABYSS : TASKS_FOLDER_HELP_CLASSIC;
 }
 
 export const EXTRA_FILTERS_HIDDEN_NOTE =
@@ -99,10 +89,10 @@ export const STATUS_LIST_OFF_RO_BANNER =
 	'Inactive: Abyss format is OFF. The status → list map still drives checkbox symbols, but this editor is read-only until the flag is back on.';
 
 export function statusListTableInactive(s: SettingsUxSlice): boolean {
-	return fmtOffWarnPredicate(s);
+	return deriveCapabilities(s).statusListTableInactive;
 }
 
 /** Visible when the flag is ON, or while OFF with the Abyss config (read-only in that case). */
 export function statusListTableVisible(s: SettingsUxSlice): boolean {
-	return !!s.abyssTasksFormat || statusListTableInactive(s);
+	return deriveCapabilities(s).statusListTableVisible;
 }

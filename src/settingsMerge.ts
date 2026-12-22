@@ -1,48 +1,22 @@
-import { DEFAULT_SETTINGS, type ITickTickSyncSettings } from '@/settings';
+import { DEFAULT_SETTINGS, type ITickTickSyncSettings } from '@/settingsSchema';
+import {
+	GTD_ARRAY_KEYS,
+	GTD_SCALAR_KEYS,
+	LOGIN_SESSION_KEYS,
+	PERSIST_OMIT_KEYS,
+	migrateSettingsSchema,
+	validateSettingsData,
+} from '@/settingsSchema';
 import { migrateSyncedLists } from '@/syncScope';
 
-/** GTD arrays that must not be replaced by empty in-memory defaults when disk still has data. */
-export const GTD_ARRAY_KEYS = [
-	'syncedLists',
-	'tagListMappings',
-	'syncScopeFolders',
-	// GTD-ARRAY-KEYS (#213): status→list table from #182 is user config and must survive the
-	// same login / upgrade / early-save races as tagListMappings.
-	'statusListMappings',
-] as const;
-
-/**
- * Scalars restored from disk when memory still equals DEFAULT (upgrade / early-save race).
- * SyncTag is intentionally omitted: empty means pull ALL and must be persistable when the
- * owner clears Pull filter tag (BUG-SYNC-TAG-CLEAR / stuck «укук»).
- */
-const GTD_SCALAR_KEYS: (keyof ITickTickSyncSettings)[] = [
-	'TickTickTasksFilePath',
-	'projectsFolder',
-	'projectsListName',
-	'newTasksFile',
-	'projectTemplatePath',
-	'projectsListId',
-	'defaultProjectId',
-	'defaultProjectName',
-	'gtdStageVia',
-];
-
-/** Session / login fields that may be updated before loadSettings finishes. */
-export const LOGIN_SESSION_KEYS = [
-	'token',
-	'inboxID',
-	'inboxName',
-	'checkPoint',
-	'username',
-	'password',
-	'baseURL',
-] as const;
+export { GTD_ARRAY_KEYS, LOGIN_SESSION_KEYS } from '@/settingsSchema';
 
 /** Merge on-disk data.json with defaults; user keys always win over DEFAULT_SETTINGS. */
 export function mergeSettingsWithDefaults(data: Record<string, unknown>): ITickTickSyncSettings {
 	const migrated = migrateSyncedLists(data as { syncedLists?: unknown; SyncProject?: unknown });
-	const merged = { ...DEFAULT_SETTINGS, ...migrated } as ITickTickSyncSettings;
+	const schemaMigrated = migrateSettingsSchema(migrated as Record<string, unknown>);
+	const validated = validateSettingsData(schemaMigrated).values;
+	const merged = { ...DEFAULT_SETTINGS, ...validated } as ITickTickSyncSettings;
 	return preserveGtdFromDisk(merged, data);
 }
 
@@ -140,8 +114,6 @@ export function hydrateSettingsFromDisk(
 	const merged = mergeSettingsWithDefaults(disk);
 	return overlayLoginSession(merged, memory);
 }
-
-const PERSIST_OMIT_KEYS = ['fileMetadata', 'TickTickTasksData', '__migratedDBData'] as const;
 
 /**
  * Build the object written to data.json: start from on-disk keys (survives partial in-memory state on upgrade),

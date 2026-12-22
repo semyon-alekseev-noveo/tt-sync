@@ -51,6 +51,7 @@ describe('migratePersistedSettingsData (#66 data.json migrations)', () => {
 		expect(out.tagAndOr).toBe(0);
 		expect(out.__migratedDBData).toBeUndefined();
 		expect(out.version).toBe('2.0.10');
+		expect(out.settingsSchemaVersion).toBe(1);
 	});
 
 	it('keeps version and skips the notable-changes modal when already current', async () => {
