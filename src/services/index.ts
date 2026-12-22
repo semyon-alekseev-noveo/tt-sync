@@ -4,7 +4,6 @@ import { obsidianNotifier, obsidianSettingsPort } from '@/ports';
 import { loadPluginWrites } from '@/utils/editedSince';
 import { shouldBackupToday } from '@/backupPolicy';
 import type { PluginContext } from '@/pluginContext';
-import { Tick } from '@/api';
 import { getDefaultFolder, getSettings, updateSettings } from '@/settings';
 import { doWithLock } from '@/utils/locks';
 import { SyncMan } from '@/services/syncModule';
@@ -16,7 +15,8 @@ import log from '@/utils/logger';
 import { OrphanTaskModal, type OrphanItem } from '@/modals/OrphanTaskModal';
 import type { SyncTrigger } from '@/services/SyncActivityIndicator';
 import type { ITask } from '@/api/types/Task';
-import { getTick } from '@/api/tick_singleton_factory'
+import { getTickClient } from '@/providers/ticktick';
+import type { ServiceApi } from '@/providers/ports';
 import { createSyncRunContext, type SyncRunContext } from '@/sync/SyncRunContext';
 import { SyncOrchestrator } from '@/sync/SyncOrchestrator';
 import { runSyncFilesPass } from '@/sync/phases/syncFilesPass';
@@ -41,7 +41,7 @@ export class TickTickService {
 	initialized: boolean = false;
 	plugin: PluginContext;
 	tickTickSync!: SyncMan;
-	api?: Tick;
+	api?: ServiceApi;
 	fileOperation?: FileOperation;
 
 	constructor(
@@ -63,7 +63,7 @@ export class TickTickService {
 				//TODO re login or ask user?
 			}
 
-			this.api = getTick({
+			this.api = getTickClient({
 				baseUrl: getSettings().baseURL,
 				token: token,
 				checkPoint: getSettings().checkPoint
@@ -92,7 +92,7 @@ export class TickTickService {
 	async login(baseUrl: string, username: string, password: string):
 		Promise<{ inboxId: string; token: string } | null> {
 		try {
-			const api = getTick({
+			const api = getTickClient({
 				username: username,
 				password: password,
 				baseUrl: baseUrl,
@@ -103,7 +103,7 @@ export class TickTickService {
 			const result = await api.login();
 			let error: { operation: string, statusCode: string, errorMessage: string };
 			if (!result) {
-				error = api.lastError as { operation: string; statusCode: string; errorMessage: string; };
+				error = api.lastError as unknown as { operation: string, statusCode: string, errorMessage: string };
 				const errorString = 'Login Failed. ' + JSON.stringify(error.errorMessage, null, 4);
 				new Notice(errorString, 5000);
 				log.error("Login Fail!: ", errorString);
@@ -169,7 +169,7 @@ export class TickTickService {
 				if (t) { t.sortOrder = sortOrder; await this.plugin.taskRepository.upsertTask(t, path, Date.now()); }
 			}
 		}
-		if (upd.length) { await this.plugin.tickTickRestAPI?.api?.setSortOrders(upd); log.info(`Subtask order pushed for ${upd.length} task(s) in ${path}`); }
+		if (upd.length) { await this.plugin.tickTickRestAPI?.api?.setSortOrders?.(upd); log.info(`Subtask order pushed for ${upd.length} task(s) in ${path}`); }
 	}
 
 	/** TickTick -> Obsidian: reorder sibling lines to TickTick sortOrder (files not edited locally). */

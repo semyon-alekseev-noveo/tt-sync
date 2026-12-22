@@ -5,6 +5,10 @@ import type { IProject, ISections } from './types/Project';
 import type { ITask } from './types/Task';
 import type { ITag } from './types/Tag';
 import type { ITaskComment } from './types/TaskComment';
+import type { IBatch } from './types/Batch';
+export type { IBatch } from './types/Batch';
+import { TickTickPullError } from './errors';
+export { TickTickPullError } from './errors';
 import { API_ENDPOINTS } from './utils/get-api-endpoints';
 import log from '@/utils/logger';
 import { getSettings, updateSettings } from '@/settings';
@@ -58,15 +62,6 @@ interface IoptionsProps {
 	checkPoint?: number;
 }
 
-export interface IBatch {
-	checkPoint: number;
-	inboxId: string;
-	projectGroups: unknown[];
-	projectProfiles: unknown[];
-	syncTaskBean: unknown;
-	tags: unknown[];
-}
-
 interface UpdatePayload {
 	add: unknown[];
 	addAttachments: unknown[];
@@ -77,12 +72,6 @@ interface UpdatePayload {
 }
 
 /** Pull could not read the TickTick delta. Callers must not treat this as an empty change set. */
-export class TickTickPullError extends Error {
-	constructor(message: string) {
-		super(message);
-		this.name = 'TickTickPullError';
-	}
-}
 
 export class Tick {
 	username: string | undefined;
