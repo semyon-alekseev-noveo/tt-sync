@@ -27,6 +27,7 @@ import { type Editor, MarkdownView, Notice, Plugin } from 'obsidian';
 import { installWriteTraceWatch } from '@/services/writeTrace';
 
 import { getSettings, mergeDeviceLists, updateSettings } from './settings';
+import { buildSmokeSnapshot } from '@/smokeSnapshot';
 import { formatPluginLoadedNotice, formatSyncResultNotice, type SyncRunResult } from '@/sync/result';
 import { confirmFmtOffSyncBeforeRun } from '@/sync/fmtOffWarn';
 import { isAutomaticSyncEnabled } from '@/sync/syncEnabled';
@@ -115,6 +116,22 @@ export default class TickTickSync extends Plugin implements PluginContext {
 	settingsReady = false;
 	private settingsLoadPromise: Promise<void> | null = null;
 	private syncUiRegistered = false;
+
+	/**
+	 * QA-6 (#380) — read-only runtime snapshot for the Obsidian smoke harness.
+	 * Exposes only non-secret state (never token/password/cookies).
+	 */
+	getSmokeSnapshot() {
+		return buildSmokeSnapshot({
+			settings: getSettings(),
+			manifest: this.manifest,
+			settingsReady: this.settingsReady,
+			syncRunning: this.syncRunning,
+			activeFile: this.app.workspace.getActiveFile()?.path ?? null,
+			eventHandlerRegistered: !!this.eventHandlerService,
+			serviceInitialized: !!this.service?.initialized,
+		});
+	}
 
 	onload() {
 		// addSettingTab must run synchronously in onload; awaiting loadSettings first left no gear if loadData hung.
