@@ -4,9 +4,8 @@ import type { TickTickRestAPI } from '@/services/TicktickRestAPI';
 import { mergeDeviceLists } from '@/settings';
 import { obsidianSettingsPort, type SettingsPort } from '@/ports';
 import { defaultStorePorts, type StorePorts } from '@/repositories/defaults';
+import type { SyncRunContext } from '@/sync/SyncRunContext';
 import log from '@/utils/logger';
-
-let syncing = false;
 
 export async function syncTickTickWithDexie(
 	ticktickRestApi: TickTickRestAPI,
@@ -14,9 +13,10 @@ export async function syncTickTickWithDexie(
 	pull?: PullApplyOptions,
 	settings: SettingsPort = obsidianSettingsPort,
 	stores: StorePorts = defaultStorePorts,
+	ctx?: SyncRunContext,
 ) {
-	if (syncing) return;
-	syncing = true;
+	if (ctx?.pullInFlight) return;
+	if (ctx) ctx.pullInFlight = true;
 
 	try {
 		log.debug("[TickTickSync] sync started");
@@ -60,6 +60,6 @@ log.debug("[TickTickSync] pulled", pulled);
 		});
 		throw err;
 	} finally {
-		syncing = false;
+		if (ctx) ctx.pullInFlight = false;
 	}
 }

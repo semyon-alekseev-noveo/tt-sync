@@ -6,12 +6,7 @@
  * Phase extraction PRs will take `SyncRunContext` as the first argument.
  */
 import type { IProject } from '@/api/types/Project';
-import type { GuardedPull } from '@/sync/deletionGuardRun';
-import {
-	isPendingMarkerTaskId,
-	prunePendingMarkerTaskIds,
-	registerPendingMarkerTaskId,
-} from '@/sync/vault-io';
+import type { GuardedPull } from '@/sync/guardedPull';
 import type { SyncPerfTrigger } from '@/sync/perf';
 
 /** Names match `timePhase` in `TickTickService.synchronizationInner`. */
@@ -61,9 +56,14 @@ export interface SyncRunContext {
 	 */
 	skipOrphanVaultLineDeletes: boolean;
 
+	/** Reentrancy guard for the pull phase (replaces module-global `syncing`). */
+	pullInFlight: boolean;
+
 	/** Task ids created/updated in TT before `%%[ticktick_id:: …]%%` is in the vault. */
 	registerPendingMarker(taskId: string): void;
 	isPendingMarker(taskId: string): boolean;
+	pendingMarkerCount(): number;
+	clearPendingMarkers(): void;
 	reconcilePendingMarkers(
 		present: (ids: string[]) => Promise<Map<string, string>>,
 	): Promise<void>;
@@ -80,6 +80,7 @@ function nextSyncId(prefix: string): string {
 
 export function createSyncRunContext(options: CreateSyncRunContextOptions): SyncRunContext {
 	const syncId = nextSyncId(options.syncIdPrefix ?? 'sync');
+	const pendingMarkers = new Set<string>();
 	const ctx: SyncRunContext = {
 		syncId,
 		trigger: options.trigger,
@@ -89,19 +90,50 @@ export function createSyncRunContext(options: CreateSyncRunContextOptions): Sync
 		guardedPull: undefined,
 		locallyEdited: new Set(),
 		skipOrphanVaultLineDeletes: false,
+		pullInFlight: false,
 
 		registerPendingMarker(taskId: string) {
-			registerPendingMarkerTaskId(taskId);
+			if (taskId) pendingMarkers.add(taskId.toLowerCase());
 		},
 		isPendingMarker(taskId: string) {
-			return isPendingMarkerTaskId(taskId);
+			return pendingMarkers.has(taskId.toLowerCase());
+		},
+		pendingMarkerCount() {
+			return pendingMarkers.size;
+		},
+		clearPendingMarkers() {
+			pendingMarkers.clear();
 		},
 		async reconcilePendingMarkers(present) {
-			await prunePendingMarkerTaskIds(present);
+			if (pendingMarkers.size === 0) return;
+			const ids = [...pendingMarkers];
+			const where = await present(ids);
+			for (const id of ids) {
+				if (where.has(id.toLowerCase())) pendingMarkers.delete(id.toLowerCase());
+			}
 		},
 		resetLifecycle() {
 			this.guardedPull = undefined;
+			this.pullInFlight = false;
 		},
 	};
 	return ctx;
+}
+
+let activeRunContext: SyncRunContext | null = null;
+
+/** Active run context for legacy helpers (`registerPendingMarkerTaskId`) (ARCH-3). */
+export function getActiveSyncRunContext(): SyncRunContext | null {
+	return activeRunContext;
+}
+
+/** Bind a run-scoped context while the orchestrator executes phases. */
+export async function withSyncRunContext<T>(ctx: SyncRunContext, fn: () => Promise<T>): Promise<T> {
+	const previous = activeRunContext;
+	activeRunContext = ctx;
+	try {
+		return await fn();
+	} finally {
+		activeRunContext = previous;
+	}
 }

@@ -1,5 +1,6 @@
 import { TFile } from 'obsidian';
 import type { ITask } from '@/api/types/Task';
+import type { GuardedPull } from '@/sync/guardedPull';
 import { MassDeleteGuardModal } from '@/modals/MassDeleteGuardModal';
 import type { NotifierPort, SettingsPort } from '@/ports';
 import { defaultStorePorts, type StorePorts } from '@/repositories/defaults';
@@ -33,14 +34,7 @@ import log from '@/utils/logger';
 import type { TickTickRestAPI } from '@/services/TicktickRestAPI';
 import type { PluginContext } from '@/pluginContext';
 
-export interface GuardedPull {
-	applyDeletions: boolean;
-	advanceCheckpoint: boolean;
-	prefetched?: { update: ITask[]; delete: string[] };
-	restoreCheckpoint?: number;
-	/** BUG-208-REMATCH: write these Dexie tasks back into vault lines (no TT delete). */
-	rematch?: PlannedDeletion[];
-}
+export type { GuardedPull } from '@/sync/guardedPull';
 
 export interface DeletionGuardPorts {
 	settings: SettingsPort;
