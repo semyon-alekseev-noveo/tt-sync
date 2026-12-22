@@ -59,6 +59,22 @@ describe('RISK-OPEN-FILE-EDIT', () => {
 		scheduler.dispose();
 	});
 
+	it('TP-EDITOR-TYPE-DURING-PUSH: typing during the quiet period defers the 5s push and an unfinished caret line is skipped', () => {
+		vi.useFakeTimers();
+		const push = vi.fn();
+		const scheduler = createActiveFilePushScheduler({ debounceMs: 5000, push });
+		scheduler.notify('notes/a.md');
+		vi.advanceTimersByTime(3000);
+		scheduler.notify('notes/a.md'); // user is still typing
+		vi.advanceTimersByTime(3000);
+		expect(push).not.toHaveBeenCalled();
+		vi.advanceTimersByTime(2000);
+		expect(push).toHaveBeenCalledTimes(1);
+		expect(planActiveFilePush({ ...ready, caretLine: 4, caretTitle: '%%', caretRaw: '- [ ] %%' }))
+			.toEqual({ push: true, skipLines: [4], retryAfterSync: false });
+		scheduler.dispose();
+	});
+
 	it('AF-GTD-TAG-ADD: vault.modify can use a shorter quiet period', () => {
 		vi.useFakeTimers();
 		const push = vi.fn();

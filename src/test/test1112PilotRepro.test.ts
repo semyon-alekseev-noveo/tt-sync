@@ -53,7 +53,7 @@ describe('test-11-12 pilot repro', () => {
 		expect(vaultHasUnpushedCommentThreads(lines, [], maps, 0)).toBe(true);
 	});
 
-	it('syncAbyssCommentsToTickTick pushes both vault threads when API empty and maps stale', async () => {
+	it('PILOT-GATE-TEST-11-12: syncAbyssCommentsToTickTick pushes both vault threads when API empty and maps stale', async () => {
 		const S = getSettings() as Record<string, unknown>;
 		Object.assign(S, { syncNotes: true, abyssTasksFormat: true, syncAbyssCommentsViaApi: true });
 		// BUG-COMMENT-STALE-MAPS: several mapped ids gone → re-push both (not single-miss TT-DELETE).

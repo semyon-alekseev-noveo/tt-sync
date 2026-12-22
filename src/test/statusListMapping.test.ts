@@ -139,6 +139,26 @@ describe('UX-STATUS-MAP push via convertLineToTask', () => {
 		Object.assign(S, { abyssTasksFormat: false, tagListMappings: [], statusListMappings: [] });
 	});
 
+	it('AF-TAG-MAP-STAGE-GUARD: status→list SoT strips #gtd/next; tagMappings cannot rescue it or move the list', async () => {
+		const S = (getSettings as unknown as () => Record<string, unknown>)();
+		Object.assign(S, {
+			noteDelimiter: '', fileLinksInTickTick: 'noLink', stopInjectingTickTickTag: true,
+			abyssTasksFormat: true, syncNoteContextTags: false, tagMappings: [{ obsidian: 'gtd/next', ticktick: 'next' }],
+			tagListMappings: TAG_MAP, statusListMappings: STATUS_MAP, syncNotes: false, gtdStageVia: 'list',
+		});
+		const id = 'abcdefabcdefabcdefabcdef';
+		const line = `- [ ] still inbox #gtd/next %%[ticktick_id:: ${id}]%%`;
+		const parser = mkParser('inbox', 'inbox');
+		const fm = { getTaskItems: () => [], getTaskRecord: () => ({ task: line, parentId: '', taskLines: [] }) };
+		const task = await parser.convertLineToTask(line, 0, 'p.md', fm as never, null);
+		expect(task.projectId).toBe('inbox');
+		expect(task.tags).not.toContain('next');
+		expect(task.tags).not.toContain('gtd-next');
+		expect((task as { __stripStageTagsRewrite?: boolean }).__stripStageTagsRewrite).toBe(true);
+		expect(stripAllStageTags(line, TAG_MAP)).not.toMatch(/gtd\/next/);
+		Object.assign(S, { abyssTasksFormat: false, tagMappings: [], tagListMappings: [], statusListMappings: [] });
+	});
+
 	it('UX-STATUS-MAP-4: [-] keeps saved list', async () => {
 		const S = (getSettings as unknown as () => Record<string, unknown>)();
 		Object.assign(S, {

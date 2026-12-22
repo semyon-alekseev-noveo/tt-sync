@@ -435,6 +435,33 @@ describe('ID-CHAIN #230 Reset + dual-zero', () => {
 		expect(isRestoreShapedHold(postRefill)).toBe(true);
 	});
 
+	it('ID-EMPTY-VAULT-NO-TT-WIPE: markers stripped while Dexie+TT live holds empty-vault; no Apply, skip leaves TT, Rebind only with candidates', () => {
+		const planned = planVaultTaskDeletions({
+			tasks: [
+				{ taskId: 'live-a', title: 'A', file: '10 Projects/p.md', inPushScope: true },
+				{ taskId: 'live-b', title: 'B', file: '10 Projects/p.md', inPushScope: true },
+			],
+			presentIds: new Set(),
+			untrustedFiles: new Set(),
+			indexIncomplete: false,
+		});
+		expect(planned).toHaveLength(2);
+		const decision = evaluateMassDeleteGuard(planned, side({
+			vaultTrackedCount: 0,
+			dexieTaskCount: 2,
+		}), cfg);
+		expect(decision.block).toBe(true);
+		expect(decision.reason).toBe('empty-vault');
+		// Skip never applies a TickTick wipe and does not advance the checkpoint.
+		expect(pullOptionsForMode('skip')).toEqual({ applyDeletions: false, advanceCheckpoint: false });
+		expect(deletionConfirmModeOf('skip', decision.block)).toBe('skip');
+		// Rebind is offered only when destination vault notes can be rebound.
+		expect(canOfferRematch(planned)).toBe(true);
+		expect(rematchCandidates(planned)).toHaveLength(2);
+		expect(canOfferRematch([])).toBe(false);
+		expect(rematchCandidates([])).toEqual([]);
+	});
+
 	it('ID-DUALZERO-VAULT-DEXIE-EMPTY: no Dexie rows → no vault→TT plan; invented deletes blocked empty-dexie', () => {
 		expect(planVaultTaskDeletions({
 			tasks: [],

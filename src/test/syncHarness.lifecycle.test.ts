@@ -111,7 +111,7 @@ describe('QA-2 sync harness — lifecycle invariants', () => {
 		await world.assertInvariants();
 	});
 
-	it('deletes the TickTick task when its vault line is removed and confirmed, then stays converged', async () => {
+	it('DEL-1: deletes the TickTick task when its vault line is removed and confirmed, then stays converged', async () => {
 		await world.addNote('notes/tasks.md', '- [ ] keep\n- [ ] remove me\n');
 		expect(await world.sync()).toEqual({ ok: true });
 		const removeId = world.tt.activeTasks().find(task => task.title === 'remove me')!.id;
