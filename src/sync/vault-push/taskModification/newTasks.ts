@@ -7,7 +7,6 @@ import {
 	type EditorPosition,
 	type MarkdownFileInfo,
 	MarkdownView,
-	Notice,
 	TFile,
 	TFolder
 } from 'obsidian';
@@ -15,15 +14,18 @@ import type { ITask } from '@/api/types/Task';
 import { NewFileMap } from '@/services/NewFileMap';
 import { commitVaultText, registerPendingMarkerTaskId, syncCachedRead } from '@/sync/vault-io';
 import { getSettings } from '@/settings';
+import { obsidianNotifier } from '@/ports';
+import { runNoticeCommands } from '@/sync/planners/executor';
+import {
+	planNewTaskCreatedNotice,
+	planNewTaskErrorNotice,
+	planNewTaskSkippedNotice,
+} from '@/sync/planners/taskModificationPlanners';
 import { mayPushTickTickReactively } from '@/sync/syncEnabled';
 import { isPathInPushScope } from '@/syncScope';
 import log from '@/utils/logger';
 import type { TaskModificationDetector } from '@/sync/vault-push/taskModification/TaskModificationDetector';
-import {
-	formatTaskCreatedNotice,
-	formatTaskCreateSkippedNotice,
-	formatTaskReattachedNotice,
-} from '@/ui/notices/taskLifecycleNotices';
+
 import {
 	decideSameTitleCreate,
 	sameTitleParentKey,
@@ -107,7 +109,7 @@ export class TaskModificationNewTasks {
 					log.warn(
 						`Skipping TickTick create for «${currentTask.title}» (${decision.reason})`,
 					);
-					new Notice(formatTaskCreateSkippedNotice(currentTask.title, decision.reason), 10000);
+					runNoticeCommands(planNewTaskSkippedNotice(currentTask.title, decision.reason), obsidianNotifier);
 					return;
 				}
 				const orphan = decision.action === 'reattach' ? decision.task : undefined;
@@ -131,10 +133,9 @@ export class TaskModificationNewTasks {
 				}
 
 				// UX-NOTICE-REATTACH: orphan path must not say «created»
-				new Notice(
-					orphan
-						? formatTaskReattachedNotice(newTask.title, newTask.id)
-						: formatTaskCreatedNotice(newTask.title, newTask.id),
+				runNoticeCommands(
+					planNewTaskCreatedNotice(!!orphan, newTask.title, newTask.id),
+					obsidianNotifier,
 				);
 
 				// If task was created as completed, close it in TickTick
@@ -177,17 +178,7 @@ export class TaskModificationNewTasks {
 				log.error('Error adding task:', error);
 				log.error(`The error occurred in file: ${fileMap.getFilePath()}`);
 				// BUG-CREATE-MATCH-UNDEF: after a successful TT create, never claim «not modified».
-				if (createdRemote) {
-					new Notice(
-						`TickTick task created but vault marker/hash update failed: ${error instanceof Error ? error.message : String(error)}`,
-						8000,
-					);
-				} else {
-					new Notice(
-						`Failed to add task to TickTick: ${error instanceof Error ? error.message : String(error)}. The task was not modified.`,
-						8000
-					);
-				}
+				runNoticeCommands(planNewTaskErrorNotice(error, createdRemote), obsidianNotifier);
 			}
 		}
 	}

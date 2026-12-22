@@ -17,6 +17,13 @@ import type { PluginContext } from '@/pluginContext';
 import type { ITask } from '@/api/types/Task';
 import type { FileTaskQueriesPort } from '@/repositories/ports';
 import { obsidianNotifier, obsidianSettingsPort, type NotifierPort, type SettingsPort } from '@/ports';
+import { runNoticeCommands } from '@/sync/planners/executor';
+import {
+	planBackupErrorNotice,
+	planBackupSavedNotice,
+	planTaskClosedNotice,
+	planTaskReopenedNotice,
+} from '@/sync/planners/taskOperationsPlanners';
 import { syncRead } from '@/sync/vault-io';
 import log from '@/utils/logger';
 
@@ -45,7 +52,7 @@ export class TaskOperationsService {
 			if (!projectId) { throw new Error('Project ID not found'); }
 			await this.plugin.tickTickRestAPI?.CloseTask(taskId, projectId);
 			await this.plugin.saveSettings();
-			this.notifier.info(`Task ${taskId} is closed.`);
+			runNoticeCommands(planTaskClosedNotice(taskId), this.notifier);
 		} catch (error) {
 			log.error('Error closing task:', error);
 			throw error;
@@ -62,7 +69,7 @@ export class TaskOperationsService {
 			await this.plugin.tickTickRestAPI?.OpenTask(taskId, projectId);
 			await this.plugin.fileOperation.uncompleteTaskInTheFile(taskId);
 			await this.plugin.saveSettings();
-			this.notifier.info(`Task ${taskId} is reopened.`);
+			runNoticeCommands(planTaskReopenedNotice(taskId), this.notifier);
 		} catch (error) {
 			log.error('Error opening task:', error);
 			throw error;
@@ -194,7 +201,7 @@ export class TaskOperationsService {
 			for (const taskId of taskIds) {
 				await this.plugin.fileOperation.completeTaskInTheFile(taskId);
 				await this.plugin.taskRepository.closeTask(taskId);
-				this.notifier.info(`Task ${taskId} is closed.`);
+				runNoticeCommands(planTaskClosedNotice(taskId), this.notifier);
 			}
 
 			await this.plugin.saveSettings();
@@ -212,7 +219,7 @@ export class TaskOperationsService {
 			for (const taskId of taskIds) {
 				await this.plugin.fileOperation.uncompleteTaskInTheFile(taskId);
 				await this.plugin.taskRepository.reopenTask(taskId);
-				this.notifier.info(`Task ${taskId} is reopened.`);
+				runNoticeCommands(planTaskReopenedNotice(taskId), this.notifier);
 			}
 
 			await this.plugin.saveSettings();
@@ -242,11 +249,11 @@ export class TaskOperationsService {
 
 			if (bkupData) {
 				await this.app.vault.create(filename, bkupData);
-				this.notifier.info(`TickTick backup saved: ${filename}`);
+				runNoticeCommands(planBackupSavedNotice(filename), this.notifier);
 			}
 		} catch (error) {
 			log.error('An error occurred while creating TickTick backup:', error);
-			this.notifier.error('An error occurred while creating TickTick backup: ' + (error instanceof Error ? error.message : String(error)), 5000);
+			runNoticeCommands(planBackupErrorNotice(error), this.notifier);
 			throw error;
 		}
 	}

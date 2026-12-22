@@ -10,6 +10,13 @@ import type { TickTickService } from '@/services/index';
 import type { PendingTickTickDeletion } from '@/services/TaskModificationDetector';
 import type { SyncRunContext } from '@/sync/SyncRunContext';
 import type { NotifierPort, SettingsPort } from '@/ports';
+import { runNoticeCommands } from '@/sync/planners/executor';
+import {
+	planCancelDuplicateResolutionNotice,
+	planDuplicateCheckErrorNotice,
+	planDuplicateLineNotice,
+	planTasksNotFoundNotice,
+} from '@/sync/planners/syncFilesPlanners';
 import { runVaultDeletionPhase } from '@/sync/lifecycle/runVaultDeletionPhase';
 import { assessDualStoreDrift, formatDualStoreDriftLog } from '@/sync/dualStoreDrift';
 import { commitVaultText, syncCachedRead } from '@/sync/vault-io';
@@ -85,7 +92,7 @@ export async function runSyncFilesPass(
 				if (original != null) await commitVaultText(plugin.app, f, original, c.text);
 				const msg = `TickTickSync: duplicated task line(s) in ${c.path} detached from ${c.ids.join(', ')} — they will sync as new tasks.`;
 				log.warn(msg);
-				notifier.warn(msg, 8000);
+				runNoticeCommands(planDuplicateLineNotice(c.path, c.ids), notifier);
 			}
 		}
 	} catch (e) {
@@ -151,7 +158,7 @@ export async function runSyncFilesPass(
 
 			if (!resolved) {
 				log.warn('User cancelled duplicate resolution. Sync aborted.');
-				notifier.error('Sync aborted. Please fix duplicates manually in metadata to prevent data corruption.', 10000);
+				runNoticeCommands(planCancelDuplicateResolutionNotice(), notifier);
 				return;
 			}
 
@@ -160,7 +167,7 @@ export async function runSyncFilesPass(
 		}
 	} catch (error) {
 		log.error(error);
-		notifier.error(`Duplicate check failed: ${error instanceof Error ? error.message : String(error)}`, 5000);
+		runNoticeCommands(planDuplicateCheckErrorNotice(error), notifier);
 		return;
 	}
 
@@ -247,7 +254,7 @@ export async function runSyncFilesPass(
 						}
 					}
 				} else {
-					notifier.info('Tasks not found on TickTick will not be deleted.', 5000);
+					runNoticeCommands(planTasksNotFoundNotice(), notifier);
 				}
 			}
 		});

@@ -37,9 +37,14 @@ describe('UX-NOTICE-REATTACH', () => {
 			join(__dirname, '../sync/vault-push/taskModification/newTasks.ts'),
 			'utf8',
 		);
-		expect(src).toContain('formatTaskReattachedNotice');
-		expect(src).toContain('formatTaskCreatedNotice');
-		expect(src).toMatch(/orphan\s*\?\s*formatTaskReattachedNotice/);
+		const planner = readFileSync(
+			join(__dirname, '../sync/planners/taskModificationPlanners.ts'),
+			'utf8',
+		);
+		expect(src).toContain('planNewTaskCreatedNotice(!!orphan');
+		expect(planner).toContain('formatTaskReattachedNotice');
+		expect(planner).toContain('formatTaskCreatedNotice');
+		expect(planner).toMatch(/orphan\s*\?\s*formatTaskReattachedNotice/);
 		expect(src).not.toMatch(/New task created:/);
 	});
 });
