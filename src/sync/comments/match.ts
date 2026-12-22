@@ -1,7 +1,7 @@
 import type { ITaskComment } from '@/api/types/TaskComment';
 import type { AbyssCommentThread } from '@/abyssFormat';
 import { commentFingerprint, extractAbyssCommentThreads } from '@/abyssFormat';
-import type { TaskCommentMap } from '@/db/schema';
+import type { TaskCommentMap } from '@/repositories/types';
 import {
 	normalizedCommentKey,
 	normalizedKeysFromRemote,

@@ -4,7 +4,8 @@
  */
 
 import { App } from 'obsidian';
-import { db } from '@/db/dexie';
+import { defaultStorePorts } from '@/repositories/defaults';
+import type { FileRepositoryPort } from '@/repositories/ports';
 import { FolderSyncService } from '@/services/FolderSyncService';
 import { obsidianNotifier, obsidianSettingsPort, type NotifierPort, type SettingsPort } from '@/ports';
 import log from '@/utils/logger';
@@ -18,6 +19,7 @@ export class FolderMigrationService {
 		folderSyncService: FolderSyncService,
 		private readonly settings: SettingsPort = obsidianSettingsPort,
 		private readonly notifier: NotifierPort = obsidianNotifier,
+		private readonly files: FileRepositoryPort = defaultStorePorts.files,
 	) {
 		this.app = app;
 		this.folderSyncService = folderSyncService;
@@ -100,7 +102,7 @@ export class FolderMigrationService {
 
 		try {
 			// Get all files from database
-			const allFiles = await db.files.toArray();
+			const allFiles = await this.files.getAllFiles();
 
 			for (const fileRecord of allFiles) {
 				// Skip files without defaultProjectId (user-managed)
@@ -175,13 +177,13 @@ export class FolderMigrationService {
 	 */
 	async markFileAsUserManaged(filepath: string): Promise<void> {
 		try {
-			const fileRecord = await db.files.get(filepath);
+			const fileRecord = await this.files.getFile(filepath);
 			if (fileRecord) {
-				await db.files.update(filepath, { managedByPlugin: false });
+				await this.files.updateFile(filepath, { managedByPlugin: false });
 				log.info(`Marked file ${filepath} as user-managed`);
 			} else {
 				// Create a new record
-				await db.files.put({
+				await this.files.putFile({
 					path: filepath,
 					managedByPlugin: false
 				});
@@ -198,9 +200,9 @@ export class FolderMigrationService {
 	 */
 	async markFileAsPluginManaged(filepath: string): Promise<void> {
 		try {
-			const fileRecord = await db.files.get(filepath);
+			const fileRecord = await this.files.getFile(filepath);
 			if (fileRecord) {
-				await db.files.update(filepath, { managedByPlugin: true });
+				await this.files.updateFile(filepath, { managedByPlugin: true });
 				log.info(`Marked file ${filepath} as plugin-managed`);
 			}
 		} catch (error) {

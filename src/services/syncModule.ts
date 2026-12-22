@@ -17,8 +17,7 @@ import { TaskDeletionModal, type DeletionItem } from '@/modals/TaskDeletionModal
 import { getSettings } from '@/settings';
 import { NewFileMap, type ITaskItemRecord } from '@/services/NewFileMap';
 import log from '@/utils/logger';
-import { db } from "@/db/dexie";
-import { getAllProjects } from '@/db/projects';
+import { defaultStorePorts, type StorePorts } from '@/repositories/defaults';
 import { isPathInPushScope, normalizeSyncTag, resolveSyncedListIds, taskMatchesSyncLimit, type TaskSyncLimitOptions } from '@/syncScope';
 import { timePhase } from '@/sync/perf';
 import { commitVaultText, readNoteForWrite } from '@/sync/vault-io';
@@ -29,7 +28,11 @@ export class SyncMan {
 	private readonly plugin: PluginContext;
 
 
-	constructor(app: App, plugin: PluginContext) {
+	constructor(
+		app: App,
+		plugin: PluginContext,
+		private readonly stores: StorePorts = defaultStorePorts,
+	) {
 		this.app = app;
 		this.plugin = plugin;
 	}
@@ -53,10 +56,9 @@ export class SyncMan {
 			}
 
 			if (allResources.projectGroups) {
-				await db.projectGroups.clear();
-				await db.projectGroups.bulkPut(
+				await this.stores.projects.replaceProjectGroups(
 					(allResources.projectGroups as Array<{ id: string; group: IProjectGroup }>).map(
-						g => ({ id: g.group.id, group: g.group })
+						g => g.group
 					)
 				);
 			}
@@ -136,7 +138,7 @@ export class SyncMan {
 			// GTD scope: only allow-listed lists are pulled; empty syncedLists = nothing.
 			const syncedEntries = getSettings().syncedLists ?? [];
 			if (!syncedEntries.length) log.warn('syncedLists is empty: nothing is pulled from TickTick.');
-			const allowedListIds = resolveSyncedListIds(syncedEntries, await getAllProjects());
+			const allowedListIds = resolveSyncedListIds(syncedEntries, await this.stores.projects.getAllProjects());
 			tasksFromTickTic = tasksFromTickTic.filter(task => allowedListIds.has(task.projectId));
 
 			// this.dumpArray('== remote:', tasksFromTickTic);
@@ -444,7 +446,7 @@ export class SyncMan {
 		if (!isPathInPushScope(file_path)) {
 			return false;
 		}
-		const lists = await getAllProjects();
+		const lists = await this.stores.projects.getAllProjects();
 		const pushLimit: TaskSyncLimitOptions = {
 			syncTag: normalizeSyncTag(getSettings().SyncTag),
 			syncProject: getSettings().SyncProject?.trim() || undefined,

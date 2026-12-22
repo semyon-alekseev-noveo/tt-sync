@@ -1,8 +1,8 @@
 import { TFile } from 'obsidian';
 import type { ITask } from '@/api/types/Task';
-import { db } from '@/db/dexie';
 import { MassDeleteGuardModal } from '@/modals/MassDeleteGuardModal';
 import type { NotifierPort, SettingsPort } from '@/ports';
+import { defaultStorePorts, type StorePorts } from '@/repositories/defaults';
 import {
 	deletionConfirmModeOf,
 	evaluateMassDeleteGuard,
@@ -45,6 +45,7 @@ export interface GuardedPull {
 export interface DeletionGuardPorts {
 	settings: SettingsPort;
 	notifier: NotifierPort;
+	stores?: StorePorts;
 }
 
 export async function prepareDeletionGuard(
@@ -56,6 +57,7 @@ export async function prepareDeletionGuard(
 	ports: DeletionGuardPorts,
 ): Promise<GuardedPull> {
 	const settings = massDeleteSettingsFrom(ports.settings.snapshot());
+	const stores = ports.stores ?? defaultStorePorts;
 	const previousCheckpoint = api.checkpoint;
 	if (!settings.enabled) {
 		const decision = evaluateMassDeleteGuard([], {
@@ -68,12 +70,12 @@ export async function prepareDeletionGuard(
 		return { applyDeletions: true, advanceCheckpoint: true };
 	}
 
-	const syncMeta = await db.meta.get('sync');
+	const syncMeta = await stores.meta.getSyncMeta();
 	const since = pullDeltaCursor(syncMeta, fullSync);
 	const [scan, locals, maps, delta] = await Promise.all([
 		scanVaultForDeletionGuard(plugin.app),
-		db.tasks.toArray(),
-		db.taskCommentMaps.toArray().catch(() => []),
+		stores.tasks.loadAllLocalTasks(),
+		stores.comments.listAllCommentMaps().catch(() => []),
 		fetchPullDelta(api, syncMeta, fullSync),
 	]);
 	const live = locals.filter(row => !row.deleted && row.taskId);

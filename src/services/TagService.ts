@@ -1,5 +1,6 @@
 import type { ITag } from '@/api/types/Tag';
-import { db } from '@/db/dexie';
+import { defaultStorePorts } from '@/repositories/defaults';
+import type { TagRepositoryPort } from '@/repositories/ports';
 import log from '@/utils/logger';
 
 export class TagService {
@@ -7,9 +8,11 @@ export class TagService {
 	private labelLookup: Map<string, string> = new Map();
 	private nameToParent: Map<string, string | null> = new Map();
 
+	constructor(private readonly tags: TagRepositoryPort = defaultStorePorts.tags) {}
+
 	async loadFromDb(): Promise<void> {
 		try {
-			const localTags = await db.tags.toArray();
+			const localTags = await this.tags.getAllTags();
 			this.buildMaps(localTags.map(lt => lt.tag));
 		} catch (error) {
 			log.error('TagService: error loading from DB', error);
@@ -18,10 +21,7 @@ export class TagService {
 
 	async saveTags(tags: ITag[]): Promise<void> {
 		try {
-			await db.tags.clear();
-			if (tags.length > 0) {
-				await db.tags.bulkPut(tags.map(tag => ({ name: tag.name, tag })));
-			}
+			await this.tags.replaceTags(tags);
 			this.buildMaps(tags);
 		} catch (error) {
 			log.error('TagService: error saving tags', error);
@@ -87,7 +87,7 @@ export class TagService {
 			this.labelLookup.set(key, name);
 		}
 		try {
-			await db.tags.put({ name, tag: { name, label, parent, sortOrder: 0, sortType: '', color: '', etag: '' } });
+			await this.tags.putTag({ name, label, parent, sortOrder: 0, sortType: '', color: '', etag: '' });
 		} catch (error) {
 			log.error('TagService: error persisting tag', error);
 		}

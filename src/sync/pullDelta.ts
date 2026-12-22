@@ -1,5 +1,5 @@
 import type { ITask } from '@/api/types/Task';
-import type { SyncMeta } from '@/db/schema';
+import type { SyncMeta } from '@/repositories/types';
 import { deletionIdOf } from '@/sync/massDeleteGuard';
 
 export type PullDeletionItem = string | { id?: string; taskId?: string };

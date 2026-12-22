@@ -1,6 +1,6 @@
 import type { ITaskComment } from '@/api/types/TaskComment';
 import type { AbyssCommentThread } from '@/abyssFormat';
-import type { TaskCommentMap } from '@/db/schema';
+import type { TaskCommentMap } from '@/repositories/types';
 
 /** Canonical text key for matching vault ↔ TickTick (stamp stripped, whitespace normalized). */
 export type CommentContentKey = string;

@@ -10,16 +10,14 @@ import { markerName } from '@/taskParser';
 import { App, Notice, TFile, TFolder } from 'obsidian';
 import type { PluginContext } from '@/pluginContext';
 import type { ITask } from '@/api/types/Task';
-import type { LocalTask } from '@/db/schema';
+import type { LocalTask } from '@/repositories/types';
 import { vaultLineBehindTask } from '@/sync/vault-pull/vaultLineBehind';
 import { clearLocalLwwWins, consumeLocalLwwWin, defineLocalLwwRewrite, isLocalLwwRewrite } from '@/sync/localLwwWin';
-import { db } from "@/db/dexie";
 import { getSettings } from '@/settings';
 import { deletionConfirmMode, formatTtGoneDetachNotice } from '@/sync/massDeleteGuard';
 import { shouldPreserveVaultLinesOnRemoteDelete } from '@/sync/historicalVaultMarkers';
-import { getAllProjects } from '@/db/projects';
 import { tagsForCurrentList } from '@/listMapping';
-import { deleteFile, upsertFile } from '@/db/files';
+import { defaultStorePorts, type StorePorts } from '@/repositories/defaults';
 import { allowVaultUpdate, fileForNewTickTickTask, isListAllowed, isParkedVaultPath, listStubFilesEnabled, normalizeSyncTag, resolveSyncedListIds, taskMatchesSyncLimit, unmatchedEntries } from '@/syncScope';
 import { NOTE_CTX_PREFIX, PROJ_CTX_PREFIX } from '@/contextTags';
 import { FolderSyncService } from '@/services/FolderSyncService';
@@ -39,7 +37,12 @@ export class VaultSyncCoordinator {
 	private plugin: PluginContext;
 	private folderSyncService?: FolderSyncService;
 
-	constructor(app: App, plugin: PluginContext, folderSyncService?: FolderSyncService) {
+	constructor(
+		app: App,
+		plugin: PluginContext,
+		folderSyncService?: FolderSyncService,
+		private readonly stores: StorePorts = defaultStorePorts,
+	) {
 		this.app = app;
 		this.plugin = plugin;
 		this.folderSyncService = folderSyncService;
@@ -50,11 +53,11 @@ export class VaultSyncCoordinator {
 	 * Groups tasks by file and performs additions, updates, and deletions
 	 */
 	async syncVaultWithDatabase(): Promise<void> {
-		const tasks = await db.tasks.toArray();
+		const tasks = await this.stores.tasks.loadAllLocalTasks();
 		addCount('tasksTotal', tasks.length);
 		// GTD scope: only tasks of allow-listed lists are written to the vault. Empty = nothing.
 		const syncedEntries = getSettings().syncedLists ?? [];
-		const allLists = await getAllProjects();
+		const allLists = await this.stores.projects.getAllProjects();
 		const allowedListIds = resolveSyncedListIds(syncedEntries, allLists);
 		if (!syncedEntries.length) {
 			log.warn('syncedLists is empty: nothing is pulled from TickTick.');
@@ -221,9 +224,9 @@ export class VaultSyncCoordinator {
 
 		// Bulk update DB at the end
 		if (dbUpdates.length > 0) {
-			await db.transaction("rw", db.tasks, async () => {
+			await this.stores.uow.run(['tasks'], async () => {
 				for (const update of dbUpdates) {
-					await db.tasks.update(update.localId, update.changes);
+					await this.stores.tasks.updateLocalTask(update.localId, update.changes);
 				}
 			});
 			log.debug(`VaultSync: Updated ${dbUpdates.length} task records in DB`);
@@ -297,8 +300,8 @@ export class VaultSyncCoordinator {
 		// Use FolderSyncService if available (handles folder structure)
 		let targetFile: string | undefined;
 		if (this.folderSyncService && getSettings().keepProjectFolders) {
-			const projectRecord = await db.projects.get(task.projectId);
-			const projectName = projectRecord?.project?.name;
+			const projectRecord = await this.stores.projects.getProjectById(task.projectId);
+			const projectName = projectRecord?.name;
 			if (projectName) {
 				targetFile = await this.folderSyncService.getFilePathForTask(task, projectName);
 				log.debug(`Determined target file for task ${task.id}: ${targetFile}`);
@@ -321,14 +324,14 @@ export class VaultSyncCoordinator {
 
 		// Classic per-list mirror only when list stubs are enabled (UX-STUB-1).
 		if (!targetFile && listStubFilesEnabled() && task.projectId !== defaultProjectId) {
-			const rec = await db.projects.get(task.projectId);
-			const name = rec?.project?.name;
+			const rec = await this.stores.projects.getProjectById(task.projectId);
+			const name = rec?.name;
 			const list = name ? { id: task.projectId, name } : undefined;
 			if (list && isListAllowed(getSettings().syncedLists, list)) {
 				const folder = (getSettings().TickTickTasksFilePath || 'TickTick').replace(/^\/+|\/+$/g, '');
 				const safe = name!.replace(/[\\/:*?"<>|]/g, ' ').trim();
 				targetFile = `${folder}/${safe}.md`;
-				await upsertFile(targetFile, task.projectId);
+				await this.stores.files.upsertFile(targetFile, task.projectId);
 			}
 		}
 
@@ -344,7 +347,7 @@ export class VaultSyncCoordinator {
 	 * This handles multi-device sync scenarios where files arrive before DB is updated
 	 */
 	private async findTaskInUnassociatedFiles(taskId: string): Promise<string | undefined> {
-		const allFiles = await db.files.toArray();
+		const allFiles = await this.stores.files.getAllFiles();
 		const unassociatedFiles = allFiles.filter(f => !f.defaultProjectId);
 
 		for (const fileRecord of unassociatedFiles) {
@@ -613,10 +616,10 @@ export class VaultSyncCoordinator {
 	 */
 	private async ensureProjectFilesExist(): Promise<void> {
 		if (!listStubFilesEnabled()) return;
-		const allFileRecords = await db.files.toArray();
+		const allFileRecords = await this.stores.files.getAllFiles();
 		// Only allow-listed lists get (re-created) files; the Projects list lives in project notes.
 		const s = getSettings();
-		const lists = await getAllProjects();
+		const lists = await this.stores.projects.getAllProjects();
 		const managedFiles = allFileRecords.filter(f => {
 			if (!f.defaultProjectId) return false;
 			const list = lists.find(l => l.id === f.defaultProjectId);
@@ -633,7 +636,7 @@ export class VaultSyncCoordinator {
 			if (isParkedVaultPath(fileRecord.path)) {
 				log.info(`Dropping parked list-file mapping (no recreate): ${fileRecord.path}`);
 				try {
-					await deleteFile(fileRecord.path);
+					await this.stores.files.deleteFile(fileRecord.path);
 				} catch (error) {
 					log.error(`Error dropping parked file mapping ${fileRecord.path}:`, error);
 				}

@@ -15,16 +15,15 @@ import { stripFileLinks } from '@/projectScheme';
 import { App, MarkdownView, TFile, TFolder } from 'obsidian';
 import type { PluginContext } from '@/pluginContext';
 import type { ITask } from '@/api/types/Task';
-import type { FileTaskQueriesPort } from '@/repositories/ports';
+import type { FileTaskQueriesPort, ProjectRepositoryPort, TaskRepositoryPort } from '@/repositories/ports';
 import { TaskDeletionModal, type DeletionPromptResult } from '@/modals/TaskDeletionModal';
 import { obsidianNotifier, obsidianSettingsPort, type NotifierPort, type SettingsPort } from '@/ports';
+import { defaultStorePorts } from '@/repositories/defaults';
 import { syncCachedRead } from '@/sync/vault-io';
 import { isPathInPushScope } from '@/syncScope';
-import { db } from '@/db/dexie';
 import { classifyFileRead, deletionConfirmMode, obsidianSyncFileState } from '@/sync/massDeleteGuard';
 import { applyConfirmRematch } from '@/sync/confirmRematch';
 import { isNotebookProtectedFromVaultDelete, isNotebookTask } from '@/sync/notebookGuard';
-import { getProjectById } from '@/db/projects';
 import type { SyncRunContext } from '@/sync/SyncRunContext';
 import { linkTombstoneBlocksPushDeleteTT } from '@/sync/syncIntent';
 import log from '@/utils/logger';
@@ -39,6 +38,8 @@ export class TaskDeletionHandler {
 		plugin: PluginContext,
 		private readonly settings: SettingsPort = obsidianSettingsPort,
 		private readonly notifier: NotifierPort = obsidianNotifier,
+		private readonly projects: ProjectRepositoryPort = defaultStorePorts.projects,
+		private readonly tasks: TaskRepositoryPort = defaultStorePorts.tasks,
 	) {
 		this.app = app;
 		this.plugin = plugin;
@@ -150,7 +151,7 @@ export class TaskDeletionHandler {
 	 * Local DB tasks with no ticktick_id line anywhere in the vault (orphans after line removal).
 	 */
 	async collectTaskIdsAbsentFromVault(): Promise<string[]> {
-		const localTasks = await db.tasks.toArray();
+		const localTasks = await this.tasks.loadAllLocalTasks();
 		const candidates = localTasks.filter(
 			lt => !lt.deleted && lt.taskId && !this.plugin.projectScheme?.isParentTask(lt.task)
 		);
@@ -185,7 +186,7 @@ export class TaskDeletionHandler {
 		const projectId = task.projectId;
 		if (!projectId) return false;
 		try {
-			const project = await getProjectById(projectId);
+			const project = await this.projects.getProjectById(projectId);
 			return isNotebookProtectedFromVaultDelete(task, project);
 		} catch (e) {
 			log.warn('TickTickSync: notebook project lookup failed; not deleting', task.id, e);
@@ -423,7 +424,7 @@ export class TaskDeletionHandler {
 			let local = await this.plugin.taskRepository?.loadTaskById?.(id);
 			if (!local) {
 				try {
-					local = (await db.tasks?.get(id))?.task;
+					local = (await this.tasks.getLocalTaskByLocalId(id))?.task;
 				} catch {
 					local = undefined;
 				}

@@ -1,11 +1,10 @@
-import { db } from "@/db/dexie";
 import { resolveTaskConflict } from "./conflicts";
 import { logSyncEvent } from "./journal";
 import type { TickTickRestAPI } from '@/services/TicktickRestAPI';
-import type { LocalTask, SyncMeta } from "@/db/schema";
+import type { LocalTask, SyncMeta } from '@/repositories/types';
 import type { ITask } from '@/api/types/Task';
 import { obsidianSettingsPort, type SettingsPort } from '@/ports';
-import { deleteCommentMapsForTask } from '@/db/taskCommentMaps';
+import { defaultStorePorts, type StorePorts } from '@/repositories/defaults';
 import { deletionIdOf } from '@/sync/massDeleteGuard';
 import { fetchPullDelta } from '@/sync/pullDelta';
 import log from '@/utils/logger';
@@ -39,6 +38,7 @@ export async function pullFromTickTick(
 	fullSync = true,
 	options?: PullApplyOptions,
 	settings: SettingsPort = obsidianSettingsPort,
+	stores: StorePorts = defaultStorePorts,
 ) {
 	const applyDeletions = options?.applyDeletions !== false;
 	const advanceCheckpoint = options?.advanceCheckpoint !== false;
@@ -55,7 +55,7 @@ export async function pullFromTickTick(
 
 	// 1️⃣ Bulk fetch local tasks for all updates
 	const remoteIds = update.map(rt => resolveTaskId(rt as { id?: string; taskId?: string })).filter((id): id is string => !!id);
-	const localTasks = await db.tasks.where("taskId").anyOf(remoteIds).toArray();
+	const localTasks = await stores.tasks.loadLocalTasksByTaskIds(remoteIds);
 	const localMap = new Map(localTasks.map(lt => [lt.taskId, lt]));
 
 	const toPut: LocalTask[] = [];
@@ -129,14 +129,14 @@ export async function pullFromTickTick(
 		if (unique.length !== toPut.length) {
 			log.warn(`[TickTickSync] pull: deduplicated ${toPut.length - unique.length} duplicate tasks`);
 		}
-		await db.tasks.bulkPut(unique);
+		await stores.tasks.bulkPutLocalTasks(unique);
 	}
 
 	// 2️⃣ Handle deletions
 	const deletionIds = deletedIds.map(taskIdOrObj => resolveDeletionItem(taskIdOrObj as string | { id?: string; taskId?: string })).filter((id): id is string => !!id && typeof id === 'string');
 
 	if (applyDeletions && deletionIds.length > 0) {
-		const localToDelete = await db.tasks.where("taskId").anyOf(deletionIds).toArray();
+		const localToDelete = await stores.tasks.loadLocalTasksByTaskIds(deletionIds);
 		const toUpdateDeletion: LocalTask[] = [];
 
 		for (const local of localToDelete) {
@@ -145,28 +145,30 @@ export async function pullFromTickTick(
 				local.updatedAt = Date.now();
 				toUpdateDeletion.push(local);
 				applied++;
-				await deleteCommentMapsForTask(local.taskId);
+				await stores.comments.deleteCommentMapsForTask(local.taskId);
 			}
 		}
 
 		if (toUpdateDeletion.length > 0) {
-			await db.tasks.bulkPut(toUpdateDeletion);
+			await stores.tasks.bulkPutLocalTasks(toUpdateDeletion);
 		}
 	}
 	if (!advanceCheckpoint && typeof options?.restoreCheckpoint === 'number') {
 		ticktickRestApi.checkpoint = options.restoreCheckpoint;
 	}
 	if (advanceCheckpoint) {
-		if (fullSync) {
-			await db.meta.update("sync", {
-				lastFullSync: ticktickRestApi.checkpoint,
-				lastDeltaSync: ticktickRestApi.checkpoint
-			});
-		} else {
-			await db.meta.update("sync", {
-				lastDeltaSync: ticktickRestApi.checkpoint
-			});
-		}
+		await stores.uow.run(['meta'], async () => {
+			if (fullSync) {
+				await stores.meta.updateSyncMeta({
+					lastFullSync: ticktickRestApi.checkpoint,
+					lastDeltaSync: ticktickRestApi.checkpoint
+				});
+			} else {
+				await stores.meta.updateSyncMeta({
+					lastDeltaSync: ticktickRestApi.checkpoint
+				});
+			}
+		});
 		// Persist checkpoint to data.json so it survives Dexie DB resets
 		settings.patch({ checkPoint: ticktickRestApi.checkpoint }, { persist: false });
 		await ticktickRestApi.plugin.saveSettings();

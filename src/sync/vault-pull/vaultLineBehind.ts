@@ -7,8 +7,10 @@ import { TFile } from 'obsidian';
 import type { PluginContext } from '@/pluginContext';
 import type { ITask } from '@/api/types/Task';
 import type { ITaskComment } from '@/api/types/TaskComment';
-import type { TaskCommentMap } from '@/db/schema';
+import type { TaskCommentMap } from '@/repositories/types';
 import { obsidianSettingsPort, type SettingsPort } from '@/ports';
+import type { CommentMapRepositoryPort } from '@/repositories/ports';
+import { defaultStorePorts } from '@/repositories/defaults';
 import { deletionConfirmMode } from '@/sync/massDeleteGuard';
 import { syncFileMap, syncRead } from '@/sync/vault-io';
 import { deferReactiveTrigger } from '@/sync/reactiveDispatcher';
@@ -18,7 +20,6 @@ import {
 	useAbyssCommentsApi,
 	vaultHadSyncedCommentBullets,
 } from '@/abyssCommentSync';
-import { listCommentMapsForTask } from '@/db/taskCommentMaps';
 import {
 	remoteCommentKeysAheadOfVault,
 	vaultCommentKeysAheadOfRemote,
@@ -38,6 +39,7 @@ export interface VaultLineBehindDeps {
 	app: App;
 	plugin: PluginContext;
 	settings?: SettingsPort;
+	comments?: CommentMapRepositoryPort;
 }
 
 /** Attach API list + merge hint for vault write (TP-COMMENT-TT-DELETE F1). */
@@ -96,6 +98,7 @@ export async function vaultLineBehindTask(
 	const parser = deps.plugin.taskParser;
 	if (!parser) return same;
 	const settings = deps.settings ?? obsidianSettingsPort;
+	const commentMaps = deps.comments ?? defaultStorePorts.comments;
 	// Reconcile comment push/pull uses on-disk note text. An open editor buffer can omit
 	// child comment lines while the task line still matches Dexie (test-11-12 pilot).
 	let text: string;
@@ -188,7 +191,7 @@ export async function vaultLineBehindTask(
 			const commentsNeedSync =
 				apiCommentsDifferFromVault(taskLines, comments) || commentCountMismatch || vaultDupKeys;
 			if (commentsNeedSync) {
-				const mapsForProbe = await listCommentMapsForTask(remote.id);
+				const mapsForProbe = await commentMaps.listCommentMapsForTask(remote.id);
 				// Probe-only empty vault threads must not wipe TT (BUG-COMMENT-EMPTY-VAULT-WIPE).
 				// Intentional clear goes through push.ts with obsidianRemovedCommentBullets.
 				const vaultClearedMapsOnly = vaultThreads === 0 && vaultHadSyncedCommentBullets(mapsForProbe);

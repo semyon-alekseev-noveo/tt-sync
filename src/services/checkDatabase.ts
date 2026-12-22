@@ -11,8 +11,7 @@ import { CleanupDatabaseModal } from '@/modals/CleanupDatabaseModal';
 import { TaskDeletionModal } from '@/modals/TaskDeletionModal';
 import { OrphanTaskModal, type OrphanItem } from '@/modals/OrphanTaskModal';
 import { applyConfirmRematch } from '@/sync/confirmRematch';
-import { db } from '@/db/dexie';
-import { getAllFiles, getFile, upsertFile } from '@/db/files';
+import { defaultStorePorts, type StorePorts } from '@/repositories/defaults';
 import { getDefaultFolder, getSettings } from '@/settings';
 import { doWithLock } from '@/utils/locks';
 import {
@@ -38,16 +37,18 @@ export interface CheckDatabaseHost {
 	plugin: PluginContext;
 	api?: Tick;
 	fileOperation?: FileOperation;
+	stores?: StorePorts;
 	getProjects(): Promise<IProject[]>;
 	registerNewVaultFile(file: TFile, allProjects: IProject[]): Promise<void>;
 }
 
 export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
+	const stores = host.stores ?? defaultStorePorts;
 		return await host.plugin.syncActivity.runInline('Checking database…', async () => {
 		const vault = host.plugin.app.vault;
 		const markdownFiles = vault.getMarkdownFiles();
 		const allProjects = await host.getProjects();
-		const dbFiles = await getAllFiles();
+		const dbFiles = await stores.files.getAllFiles();
 
 		log.debug(`Checking database for ${markdownFiles.length} markdown files and ${dbFiles.length} DB entries.`);
 
@@ -63,8 +64,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 			{
 				const freshGroups = await host.api?.getProjectGroups();
 				if (freshGroups && freshGroups.length > 0) {
-					await db.projectGroups.clear();
-					await db.projectGroups.bulkPut(freshGroups.map(g => ({ id: g.id, group: g })));
+					await stores.projects.replaceProjectGroups(freshGroups);
 					log.debug(`Cached ${freshGroups.length} project groups from API`);
 				}
 			}
@@ -72,7 +72,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 				const basePath = getDefaultFolder();
 				let movedCount = 0;
 				for (const file of markdownFiles) {
-					const dbFile = await getFile(file.path);
+					const dbFile = await stores.files.getFile(file.path);
 					if (!dbFile?.defaultProjectId) continue;
 					if (dbFile.managedByPlugin === false) continue;
 
@@ -124,7 +124,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 
 			// 2. Ensure all vault files are in DB and match with projects if possible
 			for (const file of markdownFiles) {
-				const dbFile = await getFile(file.path);
+				const dbFile = await stores.files.getFile(file.path);
 				if (!dbFile) {
 					await host.registerNewVaultFile(file, allProjects);
 				} else {
@@ -132,7 +132,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 					const matchingProject = allProjects.find(p => p.name === fileName);
 					if (matchingProject?.id != dbFile.defaultProjectId) {
 						log.debug(`Project mismatch  DB entry: ${file.path} -> ${matchingProject?.id} vs ${dbFile.defaultProjectId}`);
-						await upsertFile(file.path, matchingProject?.id);
+						await stores.files.upsertFile(file.path, matchingProject?.id);
 					}
 				}
 			}
@@ -306,7 +306,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 		log.debug(`Found ${tasksToDelete.length} tasks to be deleted.`);
 		// BUG-ORPHAN-ADD-STICKY: include Dexie-only ids (Add may have upserted before vault write).
 		try {
-			for (const lt of await db.tasks.toArray()) {
+			for (const lt of await stores.tasks.loadAllLocalTasks()) {
 				if (lt.taskId) allLocalIds.add(lt.taskId);
 			}
 		} catch (e) {
@@ -387,8 +387,8 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 			const orphanItems: OrphanItem[] = await Promise.all(tasksToResolve.map(async (t) => {
 				let projectName: string | undefined;
 				if (!t.filepath) {
-					const project = t.projectId ? await db.projects.get(t.projectId) : undefined;
-					projectName = project?.project?.name || 'Unknown Project';
+					const project = t.projectId ? await stores.projects.getProjectById(t.projectId) : undefined;
+					projectName = project?.name || 'Unknown Project';
 				}
 				return {
 					title: host.plugin.taskParser.stripOBSUrl(t.title),
@@ -456,7 +456,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 								}
 							}
 						}
-						await upsertFile(targetFilepath, t.projectId);
+						await stores.files.upsertFile(targetFilepath, t.projectId);
 						await host.plugin.taskRepository.upsertTask(t.task, targetFilepath, Date.now());
 						if (!t.inFile && targetFilepath) {
 							try {
@@ -520,7 +520,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 			});
 			let dexieTaskCount = 0;
 			try {
-				dexieTaskCount = (await db.tasks.toArray()).filter(r => !r.deleted && r.taskId).length;
+				dexieTaskCount = (await stores.tasks.loadAllLocalTasks()).filter(r => !r.deleted && r.taskId).length;
 			} catch {
 				dexieTaskCount = 0;
 			}
