@@ -11,7 +11,7 @@ import type { TaskCommentMap } from '@/db/schema';
 import { getSettings } from '@/settings';
 import { deletionConfirmMode } from '@/sync/massDeleteGuard';
 import { syncFileMap, syncRead } from '@/sync/vault-io';
-import { deferActiveFilePush } from '@/services/activeFilePush';
+import { deferReactiveTrigger } from '@/sync/reactiveDispatcher';
 import {
 	apiCommentsDifferFromVault,
 	syncAbyssCommentsToTickTick,
@@ -196,7 +196,7 @@ export async function vaultLineBehindTask(
 				let vaultWantsPush = false;
 				if (vaultClearedMapsOnly) {
 					// Do not wipe from coordinator; let remoteAhead re-pull if TT still has comments.
-					deferActiveFilePush(filePath);
+					deferReactiveTrigger('active-file-push', { filepath: filePath, source: 'vault-internal' });
 				} else if (vaultAhead) {
 					const maps = mapsForProbe;
 					vaultWantsPush = vaultHasUnpushedCommentThreads(
@@ -218,7 +218,7 @@ export async function vaultLineBehindTask(
 						} catch (e) {
 							log.warn('vault-ahead comment push failed', task.id, e);
 						}
-						deferActiveFilePush(filePath);
+						deferReactiveTrigger('active-file-push', { filepath: filePath, source: 'vault-internal' });
 					}
 				}
 				// BUG-COMMENT-BOTH-WAYS: TT-ahead must not skip vault-ahead push when both sides differ.

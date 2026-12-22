@@ -1,6 +1,6 @@
 import { childBlocks, sortOrdersFromLines, reorderLinesBySortOrder } from '@/subtaskOrder';
 import { beginFileRun, commitVaultText, editorsForFile, readNoteForWrite, syncRead } from '@/sync/vault-io';
-import { deferActiveFilePush, releaseDeferredActiveFilePushes } from '@/services/activeFilePush';
+import { releaseDeferredReactiveTriggers } from '@/sync/reactiveDispatcher';
 import { loadPluginWrites, pluginWriteMtimes } from '@/utils/editedSince';
 import { idsPresentInVault } from '@/utils/vaultIdScan';
 import { shouldBackupToday } from '@/backupPolicy';
@@ -39,14 +39,13 @@ import type { SyncRunResult } from '@/sync/result';
 import {
 	isAutomaticSyncEnabled,
 	isAutomaticSyncTrigger,
-	reconcileSyncEnabledFromDisk,
 } from '@/sync/syncEnabled';
 import { db, initDB } from "@/db/dexie";
 import { getAllProjects, getProjectById, upsertProjects } from '@/db/projects';
 import { loadTasksFromCache } from "@/db/tasks";
 import { getAllFiles, getFile, upsertFile } from "@/db/files";
 import type { IProject } from '@/api/types/Project';
-import { isPathInPushScope } from '@/syncScope';
+
 import { finishSyncPerf, formatSyncPerf, formatSyncPerfShort, observeSyncApi, startSyncPerf, timePhase } from '@/sync/perf';
 
 const LOCK_TASKS = 'LOCK_TASKS';
@@ -221,15 +220,7 @@ export class TickTickService {
 		skipLines: number[] = [],
 		opts?: { identifiedOnly?: boolean },
 	): Promise<void> {
-		if (!filepath || !isPathInPushScope(filepath)) return;
-		// UX-SET-SYNC-MASTER-OFF + BUG-SYNC-OFF-REACTIVE-CREATE: honor disk kill switch.
-		if (!(await reconcileSyncEnabledFromDisk(() => this.plugin.loadData() as Promise<{ syncEnabled?: boolean } | null>))) {
-			return;
-		}
-		if (this.plugin.syncRunning) {
-			deferActiveFilePush(filepath);
-			return;
-		}
+		if (!filepath) return;
 		const identifiedOnly = opts?.identifiedOnly !== false;
 		const perfRun = startSyncPerf({ trigger: 'active-file', fullSync: false });
 		let endFiles: () => void = () => undefined;
@@ -335,7 +326,7 @@ export class TickTickService {
 			try { await db.meta.update('sync', { pluginWriteMtimes: pluginWriteMtimes() }); }
 			catch (e) { log.warn('plugin write map save failed', e); }
 			this.plugin.syncRunning = false;
-			releaseDeferredActiveFilePushes();
+			releaseDeferredReactiveTriggers();
 			try { await this.plugin.applyExternalSettings(); } catch (e) { log.error('Applying external settings failed', e); }
 			const endTime = performance.now();
 			log.debug(`TickTick scheduled synchronization task completed at ${new Date().toLocaleString()}, took ${(endTime - startTime).toFixed(2)} ms`);
@@ -523,9 +514,6 @@ export class TickTickService {
 	}
 
 	async fullTextNewTaskCheck(filepath: string) {
-		if (!(await reconcileSyncEnabledFromDisk(() => this.plugin.loadData() as Promise<{ syncEnabled?: boolean } | null>))) {
-			return;
-		}
 		await this.plugin.syncActivity.runInline('Pushing new tasks…', async () => {
 			await doWithLock(LOCK_TASKS, async () => {
 				await this.plugin.taskModificationDetector.checkFileForNewTasks(filepath);
@@ -534,9 +522,6 @@ export class TickTickService {
 	}
 
 	async lineNewContentTaskCheck(editor: Editor, info: MarkdownView | MarkdownFileInfo) {
-		if (!(await reconcileSyncEnabledFromDisk(() => this.plugin.loadData() as Promise<{ syncEnabled?: boolean } | null>))) {
-			return false;
-		}
 		return await this.plugin.syncActivity.runInline('Creating task…', async () => {
 			return await doWithLock(LOCK_TASKS, async () => {
 				await this.plugin.taskModificationDetector.checkLineForNewTask(editor, info);
@@ -546,9 +531,6 @@ export class TickTickService {
 
 	/** The caret left this line, so the line is finished enough to create or update. */
 	async lineSettledCheck(filepath: string, lastLineText: string, lastLine: number): Promise<boolean> {
-		if (!(await reconcileSyncEnabledFromDisk(() => this.plugin.loadData() as Promise<{ syncEnabled?: boolean } | null>))) {
-			return false;
-		}
 		return await this.plugin.syncActivity.runInline('Updating task…', async () => {
 			return await doWithLock(LOCK_TASKS, async () => {
 				const file = this.plugin.app.vault.getAbstractFileByPath(filepath);
@@ -571,10 +553,6 @@ export class TickTickService {
 	}
 
 	async lineModifiedTaskCheck(filepath: string, lastLineText: string, lastLine: number): Promise<boolean> {
-		// UX-SET-SYNC-MASTER-OFF / BUG-SYNC-OFF-REACTIVE-CREATE: was ungated (dead caller; still seal).
-		if (!(await reconcileSyncEnabledFromDisk(() => this.plugin.loadData() as Promise<{ syncEnabled?: boolean } | null>))) {
-			return false;
-		}
 		return await this.plugin.syncActivity.runInline('Updating task…', async () => {
 			return await doWithLock(LOCK_TASKS, async () => {
 				const file = this.plugin.app.vault.getAbstractFileByPath(filepath);

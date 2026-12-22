@@ -56,13 +56,20 @@ describe('BUG-SYNC-OFF-REACTIVE-CREATE', () => {
 		expect(scan).toMatch(/async checkFileForModifications\([\s\S]*mayPushTickTickReactively/);
 
 		const service = readFileSync(join(SRC_ROOT, 'services/index.ts'), 'utf8');
-		expect(service).toMatch(/async lineSettledCheck\([\s\S]*reconcileSyncEnabledFromDisk/);
-		expect(service).toMatch(/async lineModifiedTaskCheck\([\s\S]*reconcileSyncEnabledFromDisk/);
-		expect(service).toMatch(/async pushSettledActiveFile\([\s\S]*reconcileSyncEnabledFromDisk/);
+		// ARCH-4: the single disk-reconcile gate lives in ReactiveSyncDispatcher; handlers
+		// and services must not duplicate kill-switch checks.
+		const dispatcher = readFileSync(join(SRC_ROOT, 'sync/reactiveDispatcher.ts'), 'utf8');
+		expect(dispatcher).toMatch(/reconcileSyncEnabledFromDisk/);
+		expect(service).not.toMatch(/reconcileSyncEnabledFromDisk/);
+
+		const events = readFileSync(join(SRC_ROOT, 'services/EventHandlerService.ts'), 'utf8');
+		expect(events).toMatch(/ReactiveSyncDispatcher/);
+		expect(events).not.toMatch(/reconcileSyncEnabledFromDisk/);
+		expect(events).not.toMatch(/isAutomaticSyncEnabled/);
 
 		const main = readFileSync(join(SRC_ROOT, 'main.ts'), 'utf8');
 		expect(main).toMatch(/onExternalSettingsChange\([\s\S]*syncEnabled === false/);
-		expect(main).toMatch(/checkboxEventhandler\([\s\S]*reconcileSyncEnabledFromDisk/);
+		expect(main).not.toMatch(/reconcileSyncEnabledFromDisk/);
 	});
 
 	it('addNewTask does not createTask when syncEnabled is false and syncRunning is false', async () => {

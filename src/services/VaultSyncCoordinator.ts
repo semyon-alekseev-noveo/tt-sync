@@ -28,7 +28,7 @@ import { commitVaultText, readNoteForWrite, syncCachedRead, syncRead } from '@/s
 import { isNotebookTask } from '@/sync/notebookGuard';
 import { syncNotebooksToVault } from '@/sync/notebookVault';
 import { traceWrite } from '@/services/writeTrace';
-import { deferActiveFilePush } from '@/services/activeFilePush';
+import { deferReactiveTrigger } from '@/sync/reactiveDispatcher';
 import { addCount } from '@/sync/perf';
 import { notePluginWrite } from '@/utils/editedSince';
 import { isOpenTaskEligibleForVaultImport } from '@/sync/vaultImportEligibility';
@@ -159,7 +159,7 @@ export class VaultSyncCoordinator {
 						taskIds: [task.id],
 					});
 					if (behind.localEdit) {
-						deferActiveFilePush(targetFile);
+						deferReactiveTrigger('active-file-push', { filepath: targetFile, source: 'vault-internal' });
 					} else if (behind.behind) {
 						actionNeeded = { action: 'update' };
 						task = await this.dropStaleStageTags(behind.task);
