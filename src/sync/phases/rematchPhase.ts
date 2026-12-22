@@ -1,4 +1,4 @@
-import { Notice, TFile } from 'obsidian';
+import { TFile } from 'obsidian';
 import type { SyncPhaseDeps } from '@/sync/phases/types';
 import { rebindVaultFromPlanned } from '@/sync/rebindVault';
 import {
@@ -29,7 +29,7 @@ import log from '@/utils/logger';
  * No TT task wipes; writes via `commitVaultText` (TP-NO-WHOLE-NOTE-WRITE).
  */
 export async function runRematchPhase(deps: SyncPhaseDeps): Promise<void> {
-	const { plugin, ui, ctx } = deps;
+	const { plugin, ui, ctx, notifier } = deps;
 	// rematch: [] still means Rematch was chosen (Link candidates may be empty).
 	const rematchLink = ctx.guardedPull?.rematch;
 	if (rematchLink === undefined) return;
@@ -45,7 +45,7 @@ export async function runRematchPhase(deps: SyncPhaseDeps): Promise<void> {
 	if (rematchLink.length) {
 		if (!plugin.taskRepository?.loadLocalTaskById || !plugin.taskParser?.convertTaskToLine) {
 			log.error('TickTickSync rebind: taskRepository/taskParser missing');
-			new Notice('TickTickSync: rebind failed (no task reader).', 8000);
+			notifier.warn('TickTickSync: rebind failed (no task reader).', 8000);
 			return;
 		}
 
@@ -149,7 +149,7 @@ export async function runRematchPhase(deps: SyncPhaseDeps): Promise<void> {
 				+ (displacedIds.length ? `, displaced ${displacedIds.length}` : ''),
 		);
 	}
-	new Notice(
+	notifier.info(
 		`TickTickSync: rebound ${rebound}, inserted ${inserted}`
 			+ (files ? ` in ${files} note(s)` : '')
 			+ (skippedLink ? ` (${skippedLink} Link skipped)` : '')

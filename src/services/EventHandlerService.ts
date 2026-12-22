@@ -5,7 +5,7 @@
  */
 import { App, MarkdownView, TFile, TFolder } from 'obsidian';
 import type { PluginContext } from '@/pluginContext';
-import { getSettings } from '@/settings';
+import { obsidianSettingsPort, type SettingsPort } from '@/ports';
 import { isPathInPushScope } from '@/syncScope';
 import {
 	ABYSS_VAULT_MODIFY_PUSH_MS,
@@ -25,10 +25,18 @@ export class EventHandlerService {
 	private dispatcher: ReactiveSyncDispatcher;
 	private activeFilePush: ReturnType<typeof createActiveFilePushScheduler>;
 
-	constructor(app: App, plugin: PluginContext) {
+	constructor(
+		app: App,
+		plugin: PluginContext,
+		private readonly settings: SettingsPort = obsidianSettingsPort,
+	) {
 		this.app = app;
 		this.plugin = plugin;
-		this.dispatcher = new ReactiveSyncDispatcher(plugin, this.buildHandlers());
+		this.dispatcher = new ReactiveSyncDispatcher({
+			get syncRunning() { return plugin.syncRunning; },
+			settings: this.settings,
+			loadData: () => plugin.loadData() as Promise<{ syncEnabled?: boolean } | null>,
+		}, this.buildHandlers());
 		this.activeFilePush = createActiveFilePushScheduler({
 			debounceMs: 5000,
 			push: (filepath) => {
@@ -170,7 +178,7 @@ export class EventHandlerService {
 		const caretIsTask = !!(parser && caretRaw && parser.isMarkdownTask(caretRaw));
 		const caretTitle = caretIsTask ? (parser.getTaskContentFromLineText(caretRaw.trimStart()) ?? '') : '';
 		const plan = planActiveFilePush({
-			hasToken: !!getSettings().token,
+			hasToken: !!this.settings.get('token'),
 			syncRunning: !!this.plugin.syncRunning,
 			inScope: isPathInPushScope(filepath),
 			isMarkdown: this.plugin.fileOperation?.isMarkdownFile(file.name) ?? filepath.endsWith('.md'),

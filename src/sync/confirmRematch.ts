@@ -5,8 +5,9 @@
  * Converts Confirm deletion items → PlannedDeletion vault→TT candidates and
  * runs `rebindVaultFromPlanned` (no TickTick deletes).
  */
-import { Notice, TFile, type App } from 'obsidian';
+import { TFile, type App } from 'obsidian';
 import type { ITask } from '@/api/types/Task';
+import { obsidianNotifier, type NotifierPort } from '@/ports';
 import {
 	REBIND_GUARD_NOTICE,
 } from '@/sync/massDeleteGuard';
@@ -54,6 +55,7 @@ export type ConfirmRematchResult = {
 export async function applyConfirmRematch(
 	plugin: ConfirmRematchHost,
 	items: readonly ConfirmDeletionItem[],
+	notifier: NotifierPort = obsidianNotifier,
 ): Promise<ConfirmRematchResult> {
 	const rematchLink = plannedFromConfirmDeletionItems(items);
 	if (!rematchLink.length) {
@@ -61,7 +63,7 @@ export async function applyConfirmRematch(
 	}
 	if (!plugin.taskRepository?.loadLocalTaskById || !plugin.taskParser?.convertTaskToLine) {
 		log.error('TickTickSync confirm rematch: taskRepository/taskParser missing');
-		new Notice('TickTickSync: rebind failed (no task reader).', 8000);
+		notifier.warn('TickTickSync: rebind failed (no task reader).', 8000);
 		return { rebound: 0, inserted: 0, skipped: 0, files: 0 };
 	}
 
@@ -110,7 +112,7 @@ export async function applyConfirmRematch(
 	);
 
 	stampLinkTombstones(result.displacedIds, 'rewrite');
-	new Notice(
+	notifier.info(
 		`TickTickSync: ${REBIND_GUARD_NOTICE} rebound=${result.rebound} inserted=${result.inserted}`,
 		8000,
 	);

@@ -7,7 +7,7 @@ import { loadPluginWrites } from '@/utils/editedSince';
  * any are applied. Prefetch for getUpdatedTasks happens here (before push).
  */
 export async function runDeletionGuardPhase(deps: SyncPhaseDeps): Promise<void> {
-	const { plugin, ui, ctx, tickApi } = deps;
+	const { plugin, ui, ctx, tickApi, settings, notifier } = deps;
 	if (!tickApi) throw new Error('deletionGuard phase requires tickApi');
 
 	// Marker at the start of this sync's vault push. The deletion guard prefetches
@@ -25,5 +25,6 @@ export async function runDeletionGuardPhase(deps: SyncPhaseDeps): Promise<void> 
 		ctx.trigger,
 		ctx.fullSync,
 		ctx.projects,
+		{ settings, notifier },
 	);
 }

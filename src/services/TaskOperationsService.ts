@@ -12,11 +12,11 @@ import { markerName } from '@/taskParser';
  * - Backup operations
  */
 
-import { App, Notice, TFile } from 'obsidian';
+import { App, TFile } from 'obsidian';
 import type { PluginContext } from '@/pluginContext';
 import type { ITask } from '@/api/types/Task';
 import type { FileTaskQueriesPort } from '@/repositories/ports';
-import { getSettings } from '@/settings';
+import { obsidianNotifier, obsidianSettingsPort, type NotifierPort, type SettingsPort } from '@/ports';
 import { syncRead } from '@/sync/vault-io';
 import log from '@/utils/logger';
 
@@ -25,7 +25,12 @@ export class TaskOperationsService {
 	private plugin: PluginContext;
 	private fileTaskQueries: FileTaskQueriesPort;
 
-	constructor(app: App, plugin: PluginContext) {
+	constructor(
+		app: App,
+		plugin: PluginContext,
+		private readonly settings: SettingsPort = obsidianSettingsPort,
+		private readonly notifier: NotifierPort = obsidianNotifier,
+	) {
 		this.app = app;
 		this.plugin = plugin;
 		this.fileTaskQueries = plugin.fileTaskQueries;
@@ -40,7 +45,7 @@ export class TaskOperationsService {
 			if (!projectId) { throw new Error('Project ID not found'); }
 			await this.plugin.tickTickRestAPI?.CloseTask(taskId, projectId);
 			await this.plugin.saveSettings();
-			new Notice(`Task ${taskId} is closed.`);
+			this.notifier.info(`Task ${taskId} is closed.`);
 		} catch (error) {
 			log.error('Error closing task:', error);
 			throw error;
@@ -57,7 +62,7 @@ export class TaskOperationsService {
 			await this.plugin.tickTickRestAPI?.OpenTask(taskId, projectId);
 			await this.plugin.fileOperation.uncompleteTaskInTheFile(taskId);
 			await this.plugin.saveSettings();
-			new Notice(`Task ${taskId} is reopened.`);
+			this.notifier.info(`Task ${taskId} is reopened.`);
 		} catch (error) {
 			log.error('Error opening task:', error);
 			throw error;
@@ -90,7 +95,7 @@ export class TaskOperationsService {
 				// Backwards compatibility: keep the "ticktick" tag injected on
 				// the TickTick task unless the user opted out (see
 				// stopInjectingTickTickTag setting).
-				if (!getSettings().stopInjectingTickTickTag && !task.tags?.includes(markerName())) {
+				if (!this.settings.get('stopInjectingTickTickTag') && !task.tags?.includes(markerName())) {
 					task.tags = [...(task.tags || []), markerName()];
 				}
 
@@ -189,7 +194,7 @@ export class TaskOperationsService {
 			for (const taskId of taskIds) {
 				await this.plugin.fileOperation.completeTaskInTheFile(taskId);
 				await this.plugin.taskRepository.closeTask(taskId);
-				new Notice(`Task ${taskId} is closed.`);
+				this.notifier.info(`Task ${taskId} is closed.`);
 			}
 
 			await this.plugin.saveSettings();
@@ -207,7 +212,7 @@ export class TaskOperationsService {
 			for (const taskId of taskIds) {
 				await this.plugin.fileOperation.uncompleteTaskInTheFile(taskId);
 				await this.plugin.taskRepository.reopenTask(taskId);
-				new Notice(`Task ${taskId} is reopened.`);
+				this.notifier.info(`Task ${taskId} is reopened.`);
 			}
 
 			await this.plugin.saveSettings();
@@ -222,7 +227,7 @@ export class TaskOperationsService {
 	 */
 	async backupTickTickData(): Promise<void> {
 		try {
-			let bkupFolder = getSettings().bkupFolder;
+			let bkupFolder = this.settings.get('bkupFolder');
 			if (bkupFolder[bkupFolder.length - 1] != '/') {
 				bkupFolder += '/';
 			}
@@ -237,11 +242,11 @@ export class TaskOperationsService {
 
 			if (bkupData) {
 				await this.app.vault.create(filename, bkupData);
-				new Notice(`TickTick backup saved: ${filename}`);
+				this.notifier.info(`TickTick backup saved: ${filename}`);
 			}
 		} catch (error) {
 			log.error('An error occurred while creating TickTick backup:', error);
-			new Notice('An error occurred while creating TickTick backup: ' + (error instanceof Error ? error.message : String(error)), 5000);
+			this.notifier.error('An error occurred while creating TickTick backup: ' + (error instanceof Error ? error.message : String(error)), 5000);
 			throw error;
 		}
 	}

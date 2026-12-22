@@ -1,6 +1,6 @@
 import { db } from '@/db/dexie';
 import type { JournalEntry } from '@/db/schema';
-import { getSettings } from '@/settings';
+import { obsidianSettingsPort, type SettingsPort } from '@/ports';
 import log from '@/utils/logger';
 import { addPhaseMs } from '@/sync/perf';
 
@@ -11,19 +11,20 @@ let writeCount = 0;
 export function logSyncEvent(
 	deviceId: string,
 	action: string,
-	details?: unknown
+	details?: unknown,
+	settings: SettingsPort = obsidianSettingsPort,
 ) {
-	void persistEntry({ timestamp: Date.now(), deviceId, action, details });
+	void persistEntry({ timestamp: Date.now(), deviceId, action, details }, settings);
 }
 
-async function persistEntry(entry: Omit<JournalEntry, "id">) {
+async function persistEntry(entry: Omit<JournalEntry, "id">, settings: SettingsPort) {
 	if (!db?.journal) return;
 	const started = performance.now();
 	try {
 		await db.journal.add(entry);
 		writeCount++;
 		if (writeCount % PRUNE_INTERVAL === 0) {
-			await pruneOldEntries();
+			await pruneOldEntries(settings);
 		}
 	} catch (e) {
 		log.warn("[TickTickSync] Failed to persist journal entry", e);
@@ -32,9 +33,9 @@ async function persistEntry(entry: Omit<JournalEntry, "id">) {
 	}
 }
 
-async function pruneOldEntries() {
+async function pruneOldEntries(settings: SettingsPort) {
 	try {
-		const days = getSettings().journalRetentionDays;
+		const days = settings.get('journalRetentionDays');
 		const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
 		await db.journal.where("timestamp").below(cutoff).delete();
 	} catch (e) {

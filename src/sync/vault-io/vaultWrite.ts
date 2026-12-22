@@ -1,4 +1,5 @@
-import { Notice, TFile, type App, type Editor } from 'obsidian';
+import { TFile, type App, type Editor } from 'obsidian';
+import { obsidianNotifier, type NotifierPort } from '@/ports';
 import { TYPING_DEFER_MS, typedWithin } from '@/services/editorActivity';
 import { traceWrite } from '@/services/writeTrace';
 import { invalidateFileRun, syncRead } from '@/sync/vault-io/fileRunCache';
@@ -395,7 +396,13 @@ function traceCommit(app: App, file: TFile, api: string, reason: string, spans: 
 	});
 }
 
-export async function commitVaultText(app: App, file: TFile, snapshot: string, next: string): Promise<CommitResult> {
+export async function commitVaultText(
+	app: App,
+	file: TFile,
+	snapshot: string,
+	next: string,
+	notifier: NotifierPort = obsidianNotifier,
+): Promise<CommitResult> {
 	if (editorsForFile(app, file.path).length) {
 		await repairEmptyEditorFromDisk(app, file);
 		if (!snapshot) {
@@ -405,7 +412,7 @@ export async function commitVaultText(app: App, file: TFile, snapshot: string, n
 	}
 	if (next === snapshot) return { status: 'unchanged', skipped: 0 };
 	if (typedWithin(file.path, TYPING_DEFER_MS)) {
-		new Notice(OPEN_NOTE_DEFER_NOTICE);
+		notifier.info(OPEN_NOTE_DEFER_NOTICE);
 		log.info(`Deferring write of ${file.path}: the note was edited moments ago`);
 		traceCommit(app, file, 'defer', 'typing', []);
 		return { status: 'deferred', skipped: 0 };

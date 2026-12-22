@@ -1,6 +1,5 @@
 import { healTagListMappings } from '@/listMapping';
 import { healStatusListMappings } from '@/statusListMapping';
-import { getSettings, updateSettings } from '@/settings';
 import { deletionConfirmMode } from '@/sync/massDeleteGuard';
 import type { SyncPhaseDeps } from '@/sync/phases/types';
 import { syncTickTickWithDexie } from '@/sync/sync';
@@ -9,23 +8,24 @@ import log from '@/utils/logger';
 
 /** Delta/full pull into Dexie, list-mapping heal, vanished-list detach. */
 export async function runPullPhase(deps: SyncPhaseDeps): Promise<void> {
-	const { plugin, ui, ctx, tickApi } = deps;
+	const { plugin, ui, ctx, tickApi, settings } = deps;
 	if (!tickApi) throw new Error('pull phase requires tickApi');
 
 	ui.setFullStep(ctx.fullSync ? 'Full sync from TickTick…' : 'Pulling updates from TickTick…');
-	await syncTickTickWithDexie(tickApi, ctx.fullSync, ctx.guardedPull);
+	await syncTickTickWithDexie(tickApi, ctx.fullSync, ctx.guardedPull, settings);
 
 	const projects = ctx.projects;
 	if (projects?.length) {
-		const healed = healTagListMappings(getSettings().tagListMappings, projects);
-		const healedStatus = healStatusListMappings(getSettings().statusListMappings, projects);
-		const pl = resolveProjectsList(projects, getSettings().projectsListName, getSettings().projectsListId);
+		const s = settings.snapshot();
+		const healed = healTagListMappings(s.tagListMappings, projects);
+		const healedStatus = healStatusListMappings(s.statusListMappings, projects);
+		const pl = resolveProjectsList(projects, s.projectsListName, s.projectsListId);
 		const plUpd =
-			pl && (pl.id !== getSettings().projectsListId || pl.name !== getSettings().projectsListName)
+			pl && (pl.id !== s.projectsListId || pl.name !== s.projectsListName)
 				? { projectsListId: pl.id, projectsListName: pl.name }
 				: {};
 		if (healed || healedStatus || Object.keys(plUpd).length) {
-			updateSettings({
+			settings.patch({
 				...(healed ? { tagListMappings: healed } : {}),
 				...(healedStatus ? { statusListMappings: healedStatus } : {}),
 				...plUpd,

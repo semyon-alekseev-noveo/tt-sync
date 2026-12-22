@@ -4,7 +4,7 @@ import { logSyncEvent } from "./journal";
 import type { TickTickRestAPI } from '@/services/TicktickRestAPI';
 import type { LocalTask, SyncMeta } from "@/db/schema";
 import type { ITask } from '@/api/types/Task';
-import { updateSettings } from '@/settings';
+import { obsidianSettingsPort, type SettingsPort } from '@/ports';
 import { deleteCommentMapsForTask } from '@/db/taskCommentMaps';
 import { deletionIdOf } from '@/sync/massDeleteGuard';
 import { fetchPullDelta } from '@/sync/pullDelta';
@@ -38,6 +38,7 @@ export async function pullFromTickTick(
 	meta: SyncMeta,
 	fullSync = true,
 	options?: PullApplyOptions,
+	settings: SettingsPort = obsidianSettingsPort,
 ) {
 	const applyDeletions = options?.applyDeletions !== false;
 	const advanceCheckpoint = options?.advanceCheckpoint !== false;
@@ -167,7 +168,7 @@ export async function pullFromTickTick(
 			});
 		}
 		// Persist checkpoint to data.json so it survives Dexie DB resets
-		updateSettings({ checkPoint: ticktickRestApi.checkpoint }, { persist: false });
+		settings.patch({ checkPoint: ticktickRestApi.checkpoint }, { persist: false });
 		await ticktickRestApi.plugin.saveSettings();
 	}
 	logSyncEvent(meta.deviceId, "pull:complete", { applied });

@@ -3,17 +3,22 @@
  * Reorganizes files when keepProjectFolders feature is enabled
  */
 
-import { App, Notice } from 'obsidian';
+import { App } from 'obsidian';
 import { db } from '@/db/dexie';
 import { FolderSyncService } from '@/services/FolderSyncService';
-import { getSettings } from '@/settings';
+import { obsidianNotifier, obsidianSettingsPort, type NotifierPort, type SettingsPort } from '@/ports';
 import log from '@/utils/logger';
 
 export class FolderMigrationService {
 	private app: App;
 	private folderSyncService: FolderSyncService;
 
-	constructor(app: App, folderSyncService: FolderSyncService) {
+	constructor(
+		app: App,
+		folderSyncService: FolderSyncService,
+		private readonly settings: SettingsPort = obsidianSettingsPort,
+		private readonly notifier: NotifierPort = obsidianNotifier,
+	) {
 		this.app = app;
 		this.folderSyncService = folderSyncService;
 	}
@@ -24,7 +29,7 @@ export class FolderMigrationService {
 	 * @returns Number of files moved
 	 */
 	async reorganizeFilesToFolders(): Promise<number> {
-		const settings = getSettings();
+		const settings = this.settings.snapshot();
 		
 		if (!settings.keepProjectFolders) {
 			log.warn('Will not reorganize: keepProjectFolders is disabled');
@@ -32,14 +37,14 @@ export class FolderMigrationService {
 		}
 
 		log.info('Starting file reorganization into folders...');
-		new Notice('Organizing task files into folders...');
+		this.notifier.info('Organizing task files into folders...');
 
 		try {
 			const filesToMove = await this.identifyFilesToMove();
 			
 			if (filesToMove.size === 0) {
 				log.info('No files need to be moved');
-				new Notice('All files are already organized');
+				this.notifier.info('All files are already organized');
 				return 0;
 			}
 
@@ -72,16 +77,16 @@ export class FolderMigrationService {
 
 			const message = `Reorganization complete: ${successCount} files moved`;
 			if (errorCount > 0) {
-				new Notice(`${message}, ${errorCount} errors (see console)`);
+				this.notifier.warn(`${message}, ${errorCount} errors (see console)`);
 			} else {
-				new Notice(message);
+				this.notifier.info(message);
 			}
 
 			log.info(`File reorganization complete: ${successCount} moved, ${errorCount} errors`);
 			return successCount;
 		} catch (error) {
 			log.error('Error during file reorganization:', error);
-			new Notice(`Error organizing files: ${error instanceof Error ? error.message : 'Unknown error'}`);
+			this.notifier.error(`Error organizing files: ${error instanceof Error ? error.message : 'Unknown error'}`);
 			return 0;
 		}
 	}

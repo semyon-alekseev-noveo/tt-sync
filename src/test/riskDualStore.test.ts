@@ -271,6 +271,12 @@ describe('RISK-DUAL-STORE', () => {
 				plugin: plugin as never,
 				service: { tickTickSync: undefined } as never,
 				ctx: createSyncRunContext({ trigger: 'manual', fullSync: false }),
+				settings: {
+					get: (key: keyof typeof settingsState) => settingsState[key],
+					snapshot: () => settingsState,
+					patch: vi.fn(),
+				} as never,
+				notifier: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } as never,
 			},
 			false,
 		);
@@ -330,6 +336,12 @@ describe('RISK-DUAL-STORE', () => {
 				plugin: plugin as never,
 				service: { tickTickSync: undefined } as never,
 				ctx: createSyncRunContext({ trigger: 'manual', fullSync: false }),
+				settings: {
+					get: (key: keyof typeof settingsState) => settingsState[key],
+					snapshot: () => settingsState,
+					patch: vi.fn(),
+				} as never,
+				notifier: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } as never,
 			},
 			false,
 		);

@@ -6,7 +6,7 @@
  * Scheduled/reactive paths are deliberately NOT gated (no background modals).
  */
 import { App, Modal, Setting } from 'obsidian';
-import { getSettings } from '@/settings';
+import { obsidianSettingsPort, type SettingsPort } from '@/ports';
 
 export const FMT_OFF_WARN_TITLE = 'Abyss format is OFF — syncing now re-syncs in classic mode';
 export const FMT_OFF_WARN_BODY =
@@ -82,10 +82,15 @@ function openModal(app: App): Promise<boolean> {
  */
 export async function confirmFmtOffSyncBeforeRun(
 	app: App,
-	hooks?: { predicate?: (s: FmtOffWarnSettingsSlice) => boolean; ask?: Ask },
+	hooks?: {
+		predicate?: (s: FmtOffWarnSettingsSlice) => boolean;
+		ask?: Ask;
+		settings?: SettingsPort;
+	},
 ): Promise<boolean> {
 	const predicate = hooks?.predicate ?? fmtOffWarnPredicate;
-	if (!predicate(getSettings())) return true;
+	const settings = hooks?.settings ?? obsidianSettingsPort;
+	if (!predicate(settings.snapshot())) return true;
 	if (confirmedThisSession) return true;
 	const ask = hooks?.ask ?? (() => openModal(app));
 	const ok = await ask();

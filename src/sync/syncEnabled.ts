@@ -13,7 +13,7 @@
  * TickTick writes unless a full Synchronize is running (`syncRunning`).
  */
 
-import { getSettings, updateSettings } from '@/settings';
+import { obsidianSettingsPort, type SettingsPort } from '@/ports';
 
 export type SyncEnabledSettings = { syncEnabled?: boolean };
 
@@ -38,7 +38,7 @@ export function mayPushTickTickReactively(opts: {
 	syncRunning?: boolean;
 }): boolean {
 	if (opts.syncRunning) return true;
-	return isAutomaticSyncEnabled(opts.settings ?? getSettings());
+	return isAutomaticSyncEnabled(opts.settings ?? obsidianSettingsPort.snapshot());
 }
 
 type DiskSettings = { syncEnabled?: boolean } | null;
@@ -50,13 +50,14 @@ type DiskSettings = { syncEnabled?: boolean } | null;
  */
 export async function reconcileSyncEnabledFromDisk(
 	loadDisk: () => Promise<DiskSettings>,
+	settingsPort: SettingsPort = obsidianSettingsPort,
 ): Promise<boolean> {
-	const memory = getSettings();
+	const memory = settingsPort.snapshot();
 	if (!isAutomaticSyncEnabled(memory)) return false;
 	try {
 		const disk = await loadDisk();
 		if (disk && disk.syncEnabled === false) {
-			updateSettings({ syncEnabled: false }, { persist: false });
+			settingsPort.patch({ syncEnabled: false }, { persist: false });
 			return false;
 		}
 	} catch {

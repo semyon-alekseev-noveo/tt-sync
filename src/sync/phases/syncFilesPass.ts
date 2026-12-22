@@ -9,17 +9,17 @@ import type { PluginContext } from '@/pluginContext';
 import type { TickTickService } from '@/services/index';
 import type { PendingTickTickDeletion } from '@/services/TaskModificationDetector';
 import type { SyncRunContext } from '@/sync/SyncRunContext';
+import type { NotifierPort, SettingsPort } from '@/ports';
 import { runVaultDeletionPhase } from '@/sync/lifecycle/runVaultDeletionPhase';
 import { assessDualStoreDrift, formatDualStoreDriftLog } from '@/sync/dualStoreDrift';
 import { commitVaultText, syncCachedRead } from '@/sync/vault-io';
 import { timePhase } from '@/sync/perf';
-import { getSettings } from '@/settings';
 import { doWithLock } from '@/utils/locks';
 import { dedupeTaskIds, idsPresentInVault } from '@/utils/vaultIdScan';
 import { FoundDuplicateTasksModal } from '@/modals/FoundDuplicateTasksModal';
 import { CleanupDatabaseModal } from '@/modals/CleanupDatabaseModal';
 import { TaskDeletionModal, type DeletionItem } from '@/modals/TaskDeletionModal';
-import { Notice, TFile } from 'obsidian';
+import { TFile } from 'obsidian';
 import log from '@/utils/logger';
 
 const LOCK_TASKS = 'LOCK_TASKS';
@@ -28,13 +28,15 @@ export interface SyncFilesPassDeps {
 	plugin: PluginContext;
 	service: TickTickService;
 	ctx: SyncRunContext;
+	settings: SettingsPort;
+	notifier: NotifierPort;
 }
 
 export async function runSyncFilesPass(
 	deps: SyncFilesPassDeps,
 	bForceUpdate: boolean,
 ): Promise<void> {
-	const { plugin, service, ctx: syncCtx } = deps;
+	const { plugin, service, ctx: syncCtx, settings, notifier } = deps;
 	const filesToSync = await plugin.fileMetadataService?.getAllFileMetadata();
 	if (!filesToSync) {
 		log.warn('No sync files found.');
@@ -42,9 +44,10 @@ export async function runSyncFilesPass(
 	}
 	let newFilesToSync = filesToSync;
 
-	if (getSettings().SyncProject) {
+	const syncProject = settings.get('SyncProject');
+	if (syncProject) {
 		newFilesToSync = Object.fromEntries(Object.entries(filesToSync).filter(([, value]) =>
-			value.defaultProjectId === getSettings().SyncProject));
+			value.defaultProjectId === syncProject));
 	}
 
 	// Duplicated task lines (copy-pasted marker): keep the original, the copy becomes a new task.
@@ -82,7 +85,7 @@ export async function runSyncFilesPass(
 				if (original != null) await commitVaultText(plugin.app, f, original, c.text);
 				const msg = `TickTickSync: duplicated task line(s) in ${c.path} detached from ${c.ids.join(', ')} — they will sync as new tasks.`;
 				log.warn(msg);
-				new Notice(msg, 8000);
+				notifier.warn(msg, 8000);
 			}
 		}
 	} catch (e) {
@@ -148,7 +151,7 @@ export async function runSyncFilesPass(
 
 			if (!resolved) {
 				log.warn('User cancelled duplicate resolution. Sync aborted.');
-				new Notice('Sync aborted. Please fix duplicates manually in metadata to prevent data corruption.', 10000);
+				notifier.error('Sync aborted. Please fix duplicates manually in metadata to prevent data corruption.', 10000);
 				return;
 			}
 
@@ -157,7 +160,7 @@ export async function runSyncFilesPass(
 		}
 	} catch (error) {
 		log.error(error);
-		new Notice(`Duplicate check failed: ${error instanceof Error ? error.message : String(error)}`, 5000);
+		notifier.error(`Duplicate check failed: ${error instanceof Error ? error.message : String(error)}`, 5000);
 		return;
 	}
 
@@ -170,7 +173,7 @@ export async function runSyncFilesPass(
 	}
 
 	if (filesMissingFromVault.length > 0) {
-		const shouldCleanup = getSettings().autoCleanupDatabase
+		const shouldCleanup = settings.get('autoCleanupDatabase')
 			|| await new CleanupDatabaseModal(plugin.app, filesMissingFromVault).showModal();
 
 		for (const fileKey of filesMissingFromVault) {
@@ -244,7 +247,7 @@ export async function runSyncFilesPass(
 						}
 					}
 				} else {
-					new Notice('Tasks not found on TickTick will not be deleted.', 5000);
+					notifier.info('Tasks not found on TickTick will not be deleted.', 5000);
 				}
 			}
 		});
