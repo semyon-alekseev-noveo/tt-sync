@@ -5,12 +5,27 @@ import { classifyChildren, extractAbyssCommentThreads, stripLegacyCommentsBlock 
 import { syncAbyssCommentsToTickTick, useAbyssCommentsApi, type AbyssCommentSyncOptions } from '@/abyssCommentSync';
 import { defaultStorePorts } from '@/repositories/defaults';
 import { appendContextTags, dedupeTags, stripContextMirrorsFromLine, stripInjectedContextTags } from '@/contextTags';
-import { Notice, TFile } from 'obsidian';
+import { TFile } from 'obsidian';
 import type { ITask } from '@/api/types/Task';
 import type { LocalTask } from '@/repositories/types';
 import type { ITaskItemRecord, ITaskRecord, NewFileMap } from '@/services/NewFileMap';
 import { commitVaultText, readNoteForWrite } from '@/sync/vault-io';
 import { getSettings } from '@/settings';
+import { obsidianNotifier } from '@/ports';
+import {
+	createNotifierHost,
+	executeSyncCommands,
+	runNoticeCommands,
+} from '@/sync/planners/executor';
+import {
+	planModificationNotice,
+	planParentChangeCommands,
+	planProjectGroupMoveErrorNotice,
+	planProjectGroupMoveNotice,
+	planProjectMoveCommands,
+	planRecurringRollNotice,
+	planTaskStatusCommands,
+} from '@/sync/planners/taskModificationPlanners';
 import { rewriteLineExclusiveStage, stripAllStageTags } from '@/listMapping';
 import { listMoveSource } from '@/syncScope';
 import log from '@/utils/logger';
@@ -327,10 +342,15 @@ export class TaskModificationPush {
 	 * Also checks if project groups differ and moves file if necessary
 	 */
 	async handleProjectMove(this: TaskModificationDetector, newTask: ITask, oldTask: ITask, oldPath: string, newPath: string): Promise<void> {
-		await this.plugin.tickTickRestAPI?.moveTaskProject(newTask, oldTask.projectId, newTask.projectId);
+		const commands = planProjectMoveCommands(newTask, oldTask, oldPath, newPath);
+		await executeSyncCommands(commands, {
+			...createNotifierHost(obsidianNotifier),
+			moveTaskProject: async (task, from, to) => {
+				await this.plugin.tickTickRestAPI?.moveTaskProject(task, from, to);
+			},
+		});
 
 		const message = `Task ${newTask.id} moved from ${oldPath} to ${newPath}`;
-		new Notice(message, 5000);
 		log.debug(message);
 	}
 
@@ -363,12 +383,12 @@ export class TaskModificationPush {
 
 			if (newPath) {
 				const message = `Task ${task.id} file moved from ${oldPath} to ${newPath} due to project group change`;
-				new Notice(message, 5000);
+				runNoticeCommands(planProjectGroupMoveNotice(task.id, oldPath, newPath), obsidianNotifier);
 				log.info(message);
 			}
 		} catch (error) {
 			log.error(`Error handling project group move for task ${task.id}:`, error);
-			new Notice(`Error moving task file: ${error instanceof Error ? error.message : 'Unknown error'}`);
+			runNoticeCommands(planProjectGroupMoveErrorNotice(error), obsidianNotifier);
 		}
 	}
 
@@ -376,13 +396,23 @@ export class TaskModificationPush {
 	 * Handle task parent change (subtask hierarchy)
 	 */
 	async handleParentChange(this: TaskModificationDetector, lineTask: ITask, savedTask: ITask, taskId: string): Promise<void> {
-		await this.plugin.tickTickRestAPI?.moveTaskParent(taskId, savedTask.parentId, lineTask.parentId, lineTask.projectId);
-
 		const oldParent = await this.plugin.taskRepository.loadTaskById(savedTask.parentId);
 		const newParent = await this.plugin.taskRepository.loadTaskById(lineTask.parentId);
+		const commands = planParentChangeCommands(
+			taskId,
+			savedTask,
+			lineTask,
+			oldParent?.title || 'none',
+			newParent?.title || 'none',
+		);
+		await executeSyncCommands(commands, {
+			...createNotifierHost(obsidianNotifier),
+			moveTaskParent: async (id, oldParentId, newParentId, projectId) => {
+				await this.plugin.tickTickRestAPI?.moveTaskParent(id, oldParentId, newParentId, projectId);
+			},
+		});
 
 		const message = `Task ${taskId} parent changed from "${oldParent?.title || 'none'}" to "${newParent?.title || 'none'}"`;
-		new Notice(message, 5000);
 		log.debug(message);
 	}
 
@@ -391,14 +421,17 @@ export class TaskModificationPush {
 	 */
 	async handleStatusChange(this: TaskModificationDetector, lineTask: ITask, filepath?: string): Promise<void> {
 		if (lineTask.status != 0 && lineTask.repeatFlag && filepath && await this.rollRecurring(lineTask, filepath)) return;
-		if (lineTask.status != 0) {
-			await this.plugin.tickTickRestAPI?.CloseTask(lineTask.id, lineTask.projectId);
-			await this.plugin.taskRepository.closeTask(lineTask.id);
-		} else {
-			await this.plugin.tickTickRestAPI?.OpenTask(lineTask.id, lineTask.projectId);
-			await this.plugin.taskRepository.reopenTask(lineTask.id);
-		}
-		new Notice(`Task ${lineTask.id} status updated`);
+		await executeSyncCommands(planTaskStatusCommands(lineTask), {
+			...createNotifierHost(obsidianNotifier),
+			closeTask: async (id, projectId) => {
+				await this.plugin.tickTickRestAPI?.CloseTask(id, projectId);
+				await this.plugin.taskRepository.closeTask(id);
+			},
+			openTask: async (id, projectId) => {
+				await this.plugin.tickTickRestAPI?.OpenTask(id, projectId);
+				await this.plugin.taskRepository.reopenTask(id);
+			},
+		});
 	}
 
 	/** Completed a recurring task: move TickTick to the next date (API close would end the series). */
@@ -425,7 +458,7 @@ export class TaskModificationPush {
 			}
 		}
 		if (saved) { this.plugin.dateMan?.addDateHolderToTask(saved, undefined); await this.plugin.taskRepository.upsertTask(saved, filepath, Date.now()); }
-		new Notice(`Recurring task rolled to ${next.slice(0, 10)}`);
+		runNoticeCommands(planRecurringRollNotice(next), obsidianNotifier);
 		return true;
 	}
 
@@ -433,19 +466,9 @@ export class TaskModificationPush {
 	 * Notify user of what changed
 	 */
 	notifyUserOfChanges(this: TaskModificationDetector, taskId: string, modifications: TaskModifications): void {
-		const changes: string[] = [];
-		if (modifications.titleModified) changes.push('content');
-		if (modifications.statusModified) changes.push('status');
-		if (modifications.datesModified) changes.push('dates');
-		if (modifications.tagsModified) changes.push('tags');
-		if (modifications.projectMoved) changes.push('project');
-		if (modifications.priorityModified) changes.push('priority');
-		if (modifications.parentIdModified) changes.push('parent');
-		if (modifications.taskItemsModified) changes.push('items');
-		if (modifications.notesModified) changes.push('notes');
-
-		const message = `Task ${taskId} updated: ${changes.join(', ')}`;
-		new Notice(message);
+		const commands = planModificationNotice(taskId, modifications);
+		runNoticeCommands(commands, obsidianNotifier);
+		const message = commands[0]?.type === 'notice' ? commands[0].message : `Task ${taskId} updated`;
 		if (getSettings().debugMode) {
 			log.debug(message);
 		}

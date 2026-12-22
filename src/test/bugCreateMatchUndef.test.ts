@@ -188,8 +188,13 @@ describe('BUG-CREATE-MATCH-UNDEF', () => {
 			join(__dirname, '../sync/vault-push/taskModification/newTasks.ts'),
 			'utf8',
 		);
+		const planner = readFileSync(
+			join(__dirname, '../sync/planners/taskModificationPlanners.ts'),
+			'utf8',
+		);
 		expect(src).toContain('BUG-CREATE-MATCH-UNDEF');
 		expect(src).toMatch(/replaceLines\(/);
-		expect(src).toMatch(/created but|after TickTick create|vault marker/i);
+		expect(src).toContain('planNewTaskErrorNotice');
+		expect(planner).toMatch(/created but|after TickTick create|vault marker/i);
 	});
 });

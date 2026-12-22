@@ -13,6 +13,16 @@ import { OrphanTaskModal, type OrphanItem } from '@/modals/OrphanTaskModal';
 import { applyConfirmRematch } from '@/sync/confirmRematch';
 import { defaultStorePorts, type StorePorts } from '@/repositories/defaults';
 import { getDefaultFolder, getSettings } from '@/settings';
+import { obsidianNotifier } from '@/ports';
+import { runNoticeCommands } from '@/sync/planners/executor';
+import {
+	planCheckCompletedNotice,
+	planDetachedMarkersNotice,
+	planOrphanAddedNotice,
+	planOrphanDeletedNotice,
+	planRebindFailedNotice,
+	planRemovedDeletedFilesNotice,
+} from '@/sync/planners/checkDatabasePlanners';
 import { doWithLock } from '@/utils/locks';
 import {
 	fileHasSameTitleOtherId,
@@ -27,7 +37,7 @@ import {
 	residualDestructivesForApply,
 } from '@/sync/enumerateSyncIntents';
 import { plannedDeletionToSyncIntent } from '@/sync/syncIntent';
-import { Notice, TFile } from 'obsidian';
+import { TFile } from 'obsidian';
 import { markerName } from '@/taskParser';
 import log from '@/utils/logger';
 
@@ -324,7 +334,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 					log.debug(`Removing DB entry for non-existent file: ${filepath}`);
 					await host.plugin.fileMetadataService.deleteFileMetadata(filepath);
 				}
-				new Notice(`Removed ${deletedFiles.length} non-existent file(s) from the local sync cache.`);
+				runNoticeCommands(planRemovedDeletedFilesNotice(deletedFiles.length), obsidianNotifier);
 			}
 		}
 
@@ -474,10 +484,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 						}
 					}
 				});
-				new Notice(
-					`Added ${tasksToResolve.length} orphaned task(s) (${wrote} to vault lines, ${dexieOnly} cache-only).`,
-					8000,
-				);
+				runNoticeCommands(planOrphanAddedNotice(tasksToResolve.length, wrote, dexieOnly), obsidianNotifier);
 			} else if (action === 'delete') {
 				await doWithLock(LOCK_TASKS, async () => {
 					for (const t of tasksToResolve) {
@@ -498,7 +505,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 						}
 					}
 				});
-				new Notice(`Deleted ${tasksToResolve.length} orphaned task(s) from TickTick.`);
+				runNoticeCommands(planOrphanDeletedNotice(tasksToResolve.length), obsidianNotifier);
 			}
 		}
 
@@ -545,10 +552,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 					);
 					log.info(`[checkDB] DetachMarker applied=${result.applied} skipped=${result.skipped}`);
 				});
-				new Notice(
-					`TickTickSync: detached ${detachRows.length} gone-from-TT marker(s) (text kept). Same as Synchronize.`,
-					8000,
-				);
+				runNoticeCommands(planDetachedMarkersNotice(detachRows.length), obsidianNotifier);
 			}
 
 			// Residual PullStripVault / PushDeleteTT only when not fail-closed — same Sync discrepancies surface.
@@ -575,7 +579,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 						await applyConfirmRematch(host.plugin, items);
 					} catch (error) {
 						log.error('[checkDB] Confirm Rebind failed', error);
-						new Notice('TickTickSync: Rebind failed — nothing deleted. See console.', 8000);
+						runNoticeCommands(planRebindFailedNotice(), obsidianNotifier);
 					}
 				} else if (prompt.confirmed) {
 					await doWithLock(LOCK_TASKS, async () => {
@@ -608,7 +612,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 		}
 
 		await host.plugin.saveSettings();
-		new Notice(`Local sync cache check completed.`);
+		runNoticeCommands(planCheckCompletedNotice(), obsidianNotifier);
 		log.debug('Done checking data.');
 		});
 }

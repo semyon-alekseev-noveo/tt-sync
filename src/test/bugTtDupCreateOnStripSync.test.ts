@@ -174,7 +174,7 @@ describe('BUG-TT-DUP-CREATE-ON-STRIP-SYNC', () => {
 			'utf8',
 		);
 		expect(src).toContain('resolveSameTitleCreate');
-		expect(src).toContain('formatTaskCreateSkippedNotice');
+		expect(src).toContain('planNewTaskSkippedNotice');
 		expect(src).toContain('decideSameTitleCreate');
 		expect(src).toMatch(/decision\.action === 'skip'/);
 		expect(src).toMatch(/orphan \?\? await this\.plugin\.tickTickRestAPI\?\.createTask/);

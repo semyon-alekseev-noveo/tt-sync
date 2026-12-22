@@ -2,14 +2,17 @@ import { mayPushTickTickReactively } from '@/sync/syncEnabled';
 import { fencedLines } from '@/utils/vaultIdScan';
 import { abyssLinesToNote, isAbyssNoteLine } from '@/abyssFormat';
 import { syncAbyssCommentsToTickTick, useAbyssCommentsApi } from '@/abyssCommentSync';
-import { Notice, TFile } from 'obsidian';
+import { TFile } from 'obsidian';
 import { NewFileMap } from '@/services/NewFileMap';
 import { commitVaultText, readNoteForWrite } from '@/sync/vault-io';
 import { getSettings } from '@/settings';
+import { obsidianNotifier } from '@/ports';
+import { createNotifierHost, executeSyncCommands } from '@/sync/planners/executor';
+import { planDetachWriteCommands } from '@/sync/planners/taskModificationPlanners';
 import { defaultStorePorts } from '@/repositories/defaults';
 import { stageNeedsPushDespiteHash } from '@/listMapping';
 import { isPathInPushScope, normalizeSyncTag, resolveSyncedListIds, tickTickTaskEntersVault, vaultParentMeaningfullyChanged, type TaskSyncLimitOptions } from '@/syncScope';
-import { formatTtGoneDetachNotice, shouldSkipOrphanVaultLineDelete } from '@/sync/massDeleteGuard';
+import { shouldSkipOrphanVaultLineDelete } from '@/sync/massDeleteGuard';
 import { shouldPreserveVaultLinesOnRemoteDelete } from '@/sync/historicalVaultMarkers';
 import { detachInContent } from '@/detach';
 import { markerName } from '@/taskParser';
@@ -136,13 +139,20 @@ export class TaskModificationScan {
 					const snapshot = await readNoteForWrite(this.app, f);
 					const next = detachInContent(snapshot, taskId, markerName());
 					if (next && next !== snapshot) {
-						await commitVaultText(this.app, f, snapshot, next);
+						const commands = planDetachWriteCommands({
+							taskId,
+							filepath: filepath!,
+							snapshot,
+							next,
+							notify: getSettings().onTickTickDeletion === 'ask',
+						});
+						await executeSyncCommands(commands, {
+							...createNotifierHost(obsidianNotifier),
+							write: async (_path, text) => { await commitVaultText(this.app, f, snapshot, text); },
+						});
 						if (mapIdx >= 0) {
 							const detachedLine = next.split('\n')[mapIdx];
 							if (detachedLine) fileMap.modifyTask(detachedLine, mapIdx);
-						}
-						if (getSettings().onTickTickDeletion === 'ask') {
-							new Notice(formatTtGoneDetachNotice(1), 10000);
 						}
 					}
 				}
