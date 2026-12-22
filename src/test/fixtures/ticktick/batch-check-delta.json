@@ -1,0 +1,62 @@
+{
+	"checkPoint": 1730000100000,
+	"syncTaskBean": {
+		"update": [
+			{
+				"id": "task000000000000000000002",
+				"projectId": "inbox00000000000000000001",
+				"sortOrder": -1,
+				"title": "Updated in delta",
+				"content": "",
+				"desc": "",
+				"startDate": null,
+				"dueDate": null,
+				"timeZone": "UTC",
+				"isAllDay": true,
+				"reminder": null,
+				"reminders": [],
+				"repeatFlag": null,
+				"priority": 0,
+				"status": 0,
+				"items": [],
+				"progress": 0,
+				"modifiedTime": "2026-10-21T10:01:00.000+0000",
+				"etag": "etag-task-2",
+				"deleted": 0,
+				"tags": [],
+				"childIds": [],
+				"parentId": null
+			}
+		],
+		"add": [
+			{
+				"id": "task000000000000000000003",
+				"projectId": "inbox00000000000000000001",
+				"sortOrder": -2,
+				"title": "Added in delta",
+				"content": "",
+				"desc": "",
+				"startDate": null,
+				"dueDate": null,
+				"timeZone": "UTC",
+				"isAllDay": true,
+				"reminder": null,
+				"reminders": [],
+				"repeatFlag": null,
+				"priority": 0,
+				"status": 0,
+				"items": [],
+				"progress": 0,
+				"modifiedTime": "2026-10-21T10:02:00.000+0000",
+				"etag": "etag-task-3",
+				"deleted": 0,
+				"tags": [],
+				"childIds": [],
+				"parentId": null
+			}
+		],
+		"delete": [
+			"task000000000000000000004"
+		]
+	}
+}

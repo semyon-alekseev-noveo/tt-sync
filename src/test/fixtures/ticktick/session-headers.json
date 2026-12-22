@@ -1,0 +1,6 @@
+{
+	"set-cookie": [
+		"_ticktick_sid=synthetic-session; Path=/; HttpOnly",
+		"t=synthetic-token"
+	]
+}

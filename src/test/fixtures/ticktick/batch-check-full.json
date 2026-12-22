@@ -1,0 +1,59 @@
+{
+	"checkPoint": 1730000000000,
+	"inboxId": "inbox00000000000000000001",
+	"projectGroups": [],
+	"projectProfiles": [],
+	"tags": [
+		{
+			"id": "tag000000000000000000001",
+			"name": "work",
+			"label": "work",
+			"parent": null
+		}
+	],
+	"syncTaskBean": {
+		"update": [
+			{
+				"id": "task000000000000000000001",
+				"projectId": "inbox00000000000000000001",
+				"sortOrder": -1,
+				"title": "Full snapshot active task",
+				"content": "task body",
+				"desc": "task description",
+				"startDate": "2026-10-21T09:00:00.000+0000",
+				"dueDate": "2026-10-21T10:00:00.000+0000",
+				"timeZone": "UTC",
+				"isAllDay": false,
+				"reminder": "TRIGGER:PT30M",
+				"reminders": [
+					{
+						"id": "reminder000000000000000001",
+						"trigger": "TRIGGER:PT30M"
+					}
+				],
+				"repeatFlag": null,
+				"priority": 3,
+				"status": 0,
+				"items": [
+					{
+						"id": "item000000000000000000001",
+						"title": "checklist item",
+						"status": 0
+					}
+				],
+				"progress": 0,
+				"modifiedTime": "2026-10-21T09:05:00.000+0000",
+				"etag": "etag-task-1",
+				"commentCount": 1,
+				"deleted": 0,
+				"createdTime": "2026-10-20T09:00:00.000+0000",
+				"tags": [
+					"obsidian",
+					"work"
+				],
+				"childIds": [],
+				"parentId": null
+			}
+		]
+	}
+}

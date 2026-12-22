@@ -286,7 +286,7 @@ export class Tick {
 	//TODO, we could get all the project related information in one swell foop.
 	async getProjectGroups(): Promise<IProjectGroup[]> {
 		try {
-			const url = `${this.apiUrl}/${allProjectGroupsEndPoint}/0`;
+			const url = `${this.apiUrl}/${allProjectGroupsEndPoint}0`;
 			const response = await this.makeRequest('Get Project Groups', url, 'GET', undefined);
 			if (response) {
 				// API returns wrapped format: { projectGroups: [{ id, group: IProjectGroup }, ...] }
@@ -320,7 +320,7 @@ export class Tick {
 
 	async getProjectSections(projectId: string): Promise<ISections[]> {
 		try {
-			const url = `${this.apiUrl}/${getSections}/${projectId}`;
+			const url = `${this.apiUrl}/${getSections}${projectId}`;
 			const response = await this.makeRequest('Get Project Sections', url, 'GET', undefined);
 			if (response) {
 				return response as ISections[];

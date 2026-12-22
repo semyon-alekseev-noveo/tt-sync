@@ -1,0 +1,32 @@
+{
+	"ok": true,
+	"result": {
+		"id": "task000000000000000000005",
+		"projectId": "inbox00000000000000000001",
+		"sortOrder": -3,
+		"title": "Created task",
+		"content": "",
+		"desc": "",
+		"startDate": null,
+		"dueDate": null,
+		"timeZone": "UTC",
+		"isAllDay": true,
+		"reminder": "TRIGGER:PT30M",
+		"reminders": [
+			{
+				"id": "reminder000000000000000002",
+				"trigger": "TRIGGER:PT30M"
+			}
+		],
+		"repeatFlag": null,
+		"priority": 0,
+		"status": 0,
+		"items": [],
+		"progress": 0,
+		"modifiedTime": "2026-10-21T10:03:00.000+0000",
+		"deleted": 0,
+		"tags": [],
+		"childIds": [],
+		"parentId": null
+	}
+}

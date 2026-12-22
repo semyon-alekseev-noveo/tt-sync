@@ -1,35 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import { parseTaskCommentFromApiResponse } from '@/api/index';
+import { fixture } from './api/fixtures';
 
 describe('parseTaskCommentFromApiResponse', () => {
 	it('unwraps { ok, result }', () => {
 		expect(parseTaskCommentFromApiResponse(
-			{ ok: true, result: { id: 'abc', title: 'hello' } },
+			fixture('comment-create-ok-result.json'),
 			'fallback',
-		)).toEqual({ id: 'abc', title: 'hello' });
+		)).toEqual({ id: 'comment000000000000000003', title: 'comment 1' });
 	});
 
 	it('accepts a bare comment object', () => {
-		expect(parseTaskCommentFromApiResponse({ id: 'x', title: 'y' }, 'fallback'))
-			.toEqual({ id: 'x', title: 'y' });
+		expect(parseTaskCommentFromApiResponse(fixture('comment-create-bare.json'), 'fallback'))
+			.toEqual({ id: 'comment000000000000000005', title: 'bare' });
 	});
 
 	it('unwraps { data }', () => {
-		expect(parseTaskCommentFromApiResponse({ data: { id: 'd1' } }, 'plain'))
-			.toEqual({ id: 'd1', title: 'plain' });
+		expect(parseTaskCommentFromApiResponse(fixture('comment-create-data-string.json'), 'plain'))
+			.toEqual({ id: 'comment000000000000000004', title: 'from data' });
 	});
 
 	it('unwraps result without ok', () => {
-		expect(parseTaskCommentFromApiResponse({ result: { id: 'r1', title: 't' } }, 'fb'))
-			.toEqual({ id: 'r1', title: 't' });
+		expect(parseTaskCommentFromApiResponse(fixture('comment-create-result-only.json'), 'fb'))
+			.toEqual({ id: 'comment000000000000000006', title: 'result only' });
 	});
 
 	it('returns null when id is missing', () => {
-		expect(parseTaskCommentFromApiResponse({ ok: true, result: { title: 'no-id' } }, 'fb')).toBeNull();
+		expect(parseTaskCommentFromApiResponse(fixture('comment-create-missing-id.json'), 'fb')).toBeNull();
 	});
 
 	it('coerces numeric comment ids from TickTick JSON', () => {
-		expect(parseTaskCommentFromApiResponse({ id: 12345, title: 'hi' }, 'fb'))
-			.toEqual({ id: '12345', title: 'hi' });
+		expect(parseTaskCommentFromApiResponse(fixture('comment-create-numeric-id.json'), 'fb'))
+			.toEqual({ id: '12345', title: 'numeric id' });
 	});
 });
