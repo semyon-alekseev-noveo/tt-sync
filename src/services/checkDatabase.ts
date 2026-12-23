@@ -12,8 +12,9 @@ import { TaskDeletionModal } from '@/modals/TaskDeletionModal';
 import { OrphanTaskModal, type OrphanItem } from '@/modals/OrphanTaskModal';
 import { applyConfirmRematch } from '@/sync/confirmRematch';
 import { defaultStorePorts, type StorePorts } from '@/repositories/defaults';
-import { getDefaultFolder, getSettings } from '@/settings';
-import { obsidianNotifier } from '@/ports';
+import { getDefaultFolder } from '@/settings';
+import { obsidianNotifier, type NotifierPort } from '@/ports';
+import { obsidianSettingsPort, type SettingsPort } from '@/ports/settings';
 import { runNoticeCommands } from '@/sync/planners/executor';
 import {
 	planCheckCompletedNotice,
@@ -48,12 +49,16 @@ export interface CheckDatabaseHost {
 	api?: Pick<ProjectProvider, 'getProjectGroups'>;
 	fileOperation?: FileOperation;
 	stores?: StorePorts;
+	settings?: SettingsPort;
+	notifier?: NotifierPort;
 	getProjects(): Promise<IProject[]>;
 	registerNewVaultFile(file: TFile, allProjects: IProject[]): Promise<void>;
 }
 
 export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 	const stores = host.stores ?? defaultStorePorts;
+	const settings = host.settings ?? obsidianSettingsPort;
+	const notifier = host.notifier ?? obsidianNotifier;
 		return await host.plugin.syncActivity.runInline('Checking database…', async () => {
 		const vault = host.plugin.app.vault;
 		const markdownFiles = vault.getMarkdownFiles();
@@ -78,7 +83,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 					log.debug(`Cached ${freshGroups.length} project groups from API`);
 				}
 			}
-			if (getSettings().keepProjectFolders && host.plugin.folderSyncService) {
+			if (settings.snapshot().keepProjectFolders && host.plugin.folderSyncService) {
 				const basePath = getDefaultFolder();
 				let movedCount = 0;
 				for (const file of markdownFiles) {
@@ -299,7 +304,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 				// 4. Scan for missed/unsynced tasks in the file — do ONCE per file
 				try {
 					log.debug(`Scanning file ${filepath}`);
-					if (getSettings().taskLinksInObsidian === "taskLink") {
+					if (settings.snapshot().taskLinksInObsidian === "taskLink") {
 						await host.plugin.fileOperation?.addTickTickLinkToFile(filepath);
 					}
 
@@ -327,20 +332,20 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 		// Offer to clean up DB entries for files that no longer exist in the vault
 		if (deletedFiles.length > 0) {
 			log.debug(`Found ${deletedFiles.length} DB entries for non-existent files.`);
-			const shouldCleanup = getSettings().autoCleanupDatabase
+			const shouldCleanup = settings.snapshot().autoCleanupDatabase
 				|| await new CleanupDatabaseModal(host.plugin.app, deletedFiles).showModal();
 			if (shouldCleanup) {
 				for (const filepath of deletedFiles) {
 					log.debug(`Removing DB entry for non-existent file: ${filepath}`);
 					await host.plugin.fileMetadataService.deleteFileMetadata(filepath);
 				}
-				runNoticeCommands(planRemovedDeletedFilesNotice(deletedFiles.length), obsidianNotifier);
+				runNoticeCommands(planRemovedDeletedFilesNotice(deletedFiles.length), notifier);
 			}
 		}
 
 		// Scan TickTick for tasks with no local reference — only syncedLists (AF-1 / UX-ORPHAN-SYNCED-LISTS).
 		try {
-			const syncedEntries = getSettings().syncedLists ?? [];
+			const syncedEntries = settings.snapshot().syncedLists ?? [];
 			const allowedListIds = resolveSyncedListIds(syncedEntries, allProjects);
 			if (!allowedListIds.size) {
 				log.debug('[checkDB] TT-scan skipped: syncedLists empty — nothing to orphan-import (same as Synchronize).');
@@ -425,8 +430,8 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 							? host.plugin.projectScheme?.noteForParent?.(t.task.parentId)
 							: undefined;
 						const projectMapped = await host.plugin.fileMetadataService?.getFilepathForProjectId(t.projectId);
-						const defaultMapped = getSettings().defaultProjectId
-							? await host.plugin.fileMetadataService?.getFilepathForProjectId(getSettings().defaultProjectId)
+						const defaultMapped = settings.snapshot().defaultProjectId
+							? await host.plugin.fileMetadataService?.getFilepathForProjectId(settings.snapshot().defaultProjectId)
 							: undefined;
 						// BUG-TT-TAGFILTER-INBOX: task created in a TT filtered view carries the context tag (note/<slug> / proj/<slug>).
 						// Route the orphan Add to that note file instead of falling back to the Inbox capture.
@@ -444,7 +449,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 							defaultProjectFile: defaultMapped,
 							contextNoteFile,
 							abyssCaptureFile: abyssCapture,
-							newTasksFile: getSettings().newTasksFile,
+							newTasksFile: settings.snapshot().newTasksFile,
 						});
 						// BUG-ORPHAN-STALE-REMATCH: do not Add a duplicate when the target already has the title
 						if (targetFilepath && !t.inFile) {
@@ -484,7 +489,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 						}
 					}
 				});
-				runNoticeCommands(planOrphanAddedNotice(tasksToResolve.length, wrote, dexieOnly), obsidianNotifier);
+				runNoticeCommands(planOrphanAddedNotice(tasksToResolve.length, wrote, dexieOnly), notifier);
 			} else if (action === 'delete') {
 				await doWithLock(LOCK_TASKS, async () => {
 					for (const t of tasksToResolve) {
@@ -505,14 +510,14 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 						}
 					}
 				});
-				runNoticeCommands(planOrphanDeletedNotice(tasksToResolve.length), obsidianNotifier);
+				runNoticeCommands(planOrphanDeletedNotice(tasksToResolve.length), notifier);
 			}
 		}
 
 		if (tasksToDelete.length > 0) {
 			// ARCH-SYNC #260 — same enumerator as Synchronize: remote-gone → DetachMarker
 			// (снять id, текст оставить), not a second vault-line wipe dialect.
-			const remoteAction = getSettings().onTickTickDeletion === 'cancel' ? 'detach' : 'mark-cancelled';
+			const remoteAction = settings.snapshot().onTickTickDeletion === 'cancel' ? 'detach' : 'mark-cancelled';
 			const localById = new Map(
 				tasksToDelete.map(t => [t.taskId, { title: t.title, file: t.filepath, deleted: false }]),
 			);
@@ -531,7 +536,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 			} catch {
 				dexieTaskCount = 0;
 			}
-			const checkPoint = getSettings().checkPoint ?? 0;
+			const checkPoint = settings.snapshot().checkPoint ?? 0;
 			const residual = residualDestructivesForApply(planned, { dexieTaskCount, checkPoint });
 			const detachRows = planned.filter(p => plannedDeletionToSyncIntent(p).kind === 'DetachMarker');
 			log.debug(
@@ -552,7 +557,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 					);
 					log.info(`[checkDB] DetachMarker applied=${result.applied} skipped=${result.skipped}`);
 				});
-				runNoticeCommands(planDetachedMarkersNotice(detachRows.length), obsidianNotifier);
+				runNoticeCommands(planDetachedMarkersNotice(detachRows.length), notifier);
 			}
 
 			// Residual PullStripVault / PushDeleteTT only when not fail-closed — same Sync discrepancies surface.
@@ -579,7 +584,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 						await applyConfirmRematch(host.plugin, items);
 					} catch (error) {
 						log.error('[checkDB] Confirm Rebind failed', error);
-						runNoticeCommands(planRebindFailedNotice(), obsidianNotifier);
+						runNoticeCommands(planRebindFailedNotice(), notifier);
 					}
 				} else if (prompt.confirmed) {
 					await doWithLock(LOCK_TASKS, async () => {
@@ -612,7 +617,7 @@ export async function runCheckDatabase(host: CheckDatabaseHost): Promise<void> {
 		}
 
 		await host.plugin.saveSettings();
-		runNoticeCommands(planCheckCompletedNotice(), obsidianNotifier);
+		runNoticeCommands(planCheckCompletedNotice(), notifier);
 		log.debug('Done checking data.');
 		});
 }

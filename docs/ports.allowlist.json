@@ -1,12 +1,5 @@
 {
   "generatedBy": "ARCH-1 (#377)",
   "note": "Allowlist may only shrink. Migrate a file to SettingsPort/NotifierPort and remove its entry in the same PR; never add entries without documenting the slice in the PR.",
-  "files": [
-    { "path": "services/ProjectSchemeService.ts", "reason": "pending slice: project scheme" },
-    { "path": "services/TicktickRestAPI.ts", "reason": "pending slice: API/auth notices" },
-    { "path": "services/VaultSyncCoordinator.ts", "reason": "pending slice: vault coordinator" },
-    { "path": "services/checkDatabase.ts", "reason": "pending slice: check database" },
-    { "path": "services/index.ts", "reason": "pending slice: TickTickService" },
-    { "path": "services/syncModule.ts", "reason": "pending slice: legacy sync module" }
-  ]
+  "files": []
 }

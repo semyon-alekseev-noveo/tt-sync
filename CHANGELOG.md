@@ -1,3 +1,12 @@
+### Iteration 2026-12-23 08:15 UTC
+
+- Context: #377 ARCH-1 follow-up — 6 services still read `getSettings`/`updateSettings` or constructed `Notice` directly.
+- Target: finish the settings/notifier port migration so `docs/ports.allowlist.json` can be emptied.
+- Actions log: `ProjectSchemeService`, `VaultSyncCoordinator`, `TickTickRestAPI`, `TickTickService`, `SyncMan` accept optional `SettingsPort`/`NotifierPort` (default adapters) and route reads/patches/notices through them; `runCheckDatabase` host accepts optional `settings`/`notifier` and passes them to planner notices; `TickTickService` forwards its ports to `SyncMan`, `SyncOrchestrator`, `runSyncFilesPass` and `runCheckDatabase`. Allowlist 6 → 0.
+- Validation: `npx vitest run` → **197 files / 1306 tests passed**; `check:cycles`, `check:sizes`, `check:matrix`, `npm run build` OK; ARCH-1 guard green with empty allowlist.
+- Problems: none for the TS guard; existing tsc union errors unchanged.
+- References: #377, `docs/ARCH1-PORTS.md`
+
 ### Iteration 2026-12-23 07:55 UTC
 
 - Context: #377 ARCH-1 follow-up — vault-push taskModification mixins still read settings directly; allowlist had 9 entries.

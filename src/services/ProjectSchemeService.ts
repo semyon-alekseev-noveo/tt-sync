@@ -1,8 +1,9 @@
 // IO side of the pilot project scheme (see src/projectScheme.ts).
-import { Notice, TFile, type App } from 'obsidian';
+import { TFile, type App } from 'obsidian';
 import type { PluginContext } from '@/pluginContext';
 import type { ITask } from '@/api/types/Task';
-import { getSettings, updateSettings } from '@/settings';
+import { obsidianSettingsPort, type SettingsPort } from '@/ports/settings';
+import { obsidianNotifier, type NotifierPort } from '@/ports/notifier';
 import { defaultStorePorts } from '@/repositories/defaults';
 import type { ProjectRepositoryPort } from '@/repositories/ports';
 import { isListAllowed, normalizeSyncTag, resolveProjectsList, resolveSyncedListIds, type TaskSyncLimitOptions, taskMatchesSyncLimit } from '@/syncScope';
@@ -42,9 +43,11 @@ export class ProjectSchemeService {
 		private app: App,
 		private plugin: PluginContext,
 		private readonly projects: ProjectRepositoryPort = defaultStorePorts.projects,
+		private readonly settings: SettingsPort = obsidianSettingsPort,
+		private readonly notifier: NotifierPort = obsidianNotifier,
 	) {}
 
-	enabled(): boolean { return !!getSettings().projectSchemeEnabled; }
+	enabled(): boolean { return !!this.settings.snapshot().projectSchemeEnabled; }
 
 	/**
 	 * Hydrate projects-list id and parent map from settings + note frontmatter.
@@ -56,9 +59,9 @@ export class ProjectSchemeService {
 		if (!this.enabled()) return;
 		await this.hydrateProjectQuery();
 		const lists = await this.projects.getAllProjects();
-		const pl = resolveProjectsList(lists, getSettings().projectsListName, getSettings().projectsListId);
+		const pl = resolveProjectsList(lists, this.settings.snapshot().projectsListName, this.settings.snapshot().projectsListId);
 		this.listId = pl?.id ?? '';
-		this.blocked = !pl || !isListAllowed(getSettings().syncedLists, pl);
+		this.blocked = !pl || !isListAllowed(this.settings.snapshot().syncedLists, pl);
 		if (this.blocked || !this.listId) return;
 		await this.warmFrontMatter();
 		const notes = this.projectNotes();
@@ -69,7 +72,7 @@ export class ProjectSchemeService {
 		this.parents = next;
 		this.hydrateProjectTags(notes);
 	}
-	private folder() { return (getSettings().projectsFolder ?? '10 Projects').replace(/^\/+|\/+$/g, ''); }
+	private folder() { return (this.settings.snapshot().projectsFolder ?? '10 Projects').replace(/^\/+|\/+$/g, ''); }
 
 	/** Read Abyss project membership once per sync; fall back to folder+tag when absent. */
 	private async hydrateProjectQuery(): Promise<void> {
@@ -138,7 +141,7 @@ export class ProjectSchemeService {
 		const f = this.app.vault.getAbstractFileByPath(path);
 		if (!(f instanceof TFile) || !req?.guaranteed) {
 			log.warn(`ProjectScheme: «${path}» does not satisfy Abyss membershipQuery; adjust the query or the note`);
-			new Notice(`Project note «${path}» does not match the Abyss project query.`, 10000);
+			this.notifier.info(`Project note «${path}» does not match the Abyss project query.`, 10000);
 			return;
 		}
 		await commitFrontMatter(this.app, f, front => {
@@ -154,10 +157,10 @@ export class ProjectSchemeService {
 		const ok = this.projectQuery({ path, tags: [...tags], frontmatter: merged });
 		if (!ok) {
 			log.warn(`ProjectScheme: «${path}» still does not satisfy Abyss membershipQuery after tagging`);
-			new Notice(`Project note «${path}» still does not match the Abyss project query.`, 10000);
+			this.notifier.info(`Project note «${path}» still does not match the Abyss project query.`, 10000);
 		}
 	}
-	private tags() { return getSettings().projectTaskTags?.length ? getSettings().projectTaskTags : ['project', 'obsidian']; }
+	private tags() { return this.settings.snapshot().projectTaskTags?.length ? this.settings.snapshot().projectTaskTags : ['project', 'obsidian']; }
 
 	isParentId(id: string | undefined | null): boolean { return !!id && this.parents.has(id); }
 	noteForParent(id: string | undefined | null): string | undefined { return id ? this.parents.get(id) : undefined; }
@@ -295,7 +298,7 @@ export class ProjectSchemeService {
 
 	/** New project note text: user template (projectTemplatePath) if readable, else the built-in one. */
 	private async renderNote(o: Parameters<typeof renderProjectNote>[0]): Promise<string> {
-		const tp = getSettings().projectTemplatePath?.trim().replace(/^\/+/, '');
+		const tp = this.settings.snapshot().projectTemplatePath?.trim().replace(/^\/+/, '');
 		if (tp) {
 			try {
 				const f = this.app.vault.getAbstractFileByPath(tp);
@@ -312,16 +315,16 @@ export class ProjectSchemeService {
 		await this.hydrateProjectQuery();
 		await this.warmFrontMatter();
 		const lists = await this.projects.getAllProjects();
-		const pl = resolveProjectsList(lists, getSettings().projectsListName, getSettings().projectsListId);
+		const pl = resolveProjectsList(lists, this.settings.snapshot().projectsListName, this.settings.snapshot().projectsListId);
 		this.listId = pl?.id ?? '';
 		if (!this.listId) { log.warn('ProjectScheme: list not found'); return; }
-		this.blocked = !pl || !isListAllowed(getSettings().syncedLists, pl);
+		this.blocked = !pl || !isListAllowed(this.settings.snapshot().syncedLists, pl);
 		if (this.blocked) { log.warn(`ProjectScheme: list "${pl?.name}" is not in syncedLists; project sync skipped`); return; }
-		const syncedEntries = getSettings().syncedLists ?? [];
+		const syncedEntries = this.settings.snapshot().syncedLists ?? [];
 		this.parentLimit = {
-			syncTag: normalizeSyncTag(getSettings().SyncTag),
-			syncProject: getSettings().SyncProject?.trim() || undefined,
-			andOr: getSettings().tagAndOr,
+			syncTag: normalizeSyncTag(this.settings.snapshot().SyncTag),
+			syncProject: this.settings.snapshot().SyncProject?.trim() || undefined,
+			andOr: this.settings.snapshot().tagAndOr,
 			allowedListIds: resolveSyncedListIds(syncedEntries, lists),
 		};
 		const api = this.plugin.tickTickRestAPI;
@@ -372,7 +375,7 @@ export class ProjectSchemeService {
 				try { await api?.updateTask(t); } catch (e) { log.error('ProjectScheme: title repair failed', e); }
 			}
 			if (t) {
-				const snap0 = (getSettings().projectSnapshot ?? {})[t.id];
+				const snap0 = (this.settings.snapshot().projectSnapshot ?? {})[t.id];
 				const plan = planTitle(n.title, sanitizeTitle(t.title), snap0?.title);
 				try {
 					if (plan?.to === 'tt') { t.title = plan.title; await api?.updateTask(t); }
@@ -416,17 +419,17 @@ export class ProjectSchemeService {
 		}
 		await this.stampSourceTags(notes);
 		const noteIds = new Set(notes.map(n => n.id).filter((x): x is string => !!x));
-		for (const id of orphanMarkerIds(parents, noteIds, getSettings().projectSnapshot)) {
+		for (const id of orphanMarkerIds(parents, noteIds, this.settings.snapshot().projectSnapshot)) {
 			log.warn(`ProjectScheme: marker ${id} has no project note (orphan); leaving it`);
 		}
-		const snap: Record<string, Snap> = { ...(getSettings().projectSnapshot ?? {}) };
+		const snap: Record<string, Snap> = { ...(this.settings.snapshot().projectSnapshot ?? {}) };
 		for (const a of planProjects(notes, parents, snap)) {
 			try {
 				if (a.type === 'skipCreateParent') {
 					log.warn(
 						`ProjectScheme: skipped createParent for «${a.note.title}» (${a.reason})`,
 					);
-					new Notice(formatTaskCreateSkippedNotice(a.note.title, 'ambiguous-orphans'), 10000);
+					this.notifier.info(formatTaskCreateSkippedNotice(a.note.title, 'ambiguous-orphans'), 10000);
 				} else if (a.type === 'reattachParent') {
 					// BUG-TT-CREATE-PATH-BYPASS: note lost frontmatter id but same-title parent lives.
 					const f = this.app.vault.getAbstractFileByPath(a.note.path);
@@ -438,7 +441,7 @@ export class ProjectSchemeService {
 					this.parents.set(a.parentId, a.note.path);
 					snap[a.parentId] = { noteDone: a.note.done, ttDone: a.note.done };
 					log.warn(`ProjectScheme: reattached note «${a.note.title}» to existing parent ${a.parentId}`);
-					new Notice(formatTaskReattachedNotice(a.note.title, a.parentId));
+					this.notifier.info(formatTaskReattachedNotice(a.note.title, a.parentId));
 				} else if (a.type === 'createParent') {
 					const created = await api?.createTask({
 						title: a.note.title, projectId: this.listId, tags: this.tags(), content: '', desc: '',
@@ -524,7 +527,7 @@ export class ProjectSchemeService {
 		for (const n of notes) {
 			if (n.id) await this.repairNote(n.path, n.id);
 		}
-		updateSettings({ projectSnapshot: snap });
+		this.settings.patch({ projectSnapshot: snap });
 		await this.plugin.saveSettings();
 	}
 

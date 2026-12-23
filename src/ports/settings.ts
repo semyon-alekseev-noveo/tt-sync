@@ -29,5 +29,5 @@ export interface SettingsPort {
 export const obsidianSettingsPort: SettingsPort = {
 	get: (key) => getSettings()[key],
 	snapshot: () => getSettings(),
-	patch: (partial, opts) => updateSettings(partial, opts),
+	patch: (partial, opts) => (opts === undefined ? updateSettings(partial) : updateSettings(partial, opts)),
 };

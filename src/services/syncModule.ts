@@ -6,7 +6,6 @@ import type { PluginContext } from '@/pluginContext';
 import {
 	App,
 	MarkdownView,
-	Notice,
 	TFile,
 	TFolder
 } from 'obsidian';
@@ -14,7 +13,8 @@ import type { ITask } from '@/api/types/Task';
 import type { IProjectGroup } from '@/api/types/ProjectGroup';
 import ObjectID from 'bson-objectid';
 import { TaskDeletionModal, type DeletionItem } from '@/modals/TaskDeletionModal';
-import { getSettings } from '@/settings';
+import { obsidianSettingsPort, type SettingsPort } from '@/ports/settings';
+import { obsidianNotifier, type NotifierPort } from '@/ports/notifier';
 import { NewFileMap, type ITaskItemRecord } from '@/services/NewFileMap';
 import log from '@/utils/logger';
 import { defaultStorePorts, type StorePorts } from '@/repositories/defaults';
@@ -32,6 +32,8 @@ export class SyncMan {
 		app: App,
 		plugin: PluginContext,
 		private readonly stores: StorePorts = defaultStorePorts,
+		private readonly settings: SettingsPort = obsidianSettingsPort,
+		private readonly notifier: NotifierPort = obsidianNotifier,
 	) {
 		this.app = app;
 		this.plugin = plugin;
@@ -77,7 +79,7 @@ export class SyncMan {
 
 			//TODO: Filtering deleted tasks would take an act of congress. Just warn the user in Readme.
 
-			let syncTag: string = getSettings().SyncTag;
+			let syncTag: string = this.settings.snapshot().SyncTag;
 			if (syncTag) {
 				//TODO: In the fullness of time we need to look at Tag Labels not Tag Names.
 				//because TickTick only stores lowercase tags.;
@@ -87,10 +89,10 @@ export class SyncMan {
 				}
 			}
 			//Both Tag and Project limiting present
-			if (syncTag && getSettings().SyncProject) {
+			if (syncTag && this.settings.snapshot().SyncProject) {
 
 				//Check for AND/OR presences to determine processing.
-				const AndOrIndicator = getSettings().tagAndOr;
+				const AndOrIndicator = this.settings.snapshot().tagAndOr;
 
 				// AND selected. They want only tasks with the tag in the project.
 				if (AndOrIndicator == 1) {
@@ -101,7 +103,7 @@ export class SyncMan {
 					});
 					if (tasksWithTag) {
 						tasksFromTickTic = tasksWithTag.filter(task => {
-							return task.projectId === getSettings().SyncProject;
+							return task.projectId === this.settings.snapshot().SyncProject;
 						});
 					}
 				} else {
@@ -110,7 +112,7 @@ export class SyncMan {
 						return task.tags?.includes(syncTag);
 					});
 					let tasksInProject = tasksFromTickTic.filter(task => {
-						return task.projectId === getSettings().SyncProject;
+						return task.projectId === this.settings.snapshot().SyncProject;
 					});
 
 					tasksFromTickTic = [...tasksWithTag, ...tasksInProject].reduce((acc, current) => {
@@ -126,17 +128,17 @@ export class SyncMan {
 			} else {
 				//Either tag or project is present
 				//Will process whichever one is present.
-				if (syncTag || getSettings().SyncProject) {
+				if (syncTag || this.settings.snapshot().SyncProject) {
 					tasksFromTickTic = tasksFromTickTic.filter(task => {
 						const hasTag = task.tags?.includes(syncTag);
-						const hasProjectId = task.projectId === getSettings().SyncProject;
+						const hasProjectId = task.projectId === this.settings.snapshot().SyncProject;
 						return hasTag || hasProjectId;
 					});
 				}
 			}
 
 			// GTD scope: only allow-listed lists are pulled; empty syncedLists = nothing.
-			const syncedEntries = getSettings().syncedLists ?? [];
+			const syncedEntries = this.settings.snapshot().syncedLists ?? [];
 			if (!syncedEntries.length) log.warn('syncedLists is empty: nothing is pulled from TickTick.');
 			const allowedListIds = resolveSyncedListIds(syncedEntries, await this.stores.projects.getAllProjects());
 			tasksFromTickTic = tasksFromTickTic.filter(task => allowedListIds.has(task.projectId));
@@ -145,7 +147,7 @@ export class SyncMan {
 			let tasksInCache = await this.plugin.taskRepository?.loadAllTasks();
 			// this.dumpArray("cache", tasksInCache)
 
-			if (getSettings().debugMode) {
+			if (this.settings.snapshot().debugMode) {
 				if (tasksFromTickTic) {
 					log.debug('We have: ', tasksFromTickTic.length, ' recent tasks on ' + this.plugin.tickTickRestAPI?.api?.apiUrl);
 					const closedTasks = tasksFromTickTic.filter(task => task.status != 0);
@@ -216,7 +218,7 @@ export class SyncMan {
 						?? this.plugin.projectScheme?.noteForParent?.(task.parentId)
 						?? await this.plugin.fileMetadataService.getFilepathForProjectId(task.projectId);
 					if (!taskFile) {
-						taskFile = await this.plugin.fileMetadataService.getFilepathForProjectId(getSettings().defaultProjectId);
+						taskFile = await this.plugin.fileMetadataService.getFilepathForProjectId(this.settings.snapshot().defaultProjectId);
 					}
 					if (taskFile) {
 						if (!tasksByFile.has(taskFile)) tasksByFile.set(taskFile, []);
@@ -241,7 +243,7 @@ export class SyncMan {
 			if (reallyDeletedTickTickTasks.length > 0) {
 				const taskTitlesForConfirmation = reallyDeletedTickTickTasks.map((task: ITask) => task.id);
 
-				if (getSettings().onTickTickDeletion === 'cancel') {
+				if (this.settings.snapshot().onTickTickDeletion === 'cancel') {
 					// No modal: mark cancelled + detach so it is never re-created in TickTick.
 					// Subtasks of a deleted parent go with it (as TickTick's UI does); otherwise they
 					// would stay orphaned in TickTick and come back as new tasks.
@@ -268,7 +270,7 @@ export class SyncMan {
 						}
 					}
 				}
-				const bConfirm = getSettings().onTickTickDeletion === 'cancel' ? false
+				const bConfirm = this.settings.snapshot().onTickTickDeletion === 'cancel' ? false
 					: await this.confirmDeletion(taskTitlesForConfirmation, 'tasks deleted from TickTick');
 
 				if (bConfirm) {
@@ -371,7 +373,7 @@ export class SyncMan {
 
 				await this.plugin.saveSettings();
 				//If we just farckled the file system, stop Syncing to avoid race conditions.
-				if (getSettings().debugMode) {
+				if (this.settings.snapshot().debugMode) {
 					log.debug(bModifiedFileSystem ? 'File System Modified.' : 'No synchronization changes.');
 				}
 			}
@@ -394,7 +396,7 @@ export class SyncMan {
 			// if (this.plugin.tickTickSyncAPI) {
 			// log.debug("It's defined", this.plugin.tickTickSyncAPI)
 			// }
-			let bkupFolder = getSettings().bkupFolder;
+			let bkupFolder = this.settings.snapshot().bkupFolder;
 			if (bkupFolder[bkupFolder.length - 1] != '/') {
 				bkupFolder += '/';
 			}
@@ -411,11 +413,11 @@ export class SyncMan {
 			if (bkupData) {
 				await this.app.vault.create(name, bkupData);
 				//log.debug(`ticktick backup successful`)
-				new Notice(`TickTick backup data is saved in the path ${name}`);
+				this.notifier.info(`TickTick backup data is saved in the path ${name}`);
 			}
 		} catch (error) {
 			log.error('An error occurred while creating TickTick backup', error);
-			new Notice('An error occurred while creating TickTick backup' + (error instanceof Error ? error.message : String(error)), 5000);
+			this.notifier.info('An error occurred while creating TickTick backup' + (error instanceof Error ? error.message : String(error)), 5000);
 		}
 
 	}
@@ -448,10 +450,10 @@ export class SyncMan {
 		}
 		const lists = await this.stores.projects.getAllProjects();
 		const pushLimit: TaskSyncLimitOptions = {
-			syncTag: normalizeSyncTag(getSettings().SyncTag),
-			syncProject: getSettings().SyncProject?.trim() || undefined,
-			andOr: getSettings().tagAndOr,
-			allowedListIds: resolveSyncedListIds(getSettings().syncedLists ?? [], lists),
+			syncTag: normalizeSyncTag(this.settings.snapshot().SyncTag),
+			syncProject: this.settings.snapshot().SyncProject?.trim() || undefined,
+			andOr: this.settings.snapshot().tagAndOr,
+			allowedListIds: resolveSyncedListIds(this.settings.snapshot().syncedLists ?? [], lists),
 		};
 		const snapshot = await readNoteForWrite(this.app, file);
 		const fileMap = new NewFileMap(this.app, this.plugin, file);
@@ -489,7 +491,7 @@ export class SyncMan {
 			const merged = { ...savedTask, ...lineTask };
 			Object.assign(lineTask, merged);
 			this.plugin.taskParser?.preserveReminders(lineTask, savedTask);
-			if (getSettings().stopInjectingTickTickTag && getSettings().stripTickTickTagOnReset) {
+			if (this.settings.snapshot().stopInjectingTickTickTag && this.settings.snapshot().stripTickTickTagOnReset) {
 				this.plugin.taskParser?.stripTickTickTag(lineTask);
 			} else {
 				this.plugin.taskParser?.preserveTickTickTag(lineTask, savedTask);
@@ -613,7 +615,7 @@ export class SyncMan {
 			}
 
 		} else {
-			if (getSettings().debugMode) {
+			if (this.settings.snapshot().debugMode) {
 				// log.debug(`parent didn't have items.`);
 			}
 		}
@@ -632,11 +634,11 @@ export class SyncMan {
 	private async updateTask(parentTask: ITask, filepath: string) {
 		parentTask.modifiedTime = this.plugin.dateMan?.formatDateToISO(new Date()) ?? '';
 		await this.plugin.taskRepository.upsertTask(parentTask, filepath, Date.now());
-		if (getSettings().fileLinksInTickTick !== 'noLink') {
+		if (this.settings.snapshot().fileLinksInTickTick !== 'noLink') {
 			let taskURL = this.plugin.taskParser?.getObsidianUrlFromFilepath(filepath);
-			//If getSettings().fileLinksInTickTick === "noteLink") it's already been handled in
+			//If this.settings.snapshot().fileLinksInTickTick === "noteLink") it's already been handled in
 			//   convertLineToTask
-			if (getSettings().fileLinksInTickTick === 'taskLink') {
+			if (this.settings.snapshot().fileLinksInTickTick === 'taskLink') {
 				if (taskURL) {
 					parentTask.title = stripFileLinks(parentTask.title) + ' ' + taskURL;
 				}
@@ -644,7 +646,7 @@ export class SyncMan {
 		}
 		const result = await this.plugin.tickTickRestAPI?.updateTask(parentTask);
 		const updateFailed = !result;
-		new Notice(`Task ${parentTask.title} modified.`);
+		this.notifier.info(`Task ${parentTask.title} modified.`);
 		return !updateFailed;
 	}
 
