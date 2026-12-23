@@ -172,7 +172,7 @@
 9. **#201** — **анализ опубликован 2026-11-12** (`docs/pilot/ABYSS-FORMAT-OFF-MATRIX.md`); issue закрыт ещё 2026-11-12, R1–R6 ведутся дочерними. **Всё вышло в 2.0.100** (`5f3c0a8`): R1+R2 #330, R3 #338, R6 #339, R4 #305, R5 #306. **R1, R2 и R3 — pass** (R1 live; R2/R3 owner 2026-12-06).
 10. **[done 2026-12-05] #334 BUG-NOTE-BODY-ACCUMULATE** — исправлен (#336, `570eb4b`), live pass ×2 + контроль (`55-…`); регион заменяется, дубли схлопнуты, ids сохранены.
 11. **[done 2026-12-06] #332 R3 / #333 R6** — R3 read-only таблица (#338); **R3 pilot pass owner 2026-12-06**, #332 закрыт. R6 docs (#339), #333 закрыт. Осталось только **строка R2** (label тумблера) — подтверждение owner.
-12. **Опционально / parked:** #218 (или закрыть #214), #185, #159, #78.
+12. **Опционально / parked:** #185, #159, #78, #245. Product decision brief: `docs/PRODUCT-DECISIONS-2026-12-23.md`. #214 epic and #218 DeletionPolicy closed 2026-12-23 (owner: refactor not needed now).
 13. **Step 8 (живой vault)** — ранбук составлен 2026-11-22 (`docs/pilot/STEP8-LIVE-GATE-RUNBOOK.md`); гейт **закрыт**. **Decision #1 решён: A (2026-12-05)** — живой `taskIgnoreQuery` пустой. Осталось: pre-flight NOTE-L3b/CTX-D2, бэкап живого vault + креды 8.0 в том же прогоне. (#202 glance — сделан.)
 
 

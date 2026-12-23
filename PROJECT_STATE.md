@@ -151,7 +151,7 @@ Ordered. Do not start Step 8 before 1–3 are green.
 9. **#201** — **analysis published 2026-11-12** (`docs/pilot/ABYSS-FORMAT-OFF-MATRIX.md`); the issue was **closed 2026-11-12** and R1–R6 are tracked by child issues/PRs. **All landed and released in 2.0.100** (`5f3c0a8`): R1+R2 #330, R3 #338, R6 #339, R4 #305, R5 #306. **R1, R2 and R3 all pass** (R1 live; R2/R3 owner 2026-12-06).
 10. **[done 2026-12-05] #334 BUG-NOTE-BODY-ACCUMULATE** — fixed (#336, `570eb4b`); live pass ×2 + causal control on the pilot (`55-…`). Region replaced not appended, classic-dialect duplicate collapsed, ids conserved.
 11. **[done 2026-12-06] #332 R3 / #333 R6** — R3 read-only status→list table (#338); **R3 pilot pass by owner glance 2026-12-06**, #332 closed. R6 docs page (#339, `3393bed`), #333 closed. Only **R2's toggle-label line** remains unconfirmed by the owner.
-12. **Optional / parked:** #218 (or close #214), #185, #159, #78.
+12. **Optional / parked:** #185, #159, #78, #245. Product decision brief: `docs/PRODUCT-DECISIONS-2026-12-23.md`. #214/#218 closed 2026-12-23 (refactor declined).
 13. **[done 2026-12-11] Step 8 live gate** — runbook `docs/pilot/STEP8-LIVE-GATE-RUNBOOK.md`; **signed off 2026-12-11** on 2.0.102 (owner-directed pilot run). AF-1…AF-4, AF-6, AF-7, AF-8, NOTE-L3b pass; AF-5 A pass; AF-6 re-proved after #349 + #353. AF-5 B (tag mode) and DEL `not run` (accepted). Evidence: `docs/pilot/results/STEP8-LIVE-GATE/`.
 
 ## Doc drift fixed in this rewrite
