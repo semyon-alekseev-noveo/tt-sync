@@ -1,3 +1,12 @@
+### Iteration 2026-12-23 06:15 UTC
+
+- Context: #86 TECH-START-1 — plugin load awaited the startup full pull, and the register phase did an IDB get per markdown file.
+- Target: defer startup sync so UI/events/commands register first; index the register scan with one files-table read.
+- Actions log: `ensureVaultFilesRegistered` loads the files table once (`getAllFiles`) and registers only unseen paths; startup sync moved out of blocking `initializePlugin` into `main.startStartupSync` using new `src/sync/startupSync.ts` (same full sync, layout/Obsidian-Sync wait, delay, notices and kill-switch; login calls it after `initializePlugin`). Unit `startupSync.test.ts` + register-batch test in `TickTickService.test.ts`.
+- Validation: `npx vitest run` → **196 files / 1302 tests passed**; `check:cycles`, `check:sizes`, `check:matrix`, `npm run build` OK.
+- Problems: live startup wall-time on the pilot **not measured** in this iteration.
+- References: #86
+
 ### Iteration 2026-12-23 06:05 UTC
 
 - Context: #33 repo hygiene — no personal absolute paths in scripts, floating dependency ranges, unused runtime deps, upstream metadata/README links, archive docs in repo root.

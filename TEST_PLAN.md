@@ -6,6 +6,16 @@ Manual cases for behavior changes. Automated tests do not replace a row here.
 
 Pilot means `<pilot-vault>`, manual **Synchronize**, plugin id `tickticksync-abyss`. Do not use `<live-vault>`. A cloud agent does not mark a row passed. Status stays **not run** until a person or a local agent on that Obsidian records what they saw.
 
+## TECH-START-1 — startup full pull deferred + register scan indexed (#86)
+
+Issue [#86](https://github.com/semyon-alekseev-noveo/tt-sync/issues/86). Startup sync no longer blocks `pluginLoad`: settings/commands/events register first, then `startStartupSync` waits for layout/Obsidian Sync/delay and runs the same full sync. Register phase reads the files table once instead of one IDB get per `.md`. Units: `startupSync.test.ts`, `TickTickService.test.ts` (#86 batch test).
+
+| Case | Steps | Expected | Pilot |
+|------|-------|----------|-------|
+| TECH-START-1 load | Reload plugin / open vault (automatic sync on, large vault). | Settings gear, commands and events are available before startup sync finishes; startup full sync still runs after delay. | unit **pass**; pilot **not run** |
+| TECH-START-1 register | Unit: two markdown files, one already in files table. | Files table read once; only the unseen path is registered. | unit **pass** |
+| TECH-START-1 off | Automatic sync off; reload. | No startup sync; loaded notice still shown. | unit **pass**; pilot **not run** |
+
 ## AF-PROJECT-AS-TAG — project = marker + tag; stage = list
 
 Decision 2026-12-13 (owner): a project is a **marker task** in the Projects list carrying `project/<slug>`; project tasks are **flat** (no `parentId`), linked by the same tag and living on stage lists. Stage is the **list** (`statusListMappings`); `! ? = ~` do not emit `status/*` tags. `#inbox` is not a tag — Inbox is the default list. Description (`description:` ↔ `desc`) and project status (`status:` → `project-status/<name>`) live on the marker.

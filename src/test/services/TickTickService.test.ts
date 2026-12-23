@@ -3,7 +3,7 @@ import { TickTickService } from '@/services/index';
 import { createSyncRunContext } from '@/sync/SyncRunContext';
 import { getSettings, getDefaultFolder } from '@/settings';
 import { getAllProjects } from '@/db/projects';
-import { getFile, upsertFile, deleteFile } from '@/db/files';
+import { getFile, getAllFiles, upsertFile, deleteFile } from '@/db/files';
 
 // Mock dependencies
 vi.mock('obsidian', () => ({
@@ -468,6 +468,7 @@ describe('TickTickService', () => {
 				{ id: 'proj-a', name: 'ProjectA', groupId: 'group-1' },
 			]);
 			(getFile as Mock).mockResolvedValue(undefined);
+			(getAllFiles as Mock).mockResolvedValue([]);
 			(mockPlugin as { app: { vault: { getMarkdownFiles: Mock } } }).app.vault.getMarkdownFiles = vi.fn().mockReturnValue([mockMarkdownFile('ProjectA.md')]);
 		});
 
@@ -510,6 +511,7 @@ describe('TickTickService', () => {
 
 		it('should not auto-associate a misplaced file that was already registered via skip', async () => {
 			(getFile as Mock).mockResolvedValue({ path: 'ProjectA.md', defaultProjectId: undefined });
+			(getAllFiles as Mock).mockResolvedValue([{ path: 'ProjectA.md', defaultProjectId: undefined }]);
 
 			await service.ensureVaultFilesRegistered();
 
@@ -527,6 +529,19 @@ describe('TickTickService', () => {
 			expect(upsertFile).not.toHaveBeenCalledWith(expect.any(String), 'proj-a');
 			const folderSync = (mockPlugin as { folderSyncService: { resolveFileLocationConflict: Mock } }).folderSyncService;
 			expect(folderSync.resolveFileLocationConflict).not.toHaveBeenCalled();
+		});
+
+		it('#86: reads the files table once and registers only unseen files', async () => {
+			(getAllFiles as Mock).mockResolvedValue([{ path: 'notes/a.md', defaultProjectId: 'proj-a' }]);
+			(mockPlugin as { app: { vault: { getMarkdownFiles: Mock } } }).app.vault.getMarkdownFiles = vi.fn()
+				.mockReturnValue([mockMarkdownFile('notes/a.md'), mockMarkdownFile('notes/b.md')]);
+
+			await service.ensureVaultFilesRegistered();
+
+			expect(getAllFiles).toHaveBeenCalledTimes(1);
+			expect(getFile).not.toHaveBeenCalled();
+			expect(upsertFile).toHaveBeenCalledTimes(1);
+			expect(upsertFile).toHaveBeenCalledWith('notes/b.md');
 		});
 	});
 });
