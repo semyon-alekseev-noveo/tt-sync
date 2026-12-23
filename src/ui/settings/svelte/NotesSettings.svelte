@@ -12,6 +12,10 @@
 		NOTEBOOK_FOLDER_HELP,
 		NOTEBOOK_FOLDER_LABEL,
 		NOTEBOOK_INBOX_WARN,
+		PROJECT_MAPPING_HELP,
+		PROJECT_MAPPING_LABEL,
+		SOURCE_FILTER_TAGS_HELP,
+		SOURCE_FILTER_TAGS_LABEL,
 		STATUS_LIST_MAPPING_HELP,
 		STATUS_LIST_MAPPING_LABEL,
 		STATUS_LIST_WINS_BANNER,
@@ -297,10 +301,8 @@
 		{#if abyssTasksFormat}
 			<div class="setting-item">
 				<div class="setting-item-info">
-					<div class="setting-item-name">Note / project context tags</div>
-					<div class="setting-item-description">
-						Push <code>note/&lt;file&gt;</code> and <code>proj/&lt;moc&gt;</code> to TickTick for filter views (like Abyss source note). Not written on the Obsidian line.
-					</div>
+					<div class="setting-item-name">{SOURCE_FILTER_TAGS_LABEL}</div>
+					<div class="setting-item-description">{SOURCE_FILTER_TAGS_HELP}</div>
 				</div>
 				<div class="setting-item-control">
 					<label class="checkbox-container" class:is-enabled={syncNoteContextTags}>
@@ -396,20 +398,15 @@
 			</div>
 		</div>
 
-		{#if !schemeEnabled}
-			<div class="setting-item">
-				<div class="setting-item-info">
-					<div class="setting-item-name">Project mapping (legacy)</div>
-					<div class="setting-item-description">
-						Note or folder → TickTick list. Not used when <strong>project scheme</strong> is on (configure in
-						GTD and projects).
-					</div>
-				</div>
-				<div class="setting-item-control">
-					<textarea rows="4" bind:value={projectMappingText} on:change={saveFormat}></textarea>
-				</div>
+		<div class="setting-item">
+			<div class="setting-item-info">
+				<div class="setting-item-name">{PROJECT_MAPPING_LABEL}</div>
+				<div class="setting-item-description">{PROJECT_MAPPING_HELP}</div>
 			</div>
-		{/if}
+			<div class="setting-item-control">
+				<textarea rows="4" bind:value={projectMappingText} on:change={saveFormat}></textarea>
+			</div>
+		</div>
 
 		{#if syncNotes && !abyssTasksFormat}
 			<div class="setting-item delimiter-settings">

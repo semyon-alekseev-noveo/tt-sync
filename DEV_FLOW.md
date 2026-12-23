@@ -67,6 +67,7 @@ Before changing sync, comments, or push/pull triggers, read [`docs/ANALYST_REFER
 | `CHANGELOG.md` | Append-only history of what landed |
 | `SMOKE_TESTS.md` | How to run manual checks. The live-vault gate is the one in `ABYSS_FIRST_CASES.md` |
 | `docs/TICKTICK_DELTA_API.md` | TickTick `batch/check` research, pilot §3.5, recommended etag/comment sync shape |
+| `docs/PROJECT-LAYERS.md` | Project identity (parent scheme), source filter tags, GTD stage, legacy project mapping — which layer owns what (#243) |
 
 Archive (historical, not a source of requirements): `GTD_SYNC_CASES.md`, `GTD_SYNC_RESEARCH.md`, `TT_ABYSS_ROADMAP.md`, `SYNC_PROJECTS_AND_SUBTASKS.md`. A banner at the top of each archive file points here. If archive text disagrees with a canonical file, the canonical file wins.
 

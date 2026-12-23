@@ -14,11 +14,11 @@ regenerate this file and fail on a non-empty `git diff`. Locally run
 
 ## Summary
 
-- Automated test files: **195** (includes `src/test/**` and `src/query/parser.test.ts`).
-- `ABYSS_FIRST_CASES.md` cases: **193**; explicit test trace **175**,
+- Automated test files: **196** (includes `src/test/**` and `src/query/parser.test.ts`).
+- `ABYSS_FIRST_CASES.md` cases: **194**; explicit test trace **176**,
   no explicit trace **18** (of those, open/review-needed **0**).
-- `TEST_PLAN.md` manual table rows: **455**; rows mentioning
-  `not run/not covered` **165**, `pass` **209**, `fail` **19**, `blocked` **5**
+- `TEST_PLAN.md` manual table rows: **456**; rows mentioning
+  `not run/not covered` **166**, `pass` **210**, `fail` **19**, `blocked` **5**
   (historical/duplicated variants overlap; this is the manual plan, not automated coverage).
 - Source modules without a direct static test reference (text heuristic, not runtime coverage):
   **52 / 271**.
@@ -181,6 +181,7 @@ regenerate this file and fail on a non-empty `git diff`. Locally run
 | UX-SET-SYNC-MASTER-OFF | unit mentioned, pilot pass | uxSetSyncMasterOff.test.ts | **[#287](https://github.com/semyon-alekseev-noveo/tt-sync/issues/287)** / [#288](https://github.com/semyon-alekseev-noveo/tt-sync/pull/288). Interval 0 ≠ sync o |
 | BUG-SYNC-OFF-REACTIVE-CREATE | unit mentioned, pilot pass, pilot fail | bugSyncOffReactiveCreate.test.ts | With **`syncEnabled: false`** on disk, reactive paths must **not** `createTask` / tag-update TT (line-settle, open-note, file-modify). Manual Synchronize still  |
 | UX-SET-PW-CONFIRM | not run, unit mentioned | uxSetPhase4.settingsColdStart.test.ts | **Phase 4 #194.** Explicit plaintext confirm before storing Regular Login password. Unit covered. Pilot **not run**. |
+| UX-SET-PROJECT-LAYERS | not run, unit mentioned | uxSetProjectLayers.test.ts | **#243 (project layers copy/visibility).** Project scheme is identity/hierarchy (parent task; `projectTaskTags` stamp); `note/` · `proj/` are source filter tags |
 | UX-NOTICE-REATTACH | not run, unit mentioned | uxNoticeReattach.test.ts | Vault line missing `ticktick_id` but same title+file still in local sync cache / TickTick: notice says **Reattached existing…**, not «New … created». True `crea |
 | UX-NOTICE-MODAL-COPY | not run, unit mentioned | uxNoticeReattach.test.ts | Orphan + cleanup modals / Check-cache Notices use **local sync cache** (no bare «database»); Orphan Cancel = leave TT; Add to vault & cache; Delete from TickTic |
 | UX-NOTICE-ORPHAN-CLEAR | — | uxNoticeReattach.test.ts | Orphan modal iter 2: no matching id; paths = Add targets; Leave alone CTA; Add may duplicate. Owner: «вроде лучше». |

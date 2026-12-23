@@ -1,3 +1,21 @@
+### Iteration 2026-12-23 05:35 UTC
+
+- Context: #243 owner review found project layers look like competing modes (parent scheme vs `proj/` tags vs GTD stage vs legacy project mapping).
+- Target: clarify the layers in Settings copy and docs without changing sync semantics.
+- Actions log: added project-layer copy constants to `settingsUxNames.ts`; `NotesSettings.svelte` now labels source filter tags (`note/` · `proj/`) as annotations beside Project scheme, and always shows project mapping with scheme-aware help; `GtdSection.svelte` names Project scheme identity (`projectTaskTags` vs `proj/<slug>`) and adds a visually separated “GTD stage — not project identity” heading; new `docs/PROJECT-LAYERS.md` + `DEV_FLOW.md` link; `UX-SET-PROJECT-LAYERS` case/TEST_PLAN rows; unit `uxSetProjectLayers.test.ts` (allowlisted contract test).
+- Validation: `npx vitest run`; `npm run check:cycles`; `npm run check:sizes`; `npm run check:matrix`; `npm run build`.
+- Problems: pilot visual check of the updated Settings copy **not run**.
+- References: `docs/PROJECT-LAYERS.md`, #243
+
+### Iteration 2026-12-23 03:35 UTC
+
+- Context: AF-5 B pilot found a tag-only TickTick API edit (tags/etag change, `modifiedTime` unchanged) was pulled into Dexie but not the vault line, so the next push re-asserted the old tag (#357).
+- Target: preserve remote tag-only edits in pull/reconcile without breaking local tag edits or idle syncs.
+- Actions log: `pull.ts` keeps local `lineHash` when replacing a Dexie task; `vaultLineBehindTask` treats user-tag differences as behind and ignores plugin-managed source/inbox/context tags; harness `remoteTagOnlyEdit` helper; regression tests `bugTagApiOnlyRevert.test.ts` (pull, local-edit, delta-missing full-sync).
+- Validation: `npx vitest run` → **195 files / 1295 tests passed**; `npm run test:coverage` thresholds passed; `check:cycles`, `check:sizes`, `check:matrix`, `npm run build` OK.
+- Problems: live/pilot re-run of the tag-only API scenario **not run** in this iteration.
+- References: #357, PR #402, `docs/pilot/results/TAG-MAPPING/2026-12-11-af5b.md`
+
 ### Iteration 2026-12-17 07:51 UTC
 
 - Context: live checks on pilot for deletion, dated/timed tasks, and recurring tasks after 2.0.105. Deletion and datetime matrices passed; recurring completions in TickTick exposed completed-occurrence lines being added to the vault.
