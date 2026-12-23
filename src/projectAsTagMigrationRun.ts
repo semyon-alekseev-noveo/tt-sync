@@ -6,7 +6,7 @@ import { Notice } from 'obsidian';
 import type { PluginContext } from '@/pluginContext';
 import type { ITask } from '@/api/types/Task';
 import { getSettings, updateSettings } from '@/settings';
-import { getAllProjects } from '@/db/projects';
+import { defaultStorePorts } from '@/repositories/defaults';
 import {
 	applyProjectAsTagMigration,
 	planProjectAsTagMigration,
@@ -47,7 +47,7 @@ export async function runProjectAsTagMigration(plugin: PluginContext): Promise<v
 		// Full dump from checkpoint 0. `GetActiveTasks()` follows the sync cursor (delta),
 		// so after a Synchronize the planner would silently see only recently changed tasks.
 		api.getAllTasks().then(tasksFromFullDump),
-		getAllProjects(),
+		defaultStorePorts.projects.getAllProjects(),
 	]);
 
 	const plan = planProjectAsTagMigration({

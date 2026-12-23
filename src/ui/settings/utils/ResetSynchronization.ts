@@ -2,7 +2,7 @@ import { getSettings, updateSettings } from '@/settings';
 import type TickTickSync from '@/main';
 import log from '@/utils/logger';
 import { Notice } from 'obsidian';
-import { clearLocalSyncDatabase } from '@/db/clearLocalSyncDatabase';
+import { clearLocalSyncStore } from '@/repositories/bootstrap';
 import { getTick } from '@/api/tick_singleton_factory';
 import { clearPluginWrites } from '@/utils/editedSince';
 import { clearPendingMarkerTaskIds } from '@/sync/vault-io/pendingMarkerTaskIds';
@@ -15,7 +15,7 @@ export async function resetTasks(plugin: TickTickSync, setIsWorking?: (val: bool
 	setIsWorking?.(true);
 	try {
 		log.debug('## UX-RESET-1 clear local sync database');
-		const result = await clearLocalSyncDatabase();
+		const result = await clearLocalSyncStore();
 
 		updateSettings({ checkPoint: 0 });
 		getTick({

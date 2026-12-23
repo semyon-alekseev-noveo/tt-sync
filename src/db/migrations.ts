@@ -5,7 +5,7 @@ interface OldFileEntry {
 	defaultProjectId?: string;
 }
 
-interface OldDataJson {
+export interface OldDataJson {
 	TickTickTasksData?: {
 		tasks?: Array<{ id: string; modifiedTime?: string; deleted?: number }>;
 		projects?: Array<{ id: string }>;

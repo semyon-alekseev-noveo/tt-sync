@@ -1,6 +1,6 @@
 import { App, Modal, Setting } from 'obsidian';
 import { getSyncJournal, clearJournal } from '@/sync/journal';
-import type { JournalEntry } from '@/db/schema';
+import type { JournalEntry } from '@/repositories/types';
 import { getSettings } from '@/settings';
 
 export class SyncJournalModal extends Modal {

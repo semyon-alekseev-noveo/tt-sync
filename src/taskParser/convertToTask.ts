@@ -8,7 +8,7 @@ import { checkboxChar, tagForStatusChar, isStatusTag } from '@/statusMapping';
 import { isInboxTag } from '@/inboxStage';
 import { isStatusListMapActive, listForStatusChar, isTerminalStatusChar } from '@/statusListMapping';
 import { getSettings, updateSettings } from '@/settings';
-import { getAllProjects } from '@/db/projects';
+import { defaultStorePorts } from '@/repositories/defaults';
 import { tasksTextToRRule } from '@/utils/RecurrenceConverter';
 import log from '@/utils/logger';
 import { isBlankTitle, isProjectTag } from '@/projectScheme';
@@ -123,7 +123,7 @@ export class TaskParserConvertToTask {
 		const statusListMap = getSettings().statusListMappings;
 		const useStatusList = getSettings().abyssTasksFormat && isStatusListMapActive(statusListMap);
 		const needProjects = !!(getSettings().tagListMappings?.length || useStatusList);
-		const stageProjects = needProjects ? await getAllProjects() : [];
+		const stageProjects = needProjects ? await defaultStorePorts.projects.getAllProjects() : [];
 		if (getSettings().abyssTasksFormat) {
 			// Abyss custom status char -> TickTick tag (e.g. `[/]` -> status/in-progress)
 			const smap = getSettings().statusMappings;
@@ -171,7 +171,7 @@ export class TaskParserConvertToTask {
 				// Before hierarchy splitting, check if this tag matches a project name
 				const projectCheckName = raw.replace(/[/_]/g, ' ');
 	
-				const matchesTickTickProject = (await getAllProjects()).some(obj => obj.name.toLowerCase() === projectCheckName.toLowerCase());
+				const matchesTickTickProject = (await defaultStorePorts.projects.getAllProjects()).some(obj => obj.name.toLowerCase() === projectCheckName.toLowerCase());
 	
 				if (isProjectTag(raw)) {
 					// Canonical project membership tag: never flatten or split it; TickTick
@@ -310,12 +310,12 @@ export class TaskParserConvertToTask {
 			const listMap = getSettings().tagListMappings;
 			const stChForList = checkboxChar(textWithoutIndentation);
 			const statusMappedList = (useStatusList && !isTerminalStatusChar(stChForList))
-				? listForStatusChar(stChForList, statusListMap, stageProjects.length ? stageProjects : await getAllProjects())
+				? listForStatusChar(stChForList, statusListMap, stageProjects.length ? stageProjects : await defaultStorePorts.projects.getAllProjects())
 				: undefined;
 			// Status->list SoT wins over tagListMappings. Terminal chars keep current/default list.
 			const mappedList = statusMappedList
 				?? ((!useStatusList && (getSettings().gtdStageVia ?? 'list') !== 'tag' && listMap?.length)
-					? listForTags(rawTags, listMap, stageProjects.length ? stageProjects : await getAllProjects(), savedForStage?.projectId)
+					? listForTags(rawTags, listMap, stageProjects.length ? stageProjects : await defaultStorePorts.projects.getAllProjects(), savedForStage?.projectId)
 					: undefined);
 			if (mappedList) {
 				projectId = mappedList;
@@ -329,7 +329,7 @@ export class TaskParserConvertToTask {
 				for (const rawTag of rawTags) {
 					const labelName = rawTag.replace(/[/_]/g, ' ');
 	
-					const hasProjectId = (await getAllProjects()).find(obj => obj.name.toLowerCase() === labelName.toLowerCase())?.id;
+					const hasProjectId = (await defaultStorePorts.projects.getAllProjects()).find(obj => obj.name.toLowerCase() === labelName.toLowerCase())?.id;
 					if (!hasProjectId) {
 						continue;
 					}

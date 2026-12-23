@@ -11,13 +11,9 @@ import {
 	normalizedCommentKey,
 	stripLegacyCommentsBlock,
 } from '@/abyssFormat';
-import type { TaskCommentMap } from '@/db/schema';
-import {
-	commentMapId,
-	deleteCommentMap,
-	listCommentMapsForTask,
-	upsertCommentMap,
-} from '@/db/taskCommentMaps';
+import type { TaskCommentMap } from '@/repositories/types';
+import { commentMapId } from '@/commentMapId';
+import { defaultStorePorts } from '@/repositories/defaults';
 import { getSettings } from '@/settings';
 import { deriveCapabilities } from '@/settingsCapabilities';
 import {
@@ -190,8 +186,8 @@ async function retargetCommentMap(
 ): Promise<void> {
 	const fp = mapFingerprintForThread(thread);
 	const nextId = commentMapId(taskId, fp);
-	if (previous.id !== nextId) await deleteCommentMap(previous.id);
-	await upsertCommentMap({
+	if (previous.id !== nextId) await defaultStorePorts.comments.deleteCommentMap(previous.id);
+	await defaultStorePorts.comments.upsertCommentMap({
 		id: nextId,
 		taskId,
 		projectId,
@@ -216,7 +212,7 @@ export async function syncAbyssCommentsToTickTick(
 	if (!api || !useAbyssCommentsApi() || !taskId || !projectId) return false;
 
 	const threads = extractAbyssCommentThreads(taskLines);
-	let maps = await listCommentMapsForTask(taskId);
+	let maps = await defaultStorePorts.comments.listCommentMapsForTask(taskId);
 
 	// TP-IDLE-ZERO-SWEEP: matched commentCount + covering maps → no getTaskComments.
 	if (canSkipAbyssCommentNetwork(taskLines, maps, opts?.remoteCommentCount, opts)) {
@@ -239,10 +235,10 @@ export async function syncAbyssCommentsToTickTick(
 			if (!vaultOriginIds.has(c.id)) continue;
 			if (await api.deleteTaskComment(projectId, taskId, c.id)) changed = true;
 		}
-		maps = await listCommentMapsForTask(taskId);
+		maps = await defaultStorePorts.comments.listCommentMapsForTask(taskId);
 		for (const m of maps) {
 			if (!isVaultOriginCommentMap(m)) continue;
-			await deleteCommentMap(m.id);
+			await defaultStorePorts.comments.deleteCommentMap(m.id);
 			changed = true;
 		}
 		return changed;
@@ -259,7 +255,7 @@ export async function syncAbyssCommentsToTickTick(
 			if (!mapByFp.has(fp) && body) {
 				const created = await api.addTaskComment(projectId, taskId, body);
 				if (created?.id) {
-					await upsertCommentMap({
+					await defaultStorePorts.comments.upsertCommentMap({
 						id: commentMapId(taskId, fp),
 						taskId,
 						projectId,
@@ -281,7 +277,7 @@ export async function syncAbyssCommentsToTickTick(
 		return changed;
 	}
 	const remoteIds = new Set(remote.map(c => c.id));
-	maps = await listCommentMapsForTask(taskId);
+	maps = await defaultStorePorts.comments.listCommentMapsForTask(taskId);
 
 	const tickTickCommentTitle = (body: string) => {
 		const plain = commentBodyWithoutStamp(body);
@@ -317,7 +313,7 @@ export async function syncAbyssCommentsToTickTick(
 					deduped = true;
 				}
 				const map = maps.find(m => m.ticktickCommentId === extra.id);
-				if (map) await deleteCommentMap(map.id);
+				if (map) await defaultStorePorts.comments.deleteCommentMap(map.id);
 			}
 		}
 		if (deduped) {
@@ -327,7 +323,7 @@ export async function syncAbyssCommentsToTickTick(
 				return changed;
 			}
 			remote = refreshed;
-			maps = await listCommentMapsForTask(taskId);
+			maps = await defaultStorePorts.comments.listCommentMapsForTask(taskId);
 		}
 	}
 
@@ -335,7 +331,7 @@ export async function syncAbyssCommentsToTickTick(
 
 	for (const r of plan.remoteOnly) {
 		const fp = mapFingerprintForRemoteTitle(r.comment.title ?? '');
-		await upsertCommentMap({
+		await defaultStorePorts.comments.upsertCommentMap({
 			id: commentMapId(taskId, fp),
 			taskId,
 			projectId,
@@ -401,7 +397,7 @@ export async function syncAbyssCommentsToTickTick(
 		if (key && remoteKeysPresent.has(key)) {
 			const existing = remote.find(c => normalizedCommentKey(c.title ?? '') === key);
 			if (existing?.id) {
-				await upsertCommentMap({
+				await defaultStorePorts.comments.upsertCommentMap({
 					id: commentMapId(taskId, fp),
 					taskId,
 					projectId,
@@ -419,7 +415,7 @@ export async function syncAbyssCommentsToTickTick(
 		}
 		const created = await api.addTaskComment(projectId, taskId, tickTickCommentTitle(thread.body));
 		if (created?.id) {
-			await upsertCommentMap({
+			await defaultStorePorts.comments.upsertCommentMap({
 				id: commentMapId(taskId, fp),
 				taskId,
 				projectId,
@@ -446,7 +442,7 @@ export async function syncAbyssCommentsToTickTick(
 			// — a true return looks like a vault→TT push and skips the behindComments strip.
 			if (!link.map?.ticktickCommentId && link.remote.comment.id) {
 				const fp = mapFingerprintForThread(link.vault.thread);
-				await upsertCommentMap({
+				await defaultStorePorts.comments.upsertCommentMap({
 					id: commentMapId(taskId, fp),
 					taskId,
 					projectId,
@@ -474,8 +470,8 @@ export async function syncAbyssCommentsToTickTick(
 		const created = await api.addTaskComment(projectId, taskId, title);
 		if (created?.id) {
 			const fp = mapFingerprintForThread(link.vault.thread);
-			await deleteCommentMap(existing.id);
-			await upsertCommentMap({
+			await defaultStorePorts.comments.deleteCommentMap(existing.id);
+			await defaultStorePorts.comments.upsertCommentMap({
 				id: commentMapId(taskId, fp),
 				taskId,
 				projectId,
@@ -497,7 +493,7 @@ export async function syncAbyssCommentsToTickTick(
 	remote = remoteAfterPush;
 	remoteIds.clear();
 	for (const c of remote) remoteIds.add(c.id);
-	maps = await listCommentMapsForTask(taskId);
+	maps = await defaultStorePorts.comments.listCommentMapsForTask(taskId);
 	const planAfterPush = planCommentSync(taskLines, remote, maps);
 
 	const vaultKeys = new Set(normalizedKeysFromVaultLines(taskLines));
@@ -520,12 +516,12 @@ export async function syncAbyssCommentsToTickTick(
 			if (remoteIds.has(m.ticktickCommentId)) {
 				await api.deleteTaskComment(projectId, taskId, m.ticktickCommentId);
 			}
-			await deleteCommentMap(m.id);
+			await defaultStorePorts.comments.deleteCommentMap(m.id);
 			changed = true;
 		}
 	}
 	for (const m of planAfterPush.orphanMaps) {
-		await deleteCommentMap(m.id);
+		await defaultStorePorts.comments.deleteCommentMap(m.id);
 		changed = true;
 	}
 

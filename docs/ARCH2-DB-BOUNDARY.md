@@ -68,3 +68,16 @@ writes) outside the transaction.
 5. Run the boundary guard; if a legacy file still imports `@/db/*`, add it to
    `docs/db-boundary.allowlist.json` only as a documented temporary entry — the allowlist
    may only shrink.
+
+## Migrated slice (2026-12-23)
+
+- `commentMapId` (pure id helper) lives in `src/commentMapId.ts`; `@/db/taskCommentMaps`
+  re-exports it for existing tests.
+- `abyssCommentSync` reads/writes maps through `defaultStorePorts.comments`.
+- `repositories/bootstrap.ts` exposes `migrateLegacyDataJson` and `clearLocalSyncStore`
+  for `settingsDataMigrate` / settings Reset.
+- `projectAsTagMigrationRun`, `convertToTask`, `convertToLine` use
+  `defaultStorePorts.projects.getAllProjects()`.
+- Modal/settings type-only consumers import row types from `@/repositories/types`.
+- Remaining allowlist (4): `main.ts` (bootstrap), `modals/FoundDuplicateTasksModal.ts`,
+  `modals/DefaultProjectModal.ts`, `fileOperation.ts`.

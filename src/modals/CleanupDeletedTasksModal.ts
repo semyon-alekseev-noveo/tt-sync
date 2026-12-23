@@ -1,5 +1,5 @@
 import { App, ButtonComponent, Modal, Setting } from 'obsidian';
-import type { LocalTask } from '@/db/schema';
+import type { LocalTask } from '@/repositories/types';
 import {
 	CLEANUP_SOFT_DELETED_MESSAGE,
 	CLEANUP_SOFT_DELETED_TITLE,

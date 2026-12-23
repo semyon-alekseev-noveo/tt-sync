@@ -21,7 +21,7 @@ regenerate this file and fail on a non-empty `git diff`. Locally run
   `not run/not covered` **168**, `pass` **213**, `fail` **19**, `blocked` **5**
   (historical/duplicated variants overlap; this is the manual plan, not automated coverage).
 - Source modules without a direct static test reference (text heuristic, not runtime coverage):
-  **52 / 272**.
+  **52 / 273**.
 
 ## Acceptance cases (`ABYSS_FIRST_CASES.md`)
 

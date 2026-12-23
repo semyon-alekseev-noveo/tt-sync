@@ -3,7 +3,7 @@
  */
 import { isOlder } from '@/utils/version';
 import { NOTABLE_CHANGES } from '@/notable-changes';
-import { migrateFromDataJson } from '@/db/migrations';
+import { migrateLegacyDataJson } from '@/repositories/bootstrap';
 import { migrateSettingsSchema } from '@/settingsSchema';
 import log from '@/utils/logger';
 
@@ -32,7 +32,7 @@ export async function migratePersistedSettingsData(
 	if ((!data.version) || isOlder(data.version as string, '2.0.0')) {
 		log.debug('Entering 1.1.17 migration block');
 		// Migrate from legacy data.json repository to Dexie-based repository
-		data.__migratedDBData = migrateFromDataJson(data);
+		data.__migratedDBData = migrateLegacyDataJson(data);
 		log.debug('migrateFromDataJson completed');
 	}
 	if ((!data.version) || (isOlder(data.version as string, '2.0.5'))) {
