@@ -30,7 +30,11 @@
 		tasksFolderHelp,
 	} from '@/ui/settings/settingsUxVisibility';
 	import {
+		GTD_STAGE_HEADING,
+		GTD_STAGE_HELP,
 		LEAN_PROJECT_TEMPLATE_WARN,
+		PROJECT_SCHEME_HELP,
+		PROJECT_SCHEME_LABEL,
 		PROJECT_TEMPLATE_HELP,
 		PROJECT_TEMPLATE_LABEL,
 		projectTemplateLooksHeavyMoc,
@@ -427,10 +431,8 @@
 
 	<div class="setting-item">
 		<div class="setting-item-info">
-			<div class="setting-item-name">Project scheme</div>
-			<div class="setting-item-description">
-				Notes tagged <code>system/project</code> in the projects folder ↔ parent tasks in the projects list.
-			</div>
+			<div class="setting-item-name">{PROJECT_SCHEME_LABEL}</div>
+			<div class="setting-item-description">{PROJECT_SCHEME_HELP}</div>
 		</div>
 		<div class="setting-item-control">
 			<label class="checkbox-container" class:is-enabled={schemeEnabled}>
@@ -469,6 +471,13 @@
 		</div>
 		<div class="setting-item-control">
 			<input type="text" bind:value={projectTemplatePath} on:change={saveProjectTemplate} placeholder="60 templates/lean-project.md" />
+		</div>
+	</div>
+
+	<div class="setting-item tts-gtd-stage-heading">
+		<div class="setting-item-info">
+			<div class="setting-item-name">{GTD_STAGE_HEADING}</div>
+			<div class="setting-item-description">{GTD_STAGE_HELP}</div>
 		</div>
 	</div>
 

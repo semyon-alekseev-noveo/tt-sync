@@ -28,6 +28,7 @@
 		{ "path": "src/test/uxSetPhase2.settingsVisibility.test.ts", "category": "contract", "rationale": "settings visibility wiring contract (#192)" },
 		{ "path": "src/test/uxSetPhase3.settingsNames.test.ts", "category": "contract", "rationale": "settings names/defaults wiring contract (#193)" },
 		{ "path": "src/test/uxSetPhase4.settingsColdStart.test.ts", "category": "contract", "rationale": "settings cold-start/debug-dump wiring contract (#194)" },
+		{ "path": "src/test/uxSetProjectLayers.test.ts", "category": "contract", "rationale": "project layers settings copy/visibility contract (#243)" },
 		{ "path": "src/test/uxSetStatusOffRo.test.ts", "category": "contract", "rationale": "NotesSettings read-only status table wiring contract (#332)" },
 		{ "path": "src/test/uxSetSyncMasterOff.test.ts", "category": "contract", "rationale": "kill-switch copy + wiring contract" },
 		{ "path": "src/test/uxSyncConfirmRebind.test.ts", "category": "contract", "rationale": "modal/confirm rematch wiring contract" },

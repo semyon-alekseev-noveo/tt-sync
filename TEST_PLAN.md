@@ -182,6 +182,14 @@ Issue [#202](https://github.com/semyon-alekseev-noveo/tt-sync/issues/202). Case 
 | UX-SET-TASKS-FOLDER-COPY classic | Turn Abyss format off (or clear push scope). Reopen the same setting. | Classic copy returns («Folder for list files … Move Existing Files in Defaults»). | **not run** (needs flag OFF — unit covers the predicate) |
 | UX-SET-TASKS-FOLDER-COPY save | Edit the folder value, blur. | Value saves as before; no new validation or placeholder change. | **not run** (30s if owner is in Settings) |
 
+## UX-SET-PROJECT-LAYERS — project identity vs filter tags vs GTD stage (#243)
+
+Issue [#243](https://github.com/semyon-alekseev-noveo/tt-sync/issues/243). Case `UX-SET-PROJECT-LAYERS`. Unit: `src/test/uxSetProjectLayers.test.ts`. Copy/visibility only — no sync change. Doc: `docs/PROJECT-LAYERS.md`.
+
+| Case | Steps | Expected | Pilot |
+|------|-------|----------|-------|
+| UX-SET-PROJECT-LAYERS copy | Settings → Notes (Abyss format on): read source filter tags; Settings → GTD and projects: read Project scheme, GTD stage heading, and Notes → Project mapping. | Source filter tags are labeled as filter annotations, not project identity; Project scheme names `projectTaskTags` vs `proj/<slug>`; GTD stage has its own separated heading; project mapping says it is the default list for notes without the scheme. | unit **pass**; pilot **not run** |
+
 ## GTD-ARRAY-KEYS — `statusListMappings` survives the GTD wipe-guard (#213)
 
 Issue [#213](https://github.com/semyon-alekseev-noveo/tt-sync/issues/213). Case `GTD-ARRAY-KEYS`. Unit: `src/test/settingsPreserveGtd.test.ts`. Guard: `src/settingsMerge.ts` (`GTD_ARRAY_KEYS`, `preserveGtdFromDisk`, `wouldWipeGtdFromDisk`, `buildPersistedSettings`).

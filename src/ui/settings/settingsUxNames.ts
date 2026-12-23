@@ -84,6 +84,26 @@ export const PROJECT_TEMPLATE_HELP =
 export const LEAN_PROJECT_TEMPLATE_WARN =
 	'Warning: this path looks like a heavy MOC template. Soak P0: lean project notes avoid empty Overview/Metadata and placeholder 1/2/3 checkboxes that become real TickTick tasks. Prefer a lean card or leave empty.';
 
+/**
+ * #243 — project layers copy: identity (parent scheme), source filter tags,
+ * and GTD stage are complementary layers, not competing modes.
+ */
+export const SOURCE_FILTER_TAGS_LABEL = 'Source filter tags (note/ · proj/)';
+export const SOURCE_FILTER_TAGS_HELP =
+	'Push note/<file> and proj/<moc> tags to TickTick for filter views. Works alongside Project scheme as filter annotations — not project identity and does not replace parent tasks. Not written on the Obsidian line.';
+
+export const PROJECT_SCHEME_LABEL = 'Project scheme';
+export const PROJECT_SCHEME_HELP =
+	'Notes tagged system/project in the projects folder ↔ parent tasks in the projects list (project identity and hierarchy). Parent create stamps projectTaskTags (default project, obsidian); proj/<slug> on children is only a source filter tag, not a second project identity.';
+
+export const GTD_STAGE_HEADING = 'GTD stage — not project identity';
+export const GTD_STAGE_HELP =
+	'Stage selects the TickTick list, or a tag when Tag → tag is chosen. It is separate from project membership; project children keep their parent task on the Projects list.';
+
+export const PROJECT_MAPPING_LABEL = 'Project mapping (default list for notes without project scheme)';
+export const PROJECT_MAPPING_HELP =
+	'Note or folder → default TickTick list. Project-scheme notes use their parent task instead; this mapping still applies to other scoped notes.';
+
 export function projectTemplateLooksHeavyMoc(path: string | null | undefined): boolean {
 	const p = (path ?? '').trim().toLowerCase();
 	if (!p) return false;

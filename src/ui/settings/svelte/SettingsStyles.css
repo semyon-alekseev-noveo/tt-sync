@@ -363,6 +363,13 @@ label.checkbox-container {
 	margin-bottom: 0.75em;
 }
 
+/* #243: visually separate Project scheme (identity) from GTD stage (list/tag routing). */
+.tts-gtd-stage-heading {
+	margin-top: 1.25em;
+	padding-top: 0.75em;
+	border-top: 1px solid var(--background-modifier-border);
+}
+
 /* GTD presets: full-width rows — avoid Obsidian right-control squeeze */
 .tts-gtd-presets-block {
 	display: block;
