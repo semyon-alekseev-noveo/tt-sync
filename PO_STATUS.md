@@ -143,7 +143,7 @@
 | **TECH-START-1** | P2 | open | Полный pull на старте блокирует инициализацию |
 | **TECH-API-1** | P1 | partial (playbook + contract via [#66](https://github.com/semyon-alekseev-noveo/tt-sync/issues/66)) | Live TT breakage risk remains; #66 closed for modularization DoD |
 | **TECH-CIRC-1 / GOD-1/2** | P2 | **resolved** ([#66](https://github.com/semyon-alekseev-noveo/tt-sync/issues/66) A–G) | Cycle CI + 0 file-size exceptions on tip |
-| **DOC-STALE-1** | P3 | mitigated on this branch | Канон: `DEV_FLOW.md`, `PO_STATUS.md`, `ABYSS_FIRST_PLAN.md`. `GTD_SYNC_*`, `TT_ABYSS_ROADMAP.md`, `SYNC_PROJECTS_AND_SUBTASKS.md` — архив. Comments API описан в `ABYSS_NOTES_ALIGNMENT.md` |
+| **DOC-STALE-1** | P3 | mitigated on this branch | Канон: `DEV_FLOW.md`, `PO_STATUS.md`, `ABYSS_FIRST_PLAN.md`. `docs/archive/GTD_SYNC_*`, `docs/archive/TT_ABYSS_ROADMAP.md`, `docs/archive/SYNC_PROJECTS_AND_SUBTASKS.md` — архив. Comments API описан в `ABYSS_NOTES_ALIGNMENT.md` |
 | **SEC-CREDS-1** | P1 | **resolved** 2026-10-25 | `tp_…` revoke + live auth: session cookie (not Open API); autologin password-in-`data.json` stays opt-in — exclude from vault sync if on. Step 8.0 in `ABYSS_FIRST_PLAN.md`. [#32](https://github.com/semyon-alekseev-noveo/tt-sync/issues/32). |
 | **UX-ABYSS-STATUS-SRC** | P1 | **not DoR** ([#185](https://github.com/semyon-alekseev-noveo/tt-sync/issues/185)) | Abyss format should read task + project statuses from `abyss-tasks` `data.json`. Cases drafted (`docs/pilot/UX-ABYSS-STATUS-SRC.md`). Owner must confirm overlay vs derived lists, missing-plugin fallback, and project status → TT entity before code. Pilot **not run**. |
 | Прежние | — | mitigated | Pilot `data.json` drift **resolved** on Thinkpad-tts-test **2.0.89** ([#64](https://github.com/semyon-alekseev-noveo/tt-sync/issues/64)). |
@@ -301,7 +301,7 @@ Still open for later (not blocking): defaults in §3 (items 1–5).
 
 ## 6a. PO decision (proposed 2026-10-16, topology R era)
 
-Full analysis: `GTD_SYNC_RESEARCH.md` (hypotheses A/B, recommended R, test plans, open questions §9). **Executable scenarios:** `GTD_SYNC_CASES.md` (CASE-* IDs, preconditions, expected Obsidian + TickTick, pilot matrix §9).
+Full analysis: `docs/archive/GTD_SYNC_RESEARCH.md` (hypotheses A/B, recommended R, test plans, open questions §9). **Executable scenarios:** `docs/archive/GTD_SYNC_CASES.md` (CASE-* IDs, preconditions, expected Obsidian + TickTick, pilot matrix §9).
 
 **Answers to §3 open points**
 
@@ -316,9 +316,9 @@ Full analysis: `GTD_SYNC_RESEARCH.md` (hypotheses A/B, recommended R, test plans
 
 **Why R:** the owner named `NextAction.md`, `Planned.md`… as the target, so list files stay; tags decide the list on push so inline tasks work anywhere; projects stay the only parent/child object.
 
-**Test vault hardened (2026-10-16 follow-up):** `SyncTag=tts-test`, `projectSchemeEnabled=true`, `TickTickTasksFilePath=30 Tasks/TickTick`, `tagListMappings` for `type/*`, Abyss `membershipQuery=10 Projects/`. Sync still creates stub files for every TT list (under `30 Tasks/TickTick/`) until plugin fix G1 — see `GTD_SYNC_RESEARCH.md` §3.7.
+**Test vault hardened (2026-10-16 follow-up):** `SyncTag=tts-test`, `projectSchemeEnabled=true`, `TickTickTasksFilePath=30 Tasks/TickTick`, `tagListMappings` for `type/*`, Abyss `membershipQuery=10 Projects/`. Sync still creates stub files for every TT list (under `30 Tasks/TickTick/`) until plugin fix G1 — see `docs/archive/GTD_SYNC_RESEARCH.md` §3.7.
 
-**Owner confirmed (2026-10-16):** Topology **R + hub** (`30 Tasks/TickTick/` list files + capture hub). Sync lists: Inbox, nextAction, Planned, waitingFor, someDay, Projects, KB. GTD pilot: **Hypothesis A** tag table `type/next|planned|waiting|someday` (vault note `type/*` is mostly **document** taxonomy in frontmatter — not task routing; see `GTD_SYNC_RESEARCH.md` §2.4). Project template: **`60 templates/MOC.md`**. TTS-* test lists: **yes** (MCP).
+**Owner confirmed (2026-10-16):** Topology **R + hub** (`30 Tasks/TickTick/` list files + capture hub). Sync lists: Inbox, nextAction, Planned, waitingFor, someDay, Projects, KB. GTD pilot: **Hypothesis A** tag table `type/next|planned|waiting|someday` (vault note `type/*` is mostly **document** taxonomy in frontmatter — not task routing; see `docs/archive/GTD_SYNC_RESEARCH.md` §2.4). Project template: **`60 templates/MOC.md`**. TTS-* test lists: **yes** (MCP).
 
 **Owner closed (2026-10-25):** [#32](https://github.com/semyon-alekseev-noveo/tt-sync/issues/32) SEC-CREDS-1 — exposed `tp_…` revoked; live vault stays on session cookie; plaintext autologin remains opt-in with `data.json` excluded from vault sync if enabled.
 
@@ -340,17 +340,17 @@ Full analysis: `GTD_SYNC_RESEARCH.md` (hypotheses A/B, recommended R, test plans
 
 **Phase B validation (2026-10-16, subagent):** pilot parent + MOC note — pass; five list stubs — pass; missing `TTS-Projects.md` — fixed in 2.0.18; 16 unrelated project notes updated — **fail** (fixed in 2.0.18 via scheme scope + `resolveProjectsList`).
 
-Runbook: test vault `00 Inbox/TTS-PILOT-RUN.md` (phases map to **CASE-*** in `GTD_SYNC_CASES.md`).
+Runbook: test vault `00 Inbox/TTS-PILOT-RUN.md` (phases map to **CASE-*** in `docs/archive/GTD_SYNC_CASES.md`).
 
 **Still open:** reverse `projectMappings`; dual hub + per-list files; existing installs that relied on `SyncTag` only need `syncedLists` set.
 
 ## References
 
 - `CHANGELOG.md` (история итераций, 2.0.47)  
-- `SMOKE_TESTS.md`, `TT_ABYSS_ROADMAP.md`  
+- `SMOKE_TESTS.md`, `docs/archive/TT_ABYSS_ROADMAP.md`  
 - `ABYSS_FIRST_PLAN.md` (current step-by-step alignment with Abyss)  
-- `GTD_SYNC_CASES.md` (legacy TickTick/topology-R case catalog)  
-- `GTD_SYNC_RESEARCH.md` (GTD research and recommendation)  
+- `docs/archive/GTD_SYNC_CASES.md` (legacy TickTick/topology-R case catalog)  
+- `docs/archive/GTD_SYNC_RESEARCH.md` (GTD research and recommendation)  
 - `ABYSS_MAPPING.md` (step 7 project scheme)  
 - `TODO.md`  
 - `CHANGELOG.md`  

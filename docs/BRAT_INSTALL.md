@@ -130,4 +130,4 @@ Copy `dist/` contents to:
 
 ## Upstream docs
 
-Behavior and UI largely match upstream: [TickTickSync docs](https://thesamim.github.io/TickTickSync/). Fork-specific behavior is documented in `PO_STATUS.md`, `GTD_SYNC_RESEARCH.md`, and `CHANGELOG.md`.
+Behavior and UI largely match upstream: [TickTickSync docs](https://thesamim.github.io/TickTickSync/). Fork-specific behavior is documented in `PO_STATUS.md`, `docs/archive/GTD_SYNC_RESEARCH.md`, and `CHANGELOG.md`.

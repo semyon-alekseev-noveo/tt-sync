@@ -3,7 +3,7 @@
 **Date:** 2026-10-16  
 **Status:** P1–P6 **confirmed by owner** 2026-10-16; Steps 1–2 done. **Step 3:** plugin uses `#inbox` as the inbox stage tag (see §3.1). **Step 4:** code **done** (scope sync / no relocate — `step4ScopeSync.test.ts`); live Phase D verify still open. **Step 5:** partial (settings/docs; membershipQuery runtime not required). **Step 6:** AF-* case set in `ABYSS_FIRST_CASES.md` / `TEST_PLAN.md`; pilots under [#20](https://github.com/semyon-alekseev-noveo/tt-sync/issues/20). Option B (2026-10-16) is an Abyss setting and does not match the plugin.  
 **Audience:** you (PO), implementers  
-**Replaces as north star:** topology **R** (“canonical line must live in `30 Tasks/TickTick/<List>.md`”) — **parked**, not deleted from history (`GTD_SYNC_RESEARCH.md`, `GTD_SYNC_CASES.md` CASE-T4).
+**Replaces as north star:** topology **R** (“canonical line must live in `30 Tasks/TickTick/<List>.md`”) — **parked**, not deleted from history (`docs/archive/GTD_SYNC_RESEARCH.md`, `docs/archive/GTD_SYNC_CASES.md` CASE-T4).
 
 ---
 
@@ -410,8 +410,8 @@ Run AF-1 … AF-8 on `<pilot-vault>`. `<live-vault>` stays closed until those pa
 ## 5. References
 
 - `ABYSS_FIRST_PLAN.md` (this file)  
-- `GTD_SYNC_RESEARCH.md` §2 (Abyss model)  
+- `docs/archive/GTD_SYNC_RESEARCH.md` §2 (Abyss model)  
 - `ABYSS_MAPPING.md` (format + scheme)  
-- `GTD_SYNC_CASES.md` (legacy / TickTick-centric cases)  
+- `docs/archive/GTD_SYNC_CASES.md` (legacy / TickTick-centric cases)  
 - Test vault: `.obsidian/plugins/abyss-tasks/data.json`, `00 Inbox/TTS-data-preset.json`, `00 Inbox/TTS-abyss-preset.json`  
 - Canvas: `canvases/gtd-sync-logic.canvas.tsx` (update labels when Step 1 confirmed)

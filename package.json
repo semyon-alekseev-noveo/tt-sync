@@ -24,24 +24,22 @@
 		"task-management",
 		"TickTick"
 	],
-	"author": "thesamim",
+	"author": "Semyon Alekseev (fork of TickTickSync by thesamim)",
 	"license": "GNU GPLv3",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/thesamim/TickTickSync.git"
+		"url": "https://github.com/semyon-alekseev-noveo/tt-sync.git"
 	},
 	"bugs": {
-		"url": "https://github.com/thesamim/TickTickSync/issues"
+		"url": "https://github.com/semyon-alekseev-noveo/tt-sync/issues"
 	},
 	"dependencies": {
-		"@types/lowdb": "^1.0.15",
 		"bson-objectid": "^2.0.4",
 		"crypto-hash": "^3.1.0",
-		"dependency-tree": "^11.0.1",
 		"dexie": "^4.2.1",
 		"eventemitter2": "^6.4.9",
 		"loglevel": "^1.9.2",
-		"obsidian": "latest",
+		"obsidian": "^1.13.1",
 		"punycode": "^2.3.1",
 		"rrule": "^2.8.1",
 		"yaml": "^2.7.1"
@@ -51,13 +49,12 @@
 		"@sveltejs/vite-plugin-svelte": "^7.1.2",
 		"@testing-library/jest-dom": "^6.4.2",
 		"@tsconfig/svelte": "^5.0.4",
-		"@types/lowdb": "^1.0.15",
 		"@types/node": "^22.9.0",
 		"@types/ua-parser-js": "^0.7.39",
 		"@typescript-eslint/eslint-plugin": "^8.14.0",
 		"@typescript-eslint/parser": "^8.14.0",
 		"@vitest/coverage-v8": "^5.0.0",
-		"esbuild": ">=0.25.0",
+		"esbuild": "^0.28.1",
 		"esbuild-plugin-copy": "2.1.1",
 		"esbuild-svelte": "^0.9.3",
 		"eslint": "^10.6.0",
@@ -74,7 +71,7 @@
 		"vite": "^8.0.16",
 		"vite-plugin-static-copy": "^4.1.1",
 		"vite-tsconfig-paths": "^5.1.3",
-		"vitest": ">=3.1.3"
+		"vitest": "^5.0.0"
 	},
 	"allowScripts": {
 		"esbuild@0.28.1": true,

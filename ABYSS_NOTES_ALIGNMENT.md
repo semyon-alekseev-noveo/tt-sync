@@ -7,7 +7,7 @@
 
 This document saves the analysis of how **Abyss Tasks** represents a task in a note versus what **TickTickSync** maps to TickTick fields. Use it to design smokes and PO rules before live vault.
 
-**Related:** `ABYSS_MAPPING.md`. `GTD_SYNC_CASES.md` and `GTD_SYNC_RESEARCH.md` are archive.
+**Related:** `ABYSS_MAPPING.md`. `docs/archive/GTD_SYNC_CASES.md` and `docs/archive/GTD_SYNC_RESEARCH.md` are archive.
 
 ---
 
@@ -87,13 +87,13 @@ Canonical merge order on pull: **task line → descriptions → checklist items 
 | N5 | Toggle checklist item in TT | Matching `- [ ]` / `[x]` line |
 | N6 | TT description change + new local comment not yet on TT | Both preserved after sync |
 
-**Automated today:** `notesSmoke.test.ts`, `abyssCommentSync.test.ts` (NOTE-C1), `vaultCommentBehind.test.ts`, `bugCommentInline.test.ts`. **Live:** NOTE-L3b in `SMOKE_TESTS.md` is not run from this repo. `TT_ABYSS_ROADMAP.md` is archive; the Comments API shipped in 2.0.46.
+**Automated today:** `notesSmoke.test.ts`, `abyssCommentSync.test.ts` (NOTE-C1), `vaultCommentBehind.test.ts`, `bugCommentInline.test.ts`. **Live:** NOTE-L3b in `SMOKE_TESTS.md` is not run from this repo. `docs/archive/TT_ABYSS_ROADMAP.md` is archive; the Comments API shipped in 2.0.46.
 
 ---
 
 ## 5. Alignment backlog (PO / engineering)
 
-1. Add **CASE-N1–N6** to `GTD_SYNC_CASES.md` (or link this file as §9).
+1. Add **CASE-N1–N6** to `docs/archive/GTD_SYNC_CASES.md` (or link this file as §9).
 2. Pilot preset: confirm `syncNotes: true` when testing notes.
 3. After smokes pass: document in `PO_STATUS.md` as “Step 3b — notes/comments”.
 4. Optional: extend TT-ahead detection for `content` parity (mirror 2.0.36 title work).

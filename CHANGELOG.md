@@ -1,3 +1,12 @@
+### Iteration 2026-12-23 06:05 UTC
+
+- Context: #33 repo hygiene — no personal absolute paths in scripts, floating dependency ranges, unused runtime deps, upstream metadata/README links, archive docs in repo root.
+- Target: finish the remaining #33 checklist items without changing sync behavior.
+- Actions log: `scripts/simulate-plugin-reload.mjs` now requires `<data.json>` / `TTS_VAULT_DATA` (no `/home/sam/...` default; optional `TTS_VAULT_PRESET`); `vault-gtd-smoke.mjs` already had the same guard. `package.json` pins `obsidian ^1.13.1`, `esbuild ^0.28.1`, `vitest ^5.0.0`; drops unused `dependency-tree` and duplicate `@types/lowdb`; author/repository/bugs point to the fork; lockfile refreshed. README links to fork docs (BRAT install, CHANGELOG, DEV_FLOW, PROJECT-LAYERS) with upstream kept as reference. Moved `GTD_SYNC_CASES.md`, `GTD_SYNC_RESEARCH.md`, `TT_ABYSS_ROADMAP.md`, `SYNC_PROJECTS_AND_SUBTASKS.md` to `docs/archive/` and updated references/links. Version already matches manifest (`2.0.107`, item 6).
+- Validation: `npx vitest run` → **196 files / 1301 tests passed**; `check:cycles`, `check:sizes`, `check:matrix`, `npm run build` OK; `node --check scripts/simulate-plugin-reload.mjs` OK.
+- Problems: historical pilot reports under `docs/pilot/results/**` still quote machine-local paths as evidence; not rewritten.
+- References: #33
+
 ### Iteration 2026-12-23 05:35 UTC
 
 - Context: #243 owner review found project layers look like competing modes (parent scheme vs `proj/` tags vs GTD stage vs legacy project mapping).
