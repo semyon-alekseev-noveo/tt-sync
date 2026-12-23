@@ -259,10 +259,11 @@ export class TickTickService {
 		const vault = this.plugin.app.vault;
 		const markdownFiles = vault.getMarkdownFiles();
 		const allProjects = await this.getProjects();
+		// #86: one files-table read instead of an IDB get per markdown file on startup.
+		const knownPaths = new Set((await this.stores.files.getAllFiles()).map(f => f.path));
 
 		for (const file of markdownFiles) {
-			const dbFile = await this.stores.files.getFile(file.path);
-			if (!dbFile) {
+			if (!knownPaths.has(file.path)) {
 				await this.registerNewVaultFile(file, allProjects);
 			}
 		}

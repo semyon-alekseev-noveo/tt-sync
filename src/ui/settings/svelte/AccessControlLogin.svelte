@@ -42,8 +42,9 @@
 		if (plugin.tickTickRestAPI && plugin.tickTickRestAPI.api) plugin.tickTickRestAPI.api = api;
 		if (plugin.service) plugin.service.api = createTickTickClient(api);
 
-		await plugin.initializePlugin();
+		const initialized = await plugin.initializePlugin();
 		await plugin.saveSettings(true);
+		if (initialized) void plugin.startStartupSync();
 	}
 
 	async function handleLogin() {

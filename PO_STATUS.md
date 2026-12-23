@@ -139,8 +139,8 @@
 | **BUG-NOTEBOOK-NO-DELETE** | P1 | **resolved** (#162) | Vault→TT delete skips Notebook — [#160](https://github.com/semyon-alekseev-noveo/tt-sync/issues/160). |
 | **GAP-COMMENT-EDIT** | P2 | fixed on branch (unit); live not run | Unambiguous comment edit uses `PUT .../comment/{cid}` with `{ title }` and keeps the id. PUT failure falls back to delete+add. Two key changes in one sync are not paired. `origin: remote` is not overwritten. |
 | **RISK-DUAL-STORE** | P2 | **risk-accepted** (unit) — pilot **not run** ([#175](https://github.com/semyon-alekseev-noveo/tt-sync/issues/175)) | Task body lives only in Dexie `tasks`. `files` stores the path and `defaultProjectId`. `FileMetadataService` builds `TickTickTasks` from `tasks.file` and does not persist that list. Each file pass counts and `log.warn`s three drifts for non-deleted tasks: (1) `tasks.file` set and that path missing from `files`; (2) `tasks.file` empty while a note has `%%[ticktick_id:: <24hex>]%%`; (3) that marker only in a different file than `tasks.file`. All three zero: no warning. No write. No auto-repair. |
-| **RISK-LARGE-VAULT** | P2 | partial (#62 slice 1) | `idsPresentInVault` + file cache; idle `getTaskById` already 0; idle `getTaskComments` only on count mismatch / unknown count / stamp twins (not every vault thread). `ensureVaultFilesRegistered` still walks all `.md` |
-| **TECH-START-1** | P2 | open | Полный pull на старте блокирует инициализацию |
+| **RISK-LARGE-VAULT** | P2 | partial (#62 slice 1) | `idsPresentInVault` + file cache; idle `getTaskById` already 0; idle `getTaskComments` only on count mismatch / unknown count / stamp twins (not every vault thread). `ensureVaultFilesRegistered` reads the files table once, then only registers unseen `.md` paths. |
+| **TECH-START-1** | P2 | mitigated (#86, unit) | Startup full pull runs outside blocking `pluginLoad` (`startStartupSync`), same delay/full sync; register scan indexed with one files-table read. Pilot startup wall-time **not measured** yet. |
 | **TECH-API-1** | P1 | partial (playbook + contract via [#66](https://github.com/semyon-alekseev-noveo/tt-sync/issues/66)) | Live TT breakage risk remains; #66 closed for modularization DoD |
 | **TECH-CIRC-1 / GOD-1/2** | P2 | **resolved** ([#66](https://github.com/semyon-alekseev-noveo/tt-sync/issues/66) A–G) | Cycle CI + 0 file-size exceptions on tip |
 | **DOC-STALE-1** | P3 | mitigated on this branch | Канон: `DEV_FLOW.md`, `PO_STATUS.md`, `ABYSS_FIRST_PLAN.md`. `docs/archive/GTD_SYNC_*`, `docs/archive/TT_ABYSS_ROADMAP.md`, `docs/archive/SYNC_PROJECTS_AND_SUBTASKS.md` — архив. Comments API описан в `ABYSS_NOTES_ALIGNMENT.md` |
@@ -172,7 +172,7 @@
 9. **#201** — **анализ опубликован 2026-11-12** (`docs/pilot/ABYSS-FORMAT-OFF-MATRIX.md`); issue закрыт ещё 2026-11-12, R1–R6 ведутся дочерними. **Всё вышло в 2.0.100** (`5f3c0a8`): R1+R2 #330, R3 #338, R6 #339, R4 #305, R5 #306. **R1, R2 и R3 — pass** (R1 live; R2/R3 owner 2026-12-06).
 10. **[done 2026-12-05] #334 BUG-NOTE-BODY-ACCUMULATE** — исправлен (#336, `570eb4b`), live pass ×2 + контроль (`55-…`); регион заменяется, дубли схлопнуты, ids сохранены.
 11. **[done 2026-12-06] #332 R3 / #333 R6** — R3 read-only таблица (#338); **R3 pilot pass owner 2026-12-06**, #332 закрыт. R6 docs (#339), #333 закрыт. Осталось только **строка R2** (label тумблера) — подтверждение owner.
-12. **Опционально / parked:** #218 (или закрыть #214), #185, #159, #86, #78, #33.
+12. **Опционально / parked:** #218 (или закрыть #214), #185, #159, #78.
 13. **Step 8 (живой vault)** — ранбук составлен 2026-11-22 (`docs/pilot/STEP8-LIVE-GATE-RUNBOOK.md`); гейт **закрыт**. **Decision #1 решён: A (2026-12-05)** — живой `taskIgnoreQuery` пустой. Осталось: pre-flight NOTE-L3b/CTX-D2, бэкап живого vault + креды 8.0 в том же прогоне. (#202 glance — сделан.)
 
 

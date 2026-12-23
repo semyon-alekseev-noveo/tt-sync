@@ -31,7 +31,7 @@ import { buildSmokeSnapshot } from '@/smokeSnapshot';
 import { formatPluginLoadedNotice, formatSyncResultNotice, type SyncRunResult } from '@/sync/result';
 import { confirmFmtOffSyncBeforeRun } from '@/sync/fmtOffWarn';
 import { isAutomaticSyncEnabled } from '@/sync/syncEnabled';
-import { waitForStartupSync } from '@/sync/startupDelay';
+import { runStartupSync } from '@/sync/startupSync';
 import {
 	buildPersistedSettings,
 	hydrateSettingsFromDisk,
@@ -524,25 +524,32 @@ export default class TickTickSync extends Plugin implements PluginContext {
 			new Notice(`Error creating user data folder`);
 			return false;
 		}
-		// Layout is ready (onload waits for it). Wait again for Obsidian Sync, then the startup delay.
-		// UX-SET-SYNC-MASTER-OFF: skip startup sync when master off (interval 0 alone does not).
-		if (isAutomaticSyncEnabled(getSettings())) {
-			await waitForStartupSync({
-				ensureLayoutReady: async () => {
+		return true;
+	}
+
+	/** TECH-START-1 (#86): startup sync waits in the background; plugin UI/events load first. */
+	private startupSyncInFlight = false;
+	async startStartupSync(): Promise<void> {
+		if (this.startupSyncInFlight) return;
+		this.startupSyncInFlight = true;
+		try {
+			await runStartupSync({
+				automaticEnabled: isAutomaticSyncEnabled(getSettings()),
+				waitForLayout: async () => {
 					if (this.app.workspace.layoutReady) return;
 					await new Promise<void>(resolve => { this.app.workspace.onLayoutReady(() => resolve()); });
 				},
 				waitForObsidianSync: () => waitForObsidianSync(this.app),
 				delaySeconds: getSettings().startupSyncDelaySeconds,
+				runFullSync: () => this.service.synchronization(true, 'startup'),
+				cleanup: () => this.autoCleanupDeletedTasks(),
+				notifyLoaded: () => new Notice(formatPluginLoadedNotice(!!getSettings().skipBackup)),
+				notifyResult: (result) => new Notice(formatSyncResultNotice(result)),
+				logError: (message, error) => log.error(message, error),
 			});
-			const loadedSync = await this.service.synchronization(true, 'startup');
-			await this.autoCleanupDeletedTasks();
-			new Notice(formatPluginLoadedNotice(!!getSettings().skipBackup));
-			if (!loadedSync.ok) new Notice(formatSyncResultNotice(loadedSync));
-		} else {
-			new Notice(formatPluginLoadedNotice(!!getSettings().skipBackup));
+		} finally {
+			this.startupSyncInFlight = false;
 		}
-		return true;
 	}
 
 	initializeModuleClass() {
@@ -745,9 +752,10 @@ export default class TickTickSync extends Plugin implements PluginContext {
 
 
 
+		let initialized = false;
 		try {
 			updateSettings({ vaultName: this.app.vault.getName() }, { persist: false });
-			await this.initializePlugin();
+			initialized = await this.initializePlugin();
 		} catch (error) {
 			log.error('API Initialization Failed.( ' + String(error) + ')');
 		}
@@ -763,6 +771,7 @@ export default class TickTickSync extends Plugin implements PluginContext {
 		//display default project for the current file on status bar
 		// This adds a status bar item to the bottom of the app. Does not work on mobile apps.
 		this.statusBar = this.addStatusBarItem();
+		if (initialized) void this.startStartupSync();
 	}
 
 	private async synchronizeNow() {
