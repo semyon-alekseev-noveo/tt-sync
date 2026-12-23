@@ -192,6 +192,18 @@ export class FakeTickTickServer {
 		return clone(task);
 	}
 
+	/**
+	 * Tag-only REST/API edit that does not bump `modifiedTime` (BUG-TAG-API-ONLY-REVERT #357):
+	 * tags and etag change, the logical delta clock and modifiedTime stay put.
+	 */
+	remoteTagOnlyEdit(id: string, tags: string[]): ITask {
+		const task = this.tasks.get(id);
+		if (!task) throw new Error(`FakeTickTick: task not found: ${id}`);
+		task.tags = clone(tags);
+		task.etag = this.nextEtag();
+		return clone(task);
+	}
+
 	/** Mark a task completed remotely (TT app-side). */
 	remoteCompleteTask(id: string, completedTime?: string): ITask {
 		const task = this.tasks.get(id);

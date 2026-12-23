@@ -14,7 +14,7 @@ regenerate this file and fail on a non-empty `git diff`. Locally run
 
 ## Summary
 
-- Automated test files: **194** (includes `src/test/**` and `src/query/parser.test.ts`).
+- Automated test files: **195** (includes `src/test/**` and `src/query/parser.test.ts`).
 - `ABYSS_FIRST_CASES.md` cases: **193**; explicit test trace **175**,
   no explicit trace **18** (of those, open/review-needed **0**).
 - `TEST_PLAN.md` manual table rows: **455**; rows mentioning

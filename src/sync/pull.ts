@@ -98,10 +98,16 @@ export async function pullFromTickTick(
 			ticktickRestApi.plugin.dateMan?.addDateHolderToTask(rt, local.task);
 		}
 
+		// lineHash is plugin-local vault metadata; TickTick never returns it. Keep the
+		// last synced hash so pull→reconcile still distinguishes a local vault edit
+		// from a remote change on the same task (#357).
+		const remoteTask: ITask = local?.task?.lineHash
+			? { ...rt, lineHash: local.task.lineHash }
+			: rt;
 		const remoteLocalTask: LocalTask = {
 			localId: local?.localId ?? `tt:${remoteId}`,
 			taskId: remoteId,
-			task: rt,
+			task: remoteTask,
 			updatedAt: remoteUpdatedAt,
 			file: local?.file ?? "",
 			source: "ticktick",
