@@ -1,3 +1,12 @@
+### Iteration 2026-12-23 08:40 UTC
+
+- Context: after all autonomous tech backlog items (#33/#86/#243/#357/#377/#378) closed, remaining product issues need PO answers; owner declined optional DeletionPolicy refactor.
+- Target: record product decision briefs (#245/#185/#159) and close the optional ID-chain refactor.
+- Actions log: new `docs/PRODUCT-DECISIONS-2026-12-23.md` with recommended defaults/questions/impact for #159, #185, #245; closed #218 (not planned) and #214 epic (phases 1–3 closed, optional phase 4 declined); removed them from optional lists in `PO_STATUS.md`/`PROJECT_STATE.md`.
+- Validation: docs only; no code/tests changed.
+- Problems: #185/#245/#159 await owner answers before implementation.
+- References: #245, #185, #159, #218, #214
+
 ### Iteration 2026-12-23 08:15 UTC
 
 - Context: #377 ARCH-1 follow-up — 6 services still read `getSettings`/`updateSettings` or constructed `Notice` directly.
