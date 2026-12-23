@@ -13,7 +13,6 @@ import {
 import type { ITask } from '@/api/types/Task';
 import { NewFileMap } from '@/services/NewFileMap';
 import { commitVaultText, registerPendingMarkerTaskId, syncCachedRead } from '@/sync/vault-io';
-import { getSettings } from '@/settings';
 import { obsidianNotifier } from '@/ports';
 import { runNoticeCommands } from '@/sync/planners/executor';
 import {
@@ -261,7 +260,7 @@ export class TaskModificationNewTasks {
 		await fileMap.init();
 
 		// Add TickTick tags if full vault sync is enabled
-		if (getSettings().enableFullVaultSync) {
+		if (this.settings.snapshot().enableFullVaultSync) {
 			await this.plugin.fileOperation?.addTickTickTagToFile(fileMap);
 		}
 
@@ -310,7 +309,7 @@ export class TaskModificationNewTasks {
 			const taskLine = line ?? cursor?.line ?? 0;
 			const taskRec = await fileMap.getTaskRecordByLine(taskLine);
 			const noteLineCount = taskRec.taskLines ? taskRec.taskLines.length : 0;
-			if (getSettings().abyssTasksFormat) {
+			if (this.settings.snapshot().abyssTasksFormat) {
 				decoratedText = mergeAbyssBlock(decoratedText, taskRec.taskLines ?? []);
 			}
 
