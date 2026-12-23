@@ -2,19 +2,9 @@
   "generatedBy": "ARCH-2 (#378)",
   "note": "Allowlist may only shrink. Migrate a file to a repository port and remove its entry in the same PR; never add entries without documenting the slice in the PR.",
   "files": [
-    { "path": "projectAsTagMigrationRun.ts", "reason": "pending slice: project-as-tag migration" },
     { "path": "main.ts", "reason": "bootstrap: initDB at plugin load" },
-    { "path": "settingsDataMigrate.ts", "reason": "pending slice: legacy data.json migration" },
     { "path": "modals/FoundDuplicateTasksModal.ts", "reason": "pending slice: modal" },
-    { "path": "modals/SyncJournalModal.ts", "reason": "pending slice: modal type import" },
     { "path": "modals/DefaultProjectModal.ts", "reason": "pending slice: modal" },
-    { "path": "modals/CleanupDeletedTasksModal.ts", "reason": "pending slice: modal type import" },
-    { "path": "modals/RecoverDeletedTasksModal.ts", "reason": "pending slice: modal type import" },
-    { "path": "abyssCommentSync.ts", "reason": "pending slice: comment sync" },
-    { "path": "fileOperation.ts", "reason": "pending slice: vault file operation" },
-    { "path": "taskParser/convertToTask.ts", "reason": "pending slice: task parser projects lookup" },
-    { "path": "taskParser/convertToLine.ts", "reason": "pending slice: task parser projects lookup" },
-    { "path": "ui/settings/settingsUxPolish.ts", "reason": "pending slice: settings UI type import" },
-    { "path": "ui/settings/utils/ResetSynchronization.ts", "reason": "pending slice: reset utility" }
+    { "path": "fileOperation.ts", "reason": "pending slice: vault file operation" }
   ]
 }

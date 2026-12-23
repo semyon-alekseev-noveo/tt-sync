@@ -11,7 +11,7 @@ import { isStatusTag, restoreStatus } from '@/statusMapping';
 import { charForList, isStatusListMapActive, restoreStatusFromList } from '@/statusListMapping';
 import { stripInboxTag } from '@/inboxStage';
 import { getSettings } from '@/settings';
-import { getAllProjects } from '@/db/projects';
+import { defaultStorePorts } from '@/repositories/defaults';
 import { rruleToTasksText } from '@/utils/RecurrenceConverter';
 import { keywords, REGEX, markerName } from '@/taskParser/regex';
 import { flatTagName } from '@/taskParser/tags';
@@ -35,7 +35,7 @@ export class TaskParserConvertToLine {
 			const smap = getSettings().statusMappings;
 			const cancelMap = smap?.filter(m => m.char === '-') ?? [];
 			if (useStatusList) {
-				const projects = await getAllProjects();
+				const projects = await defaultStorePorts.projects.getAllProjects();
 				const r = restoreStatusFromList(
 					task.status,
 					task.tags,
@@ -61,7 +61,7 @@ export class TaskParserConvertToLine {
 			// does not collapse `[/] [!] [?] [=] [~]` into `[ ]` while the map was designed to carry them.
 			const smap = getSettings().statusMappings;
 			const cancelMap = smap?.filter(m => m.char === '-') ?? [];
-			const projects = await getAllProjects();
+			const projects = await defaultStorePorts.projects.getAllProjects();
 			const r = restoreStatusFromList(
 				task.status,
 				task.tags,
@@ -86,7 +86,7 @@ export class TaskParserConvertToLine {
 				lineTags = (lineTags ?? []).filter(t => !isStageToken(t, listMapP));
 				if (stage) lineTags = [...lineTags, stage];
 			} else {
-				const projects = await getAllProjects();
+				const projects = await defaultStorePorts.projects.getAllProjects();
 				const lt = tagForList(task.projectId, listMapP, projects);
 				lineTags = tagsForCurrentList(lineTags, task.projectId, listMapP, {
 					defaultProjectId: getSettings().defaultProjectId,

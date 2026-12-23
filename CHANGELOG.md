@@ -1,3 +1,12 @@
+### Iteration 2026-12-23 07:10 UTC
+
+- Context: #378 ARCH-2 Dexie boundary follow-up — 14 files still imported `@/db/*` outside `src/db`/`src/repositories`.
+- Target: shrink `docs/db-boundary.allowlist.json` by routing simple consumers through repository ports/bootstrap; no behavior change.
+- Actions log: moved pure `commentMapId` to `src/commentMapId.ts` (db re-exports it); `abyssCommentSync` uses `defaultStorePorts.comments`; `settingsDataMigrate` + `ResetSynchronization` use bootstrap wrappers `migrateLegacyDataJson` / `clearLocalSyncStore`; `projectAsTagMigrationRun`, `convertToTask`, `convertToLine` use `defaultStorePorts.projects.getAllProjects()`; modal/settings type-only imports now come from `@/repositories/types`. Allowlist shrinks 14 → 4 (`main.ts` bootstrap, `FoundDuplicateTasksModal`, `DefaultProjectModal`, `fileOperation`).
+- Validation: `npx vitest run` → **197 files / 1306 tests passed**; `check:cycles`, `check:sizes`, `check:matrix`, `npm run build` OK; ARCH-2 guard green.
+- Problems: residual allowlist entries 4; no runtime behavior change.
+- References: #378, `docs/ARCH2-DB-BOUNDARY.md`
+
 ### Iteration 2026-12-23 06:15 UTC
 
 - Context: #86 TECH-START-1 — plugin load awaited the startup full pull, and the register phase did an IDB get per markdown file.

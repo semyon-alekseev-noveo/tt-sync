@@ -1,6 +1,6 @@
 import { App, Modal, Notice, Setting } from 'obsidian';
 import type { PluginContext } from '@/pluginContext';
-import type { LocalTask } from '@/db/schema';
+import type { LocalTask } from '@/repositories/types';
 import log from '@/utils/logger';
 
 export class RecoverDeletedTasksModal extends Modal {

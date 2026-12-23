@@ -5,7 +5,7 @@
  * (+ Generate Debug dump includes GTD + statusListMappings).
  */
 
-import type { DeviceInfo } from '@/db/schema';
+import type { DeviceInfo } from '@/repositories/types';
 
 /** UX-SET-COLD-START — one-screen cues in Sync Control. */
 export const COLD_START_STRIP_TITLE = 'Cold start — make a synced project';
