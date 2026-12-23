@@ -1,13 +1,13 @@
 import { childBlocks, sortOrdersFromLines, reorderLinesBySortOrder } from '@/subtaskOrder';
 import { beginFileRun, commitVaultText, editorsForFile, readNoteForWrite, syncRead } from '@/sync/vault-io';
-import { obsidianNotifier, obsidianSettingsPort } from '@/ports';
+import { obsidianNotifier, obsidianSettingsPort, type NotifierPort, type SettingsPort } from '@/ports';
 import { loadPluginWrites } from '@/utils/editedSince';
 import { shouldBackupToday } from '@/backupPolicy';
 import type { PluginContext } from '@/pluginContext';
-import { getDefaultFolder, getSettings, updateSettings } from '@/settings';
+import { getDefaultFolder } from '@/settings';
 import { doWithLock } from '@/utils/locks';
 import { SyncMan } from '@/services/syncModule';
-import { Editor, type MarkdownFileInfo, MarkdownView, Notice, TFile } from 'obsidian';
+import { Editor, type MarkdownFileInfo, MarkdownView, TFile } from 'obsidian';
 import { FileOperation } from '@/fileOperation';
 import { NewFileMap } from '@/services/NewFileMap';
 //Logging
@@ -47,30 +47,32 @@ export class TickTickService {
 	constructor(
 		plugin: PluginContext,
 		private readonly stores: StorePorts = defaultStorePorts,
+		private readonly settings: SettingsPort = obsidianSettingsPort,
+		private readonly notifier: NotifierPort = obsidianNotifier,
 	) {
 		this.plugin = plugin;
 	}
 
 	initialize(): boolean {
 		try {
-			const token = getSettings().token;
+			const token = this.settings.snapshot().token;
 			if (!token) {
 				log.debug('Please login from settings.');
 				return false;
 			}
-			if (getSettings().inboxID.length === 0) {
+			if (this.settings.snapshot().inboxID.length === 0) {
 				log.warn('Something is wrong with your inbox ID.');
 				//TODO re login or ask user?
 			}
 
 			this.api = getTickClient({
-				baseUrl: getSettings().baseURL,
+				baseUrl: this.settings.snapshot().baseURL,
 				token: token,
-				checkPoint: getSettings().checkPoint
+				checkPoint: this.settings.snapshot().checkPoint
 			});
 			//initialize file operation
 			this.fileOperation = new FileOperation(this.plugin.app, this.plugin);
-			this.tickTickSync = new SyncMan(this.plugin.app, this.plugin);
+			this.tickTickSync = new SyncMan(this.plugin.app, this.plugin, this.stores, this.settings, this.notifier);
 			this.initialized = true;
 			return true;
 		} catch (error) {
@@ -81,9 +83,9 @@ export class TickTickService {
 
 	/** Startup backup, at most once per local day (settings.lastBackupDate). */
 	backup() {
-		const today = shouldBackupToday(getSettings().lastBackupDate, new Date());
+		const today = shouldBackupToday(this.settings.snapshot().lastBackupDate, new Date());
 		if (!today) return;
-		updateSettings({ lastBackupDate: today }, { persist: false });
+		this.settings.patch({ lastBackupDate: today }, { persist: false });
 		void this.plugin.saveSettings();
 		void this.tickTickSync?.backupTickTickAllResources();
 	}
@@ -105,18 +107,18 @@ export class TickTickService {
 			if (!result) {
 				error = api.lastError as unknown as { operation: string, statusCode: string, errorMessage: string };
 				const errorString = 'Login Failed. ' + JSON.stringify(error.errorMessage, null, 4);
-				new Notice(errorString, 5000);
+				this.notifier.info(errorString, 5000);
 				log.error("Login Fail!: ", errorString);
 				throw new Error(error.errorMessage);
 			}
-			const defaultProjectId = getSettings().defaultProjectId;
-			const defaultProjectName = getSettings().defaultProjectName;
+			const defaultProjectId = this.settings.snapshot().defaultProjectId;
+			const defaultProjectName = this.settings.snapshot().defaultProjectName;
 			if (!defaultProjectId || defaultProjectId == '' || (defaultProjectName == "Inbox" && (defaultProjectId != result.inboxId))) {
 				//no default project id or blank default project id or (default project is inbox, but the ID is different.
-				updateSettings({ defaultProjectId: result.inboxId }, { persist: false });
+				this.settings.patch({ defaultProjectId: result.inboxId }, { persist: false });
 			}
 			//reset the checkpoint so next time they get ALL the tasks.
-			updateSettings({ checkPoint: 0 }, { persist: false });
+			this.settings.patch({ checkPoint: 0 }, { persist: false });
 			await this.plugin.saveSettings();
 			return result;
 		} catch (error) {
@@ -189,7 +191,7 @@ export class TickTickService {
 
 	async synchronization(fullSync: boolean = false, trigger: SyncTrigger = 'manual'): Promise<SyncRunResult> {
 		// UX-SET-SYNC-MASTER-OFF: automatic triggers no-op; explicit Synchronize (`manual`) still runs.
-		if (isAutomaticSyncTrigger(trigger) && !isAutomaticSyncEnabled(getSettings())) {
+		if (isAutomaticSyncTrigger(trigger) && !isAutomaticSyncEnabled(this.settings.snapshot())) {
 			return { ok: true };
 		}
 		if (this.plugin.redo) {
@@ -247,8 +249,8 @@ export class TickTickService {
 			plugin: this.plugin,
 			service: this,
 			ui: this.plugin.syncActivity,
-			settings: obsidianSettingsPort,
-			notifier: obsidianNotifier,
+			settings: this.settings,
+			notifier: this.notifier,
 			stores: this.stores,
 			fullSync,
 			trigger,
@@ -279,7 +281,7 @@ export class TickTickService {
 		const fileName = file.basename;
 		const matchingProject = allProjects.find(p => p.name === fileName);
 
-		if (matchingProject && getSettings().keepProjectFolders && this.plugin.folderSyncService) {
+		if (matchingProject && this.settings.snapshot().keepProjectFolders && this.plugin.folderSyncService) {
 			const basePath = getDefaultFolder();
 			const expectedFolderPath = await this.plugin.folderSyncService.getFolderPathForProject(matchingProject.id);
 			const fileFolder = file.path.includes('/') ? file.path.substring(0, file.path.lastIndexOf('/')) : '';
@@ -424,7 +426,7 @@ export class TickTickService {
 					}
 				}
 
-				new Notice(`File moved to different project group. ${tasks.length} task(s) updated.`);
+				this.notifier.info(`File moved to different project group. ${tasks.length} task(s) updated.`);
 			}
 
 			//NEW: Use TaskOperationsService
@@ -495,6 +497,9 @@ export class TickTickService {
 			plugin: this.plugin,
 			api: this.api,
 			fileOperation: this.fileOperation,
+			stores: this.stores,
+			settings: this.settings,
+			notifier: this.notifier,
 			getProjects: () => this.getProjects(),
 			registerNewVaultFile: (file, projects) => this.registerNewVaultFile(file, projects),
 		});
@@ -534,8 +539,8 @@ export class TickTickService {
 				plugin: this.plugin,
 				service: this,
 				ctx: syncCtx,
-				settings: obsidianSettingsPort,
-				notifier: obsidianNotifier,
+				settings: this.settings,
+				notifier: this.notifier,
 			},
 			bForceUpdate,
 		);

@@ -7,13 +7,14 @@ import { markerName } from '@/taskParser';
  * Extracts vault sync logic from SyncModule
  */
 
-import { App, Notice, TFile, TFolder } from 'obsidian';
+import { App, TFile, TFolder } from 'obsidian';
 import type { PluginContext } from '@/pluginContext';
 import type { ITask } from '@/api/types/Task';
 import type { LocalTask } from '@/repositories/types';
 import { vaultLineBehindTask } from '@/sync/vault-pull/vaultLineBehind';
 import { clearLocalLwwWins, consumeLocalLwwWin, defineLocalLwwRewrite, isLocalLwwRewrite } from '@/sync/localLwwWin';
-import { getSettings } from '@/settings';
+import { obsidianSettingsPort, type SettingsPort } from '@/ports/settings';
+import { obsidianNotifier, type NotifierPort } from '@/ports/notifier';
 import { deletionConfirmMode, formatTtGoneDetachNotice } from '@/sync/massDeleteGuard';
 import { shouldPreserveVaultLinesOnRemoteDelete } from '@/sync/historicalVaultMarkers';
 import { tagsForCurrentList } from '@/listMapping';
@@ -42,6 +43,8 @@ export class VaultSyncCoordinator {
 		plugin: PluginContext,
 		folderSyncService?: FolderSyncService,
 		private readonly stores: StorePorts = defaultStorePorts,
+		private readonly settings: SettingsPort = obsidianSettingsPort,
+		private readonly notifier: NotifierPort = obsidianNotifier,
 	) {
 		this.app = app;
 		this.plugin = plugin;
@@ -56,21 +59,21 @@ export class VaultSyncCoordinator {
 		const tasks = await this.stores.tasks.loadAllLocalTasks();
 		addCount('tasksTotal', tasks.length);
 		// GTD scope: only tasks of allow-listed lists are written to the vault. Empty = nothing.
-		const syncedEntries = getSettings().syncedLists ?? [];
+		const syncedEntries = this.settings.snapshot().syncedLists ?? [];
 		const allLists = await this.stores.projects.getAllProjects();
 		const allowedListIds = resolveSyncedListIds(syncedEntries, allLists);
 		if (!syncedEntries.length) {
 			log.warn('syncedLists is empty: nothing is pulled from TickTick.');
-			new Notice('TickTickSync: no lists are selected for sync, so nothing was pulled. Choose lists in the GTD settings.', 8000);
+			this.notifier.info('TickTickSync: no lists are selected for sync, so nothing was pulled. Choose lists in the GTD settings.', 8000);
 		} else {
 			const unknown = unmatchedEntries(syncedEntries, allLists);
 			if (unknown.length) log.warn('syncedLists entries match no TickTick list:', unknown);
 		}
 		const scheme = this.plugin.projectScheme;
 		if (scheme?.enabled()) await scheme.run(tasks.filter(lt => !lt.deleted).map(lt => lt.task));
-		const syncTag = normalizeSyncTag(getSettings().SyncTag);
-		const syncProject = getSettings().SyncProject;
-		const andOr = getSettings().tagAndOr;
+		const syncTag = normalizeSyncTag(this.settings.snapshot().SyncTag);
+		const syncProject = this.settings.snapshot().SyncProject;
+		const andOr = this.settings.snapshot().tagAndOr;
 
 		// Group tasks by file
 		const fileGroups: Map<string, { toAdd: ITask[], toUpdate: ITask[], toDelete: ITask[] }> = new Map();
@@ -203,7 +206,7 @@ export class VaultSyncCoordinator {
 		}
 
 		// Line moved to another note / note renamed: fix the file link in the TickTick title.
-		if (getSettings().fileLinksInTickTick === 'taskLink') {
+		if (this.settings.snapshot().fileLinksInTickTick === 'taskLink') {
 			for (const lt of tasks) {
 				const t = lt.task; const at = t?.id ? presentAt.get(t.id) : undefined;
 				if (!at || lt.deleted || scheme?.isParentTask(t)) continue;
@@ -240,8 +243,8 @@ export class VaultSyncCoordinator {
 			.filter(lt => !lt.deleted && isNotebookTask(lt.task))
 			.map(lt => lt.task);
 		await syncNotebooksToVault(this.app, notebookNotes, {
-			enabled: !!getSettings().syncNotebook,
-			folder: getSettings().notebookFolder || 'TickTick Notebook',
+			enabled: !!this.settings.snapshot().syncNotebook,
+			folder: this.settings.snapshot().notebookFolder || 'TickTick Notebook',
 		});
 		clearLocalLwwWins();
 	}
@@ -259,7 +262,7 @@ export class VaultSyncCoordinator {
 		task: ITask,
 		cache: Map<string, string>
 	): Promise<string | undefined> {
-		const defaultProjectId = getSettings().defaultProjectId;
+		const defaultProjectId = this.settings.snapshot().defaultProjectId;
 
 		// Special handling for tasks with default project ID:
 		// Check if this task exists in a vault file that isn't yet in the DB
@@ -299,7 +302,7 @@ export class VaultSyncCoordinator {
 
 		// Use FolderSyncService if available (handles folder structure)
 		let targetFile: string | undefined;
-		if (this.folderSyncService && getSettings().keepProjectFolders) {
+		if (this.folderSyncService && this.settings.snapshot().keepProjectFolders) {
 			const projectRecord = await this.stores.projects.getProjectById(task.projectId);
 			const projectName = projectRecord?.name;
 			if (projectName) {
@@ -327,8 +330,8 @@ export class VaultSyncCoordinator {
 			const rec = await this.stores.projects.getProjectById(task.projectId);
 			const name = rec?.name;
 			const list = name ? { id: task.projectId, name } : undefined;
-			if (list && isListAllowed(getSettings().syncedLists, list)) {
-				const folder = (getSettings().TickTickTasksFilePath || 'TickTick').replace(/^\/+|\/+$/g, '');
+			if (list && isListAllowed(this.settings.snapshot().syncedLists, list)) {
+				const folder = (this.settings.snapshot().TickTickTasksFilePath || 'TickTick').replace(/^\/+|\/+$/g, '');
 				const safe = name!.replace(/[\\/:*?"<>|]/g, ' ').trim();
 				targetFile = `${folder}/${safe}.md`;
 				await this.stores.files.upsertFile(targetFile, task.projectId);
@@ -483,8 +486,8 @@ export class VaultSyncCoordinator {
 				await this.detachRemoteGoneTasks(filePath, group, mine, ids);
 				detached += mine.length;
 			}
-			if (detached && getSettings().onTickTickDeletion === 'ask') {
-				new Notice(formatTtGoneDetachNotice(detached), 10000);
+			if (detached && this.settings.snapshot().onTickTickDeletion === 'ask') {
+				this.notifier.info(formatTtGoneDetachNotice(detached), 10000);
 			}
 			return true;
 		}
@@ -571,7 +574,7 @@ export class VaultSyncCoordinator {
 
 	/** Remove a stage tag that belongs to a different list, including `#inbox` after leaving the inbox list. */
 	private async dropStaleStageTags(task: ITask): Promise<ITask> {
-		const s = getSettings();
+		const s = this.settings.snapshot();
 		const nextTags = tagsForCurrentList(task.tags, task.projectId, s.tagListMappings, {
 			defaultProjectId: s.defaultProjectId,
 			via: s.gtdStageVia ?? 'list',
@@ -618,7 +621,7 @@ export class VaultSyncCoordinator {
 		if (!listStubFilesEnabled()) return;
 		const allFileRecords = await this.stores.files.getAllFiles();
 		// Only allow-listed lists get (re-created) files; the Projects list lives in project notes.
-		const s = getSettings();
+		const s = this.settings.snapshot();
 		const lists = await this.stores.projects.getAllProjects();
 		const managedFiles = allFileRecords.filter(f => {
 			if (!f.defaultProjectId) return false;

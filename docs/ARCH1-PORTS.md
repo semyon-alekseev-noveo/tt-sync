@@ -25,7 +25,11 @@ Tests inject fakes without mocking Obsidian.
   for the detector mixins. `sync/**` allowlist is empty; 6 services still remain.
 - Migrated services: `SyncActivityIndicator`, `writeTrace`, `EventHandlerService`,
   `FolderMigrationService`, `FolderSyncService`, `TaskDeletionHandler`,
-  `TaskOperationsService`, `NewFileMap`, `ProjectSyncService`.
+  `TaskOperationsService`, `NewFileMap`, `ProjectSyncService`,
+  `ProjectSchemeService`, `VaultSyncCoordinator`, `TickTickRestAPI`, `TickTickService`,
+  `SyncMan`, `runCheckDatabase` (host-injected).
+- `docs/ports.allowlist.json` is now **empty**; constructors take optional ports with real
+  adapters as defaults, so existing call sites/tests keep working.
 - Functions that are called from many legacy call sites accept an optional port argument
   whose default is the real adapter (`commitVaultText(..., notifier)`,
   `applyConfirmRematch(..., notifier)`, `sortTasksByLevel(..., notifier)`,

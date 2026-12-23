@@ -58,7 +58,7 @@ describe('BUG-ORPHAN-ADD-STICKY', () => {
 		expect(checkDb).toContain('resolveOrphanAddFilepath');
 		expect(checkDb).toContain('stores.tasks.loadAllLocalTasks');
 		expect(checkDb).toContain('BUG-ORPHAN-ADD-STICKY');
-		expect(checkDb).toContain('newTasksFile: getSettings().newTasksFile');
+		expect(checkDb).toContain('newTasksFile: settings.snapshot().newTasksFile');
 	});
 
 	it('BUG-ORPHAN-NO-SETTINGS-CYCLE: eligibility module does not import @/settings', () => {

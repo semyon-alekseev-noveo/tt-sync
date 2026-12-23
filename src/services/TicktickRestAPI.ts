@@ -11,9 +11,10 @@ import type { IBatch } from '@/api/types/Batch';
 import type { IProject } from '@/api/types/Project';
 import type { ITaskComment } from '@/api/types/TaskComment';
 import { TickTickPullError } from '@/api/errors';
-import { App, Notice } from 'obsidian';
+import { type App } from 'obsidian';
 import type { PluginContext } from '@/pluginContext';
-import { getSettings, updateSettings } from '@/settings';
+import { obsidianSettingsPort, type SettingsPort } from '@/ports/settings';
+import { obsidianNotifier, type NotifierPort } from '@/ports/notifier';
 import { getTick } from '@/api/tick_singleton_factory';
 import {
 	createTickTickProviders,
@@ -55,20 +56,26 @@ export class TickTickRestAPI {
 		});
 	}
 
-	constructor(app: App, plugin: PluginContext, api: RawTick | null) {
+	constructor(
+		app: App,
+		plugin: PluginContext,
+		api: RawTick | null,
+		private readonly settings: SettingsPort = obsidianSettingsPort,
+		private readonly notifier: NotifierPort = obsidianNotifier,
+	) {
 		this.app = app;
 		this.plugin = plugin;
-		this.token = getSettings().token ?? '';
-		this.baseURL = getSettings().baseURL;
-		this._checkpoint = getSettings().checkPoint;
+		this.token = this.settings.snapshot().token ?? '';
+		this.baseURL = this.settings.snapshot().baseURL;
+		this._checkpoint = this.settings.snapshot().checkPoint;
 
 		if (!this.token || this.token === '') {
-			new Notice('Please login from settings.', 5000);
+			this.notifier.info('Please login from settings.', 5000);
 			this._api = null;
 			log.error('No Token');
 			throw new Error('API Not Initialized.');
 		}
-		if (getSettings().debugMode) {
+		if (this.settings.snapshot().debugMode) {
 			log.debug(JSON.stringify({
 				baseUrl: this.baseURL,
 				token: '[' + this.token.substring(0, 10) + '...]' + ' len: ' + this.token.length
@@ -76,11 +83,11 @@ export class TickTickRestAPI {
 		}
 		if (!api) {
 			this._api = getTick({
-				baseUrl: getSettings().baseURL,
+				baseUrl: this.settings.snapshot().baseURL,
 				token: this.token,
-				checkPoint: getSettings().checkPoint
+				checkPoint: this.settings.snapshot().checkPoint
 			});
-			this._api.inboxProperties = { id: getSettings().inboxID, sortOrder: 0 };
+			this._api.inboxProperties = { id: this.settings.snapshot().inboxID, sortOrder: 0 };
 		} else {
 			this._api = api;
 		}
@@ -92,7 +99,7 @@ export class TickTickRestAPI {
 			throw new Error('API Not Initialized. Please restart Obsidian.');
 		}
 
-		let apiInitialized = !!getSettings().token;
+		let apiInitialized = !!this.settings.snapshot().token;
 		if (!apiInitialized) {
 			try {
 				const userSettings = await this.providers.session.getUserSettings();
@@ -101,13 +108,13 @@ export class TickTickRestAPI {
 
 					await this.providers.session.getInboxProperties();
 					let bSaveSettings = false;
-					if (getSettings().inboxID != this.providers.session.inboxId) {
+					if (this.settings.snapshot().inboxID != this.providers.session.inboxId) {
 						//they've logged in with a different user id!
 						bSaveSettings = true;
 					}
 
-					if (!getSettings().defaultProjectId) {
-						updateSettings({
+					if (!this.settings.snapshot().defaultProjectId) {
+						this.settings.patch({
 							defaultProjectId: this.providers.session.inboxId,
 							defaultProjectName: 'Inbox'
 						});
@@ -120,16 +127,16 @@ export class TickTickRestAPI {
 				}
 
 				if (apiInitialized) {
-					if (getSettings().debugMode) {
+					if (this.settings.snapshot().debugMode) {
 						log.debug(`Logged In: ${apiInitialized}`);
 					}
 				} else {
-					new Notice('Login failed, please login through settings.');
+					this.notifier.info('Login failed, please login through settings.');
 					log.error('Login failed! ');
 				}
 			} catch (error) {
 				log.error('Login failed! ', error);
-				new Notice(`Login failed: ${error instanceof Error ? error.message : String(error)}\nPlease login again`);
+				this.notifier.info(`Login failed: ${error instanceof Error ? error.message : String(error)}\nPlease login again`);
 			} finally {
 				await this.plugin.saveSettings();
 			}
@@ -150,7 +157,7 @@ export class TickTickRestAPI {
 					? lastError.errorMessage
 					: lastError ? JSON.stringify(lastError) : 'no error details';
 				log.error('createTask failed:', lastError);
-				new Notice(`Failed to create task in TickTick${lastError?.statusCode ? ` (${lastError.statusCode})` : ''}: ${detail}`, 8000);
+				this.notifier.info(`Failed to create task in TickTick${lastError?.statusCode ? ` (${lastError.statusCode})` : ''}: ${detail}`, 8000);
 				return null;
 			}
 
@@ -369,7 +376,7 @@ export class TickTickRestAPI {
 
 		} catch (error) {
 			log.error('Error get project groups', error);
-			new Notice('Unable to get project groups: ' + (error instanceof Error ? error.message : String(error)), 5000);
+			this.notifier.info('Unable to get project groups: ' + (error instanceof Error ? error.message : String(error)), 5000);
 			return false;
 		}
 	}
@@ -446,9 +453,9 @@ export class TickTickRestAPI {
 				throw new Error('getAllResources No Results.');
 			}
 
-			if (getSettings().checkPoint != result.checkPoint) {
+			if (this.settings.get('checkPoint') != result.checkPoint) {
 				this.providers.tasks.checkpoint = result.checkPoint;
-				getSettings().checkPoint = this.providers.tasks.checkpoint;
+				this.settings.patch({ checkPoint: this.providers.tasks.checkpoint }, { persist: false });
 				await this.plugin.saveSettings();
 			}
 			return result;
