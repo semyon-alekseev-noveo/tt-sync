@@ -19,7 +19,10 @@ Tests inject fakes without mocking Obsidian.
 - `prepareDeletionGuard` takes `{ settings, notifier }` from the deletion-guard phase.
 - Migrated sync modules: all `src/sync/phases/**`, `deletionGuardRun`, `confirmRematch`,
   `fmtOffWarn`, `journal`, `syncEnabled`, `sync`, `pull`, `persistTasksToFile`, `taskSort`,
-  `vaultWrite`, `taskModification/detect`, `reactiveDispatcher`, `vault-pull/vaultLineBehind`.
+  `vaultWrite`, `taskModification/detect`, `taskModification/newTasks`, `taskModification/push`,
+  `taskModification/scan`, `reactiveDispatcher`, `vault-pull/vaultLineBehind`.
+- `TaskModificationDetector` accepts optional `settings` / `notifier` ports (default adapters)
+  for the detector mixins. `sync/**` allowlist is empty; 6 services still remain.
 - Migrated services: `SyncActivityIndicator`, `writeTrace`, `EventHandlerService`,
   `FolderMigrationService`, `FolderSyncService`, `TaskDeletionHandler`,
   `TaskOperationsService`, `NewFileMap`, `ProjectSyncService`.

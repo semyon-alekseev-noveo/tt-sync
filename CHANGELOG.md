@@ -1,3 +1,12 @@
+### Iteration 2026-12-23 07:55 UTC
+
+- Context: #377 ARCH-1 follow-up — vault-push taskModification mixins still read settings directly; allowlist had 9 entries.
+- Target: inject SettingsPort/NotifierPort on TaskModificationDetector and migrate its remaining mixins; no behavior change.
+- Actions log: `TaskModificationDetector` accepts optional `settings`/`notifier` (defaults `obsidianSettingsPort`/`obsidianNotifier`); `newTasks`, `push`, `scan` read via `this.settings.snapshot()`. Allowlist shrinks 9 → 6 (all `sync/**` entries cleared; 6 services remain).
+- Validation: `npx vitest run` → **197 files / 1306 tests passed**; `check:cycles`, `check:sizes`, `check:matrix`, `npm run build` OK; ARCH-1 guard green.
+- Problems: services remain on the #377 allowlist.
+- References: #377, `docs/ARCH1-PORTS.md`
+
 ### Iteration 2026-12-23 07:35 UTC
 
 - Context: #378 ARCH-2 follow-up — 4 files remained on the Dexie boundary allowlist.

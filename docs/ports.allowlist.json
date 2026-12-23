@@ -7,9 +7,6 @@
     { "path": "services/VaultSyncCoordinator.ts", "reason": "pending slice: vault coordinator" },
     { "path": "services/checkDatabase.ts", "reason": "pending slice: check database" },
     { "path": "services/index.ts", "reason": "pending slice: TickTickService" },
-    { "path": "services/syncModule.ts", "reason": "pending slice: legacy sync module" },
-    { "path": "sync/vault-push/taskModification/newTasks.ts", "reason": "pending slice: detector new tasks" },
-    { "path": "sync/vault-push/taskModification/push.ts", "reason": "pending slice: detector push" },
-    { "path": "sync/vault-push/taskModification/scan.ts", "reason": "pending slice: detector scan" }
+    { "path": "services/syncModule.ts", "reason": "pending slice: legacy sync module" }
   ]
 }

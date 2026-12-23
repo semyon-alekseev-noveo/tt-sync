@@ -10,7 +10,6 @@ import type { ITask } from '@/api/types/Task';
 import type { LocalTask } from '@/repositories/types';
 import type { ITaskItemRecord, ITaskRecord, NewFileMap } from '@/services/NewFileMap';
 import { commitVaultText, readNoteForWrite } from '@/sync/vault-io';
-import { getSettings } from '@/settings';
 import { obsidianNotifier } from '@/ports';
 import {
 	createNotifierHost,
@@ -177,7 +176,7 @@ export class TaskModificationPush {
 				&& ((savedTask.content ?? '') || (savedTask.desc ?? ''))
 			) {
 				const childLines = taskRecord.taskLines ?? [];
-				if (childLines.length > 0 && getSettings().abyssTasksFormat) {
+				if (childLines.length > 0 && this.settings.snapshot().abyssTasksFormat) {
 					const hasDesc = classifyChildren(childLines).includes('desc');
 					if (!hasDesc) {
 						// Upstream delimiter / non-`- >` children: parser yields empty body;
@@ -192,7 +191,7 @@ export class TaskModificationPush {
 				lineTask.content = stripLegacyCommentsBlock(lineTask.content ?? '');
 				lineTask.desc = stripLegacyCommentsBlock(lineTask.desc ?? '');
 			}
-			if (getSettings().syncNoteContextTags && getSettings().abyssTasksFormat) {
+			if (this.settings.snapshot().syncNoteContextTags && this.settings.snapshot().abyssTasksFormat) {
 				// AF-PROJ-NO-NOTE-MIRROR: a flat project task has no parentId, so
 				// resolve its project note from `project/<slug>` as well.
 				const projectNotePath = this.plugin.projectScheme?.noteForContext?.(lineTask);
@@ -254,7 +253,7 @@ export class TaskModificationPush {
 			__stripStageTagsRewrite?: boolean;
 		};
 		if (exclusive.__stripStageTagsRewrite || (exclusive.__exclusiveStageRewrite && exclusive.__exclusiveStageWinner)) {
-			const maps = getSettings().tagListMappings;
+			const maps = this.settings.snapshot().tagListMappings;
 			await this.writeBackLine(
 				filepath,
 				taskId,
@@ -469,7 +468,7 @@ export class TaskModificationPush {
 		const commands = planModificationNotice(taskId, modifications);
 		runNoticeCommands(commands, obsidianNotifier);
 		const message = commands[0]?.type === 'notice' ? commands[0].message : `Task ${taskId} updated`;
-		if (getSettings().debugMode) {
+		if (this.settings.snapshot().debugMode) {
 			log.debug(message);
 		}
 	}
@@ -588,7 +587,7 @@ export class TaskModificationPush {
 	 */
 	async checkForProjectGroupChange(this: TaskModificationDetector, task: ITask, localTask: LocalTask): Promise<void> {
 		// Only check if folder organization is enabled
-		if (!getSettings().keepProjectFolders) {
+		if (!this.settings.snapshot().keepProjectFolders) {
 			return;
 		}
 

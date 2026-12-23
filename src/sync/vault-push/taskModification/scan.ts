@@ -5,7 +5,6 @@ import { syncAbyssCommentsToTickTick, useAbyssCommentsApi } from '@/abyssComment
 import { TFile } from 'obsidian';
 import { NewFileMap } from '@/services/NewFileMap';
 import { commitVaultText, readNoteForWrite } from '@/sync/vault-io';
-import { getSettings } from '@/settings';
 import { obsidianNotifier } from '@/ports';
 import { createNotifierHost, executeSyncCommands } from '@/sync/planners/executor';
 import { planDetachWriteCommands } from '@/sync/planners/taskModificationPlanners';
@@ -123,7 +122,7 @@ export class TaskModificationScan {
 			const dexieTaskCount = await this.plugin.taskRepository.getTaskCount();
 			const resetBootstrap = shouldSkipOrphanVaultLineDelete({
 				dexieTaskCount,
-				checkPoint: getSettings().checkPoint ?? 0,
+				checkPoint: this.settings.snapshot().checkPoint ?? 0,
 				syncBootstrapSkip: options?.skipOrphanVaultLineDeletes,
 			});
 			const hist = shouldPreserveVaultLinesOnRemoteDelete(filepath);
@@ -144,7 +143,7 @@ export class TaskModificationScan {
 							filepath: filepath!,
 							snapshot,
 							next,
-							notify: getSettings().onTickTickDeletion === 'ask',
+							notify: this.settings.snapshot().onTickTickDeletion === 'ask',
 						});
 						await executeSyncCommands(commands, {
 							...createNotifierHost(obsidianNotifier),
@@ -166,7 +165,7 @@ export class TaskModificationScan {
 
 		// Calculate hash for change detection (Abyss often has exactly one `- >` child line)
 		let taskNotes = '';
-		if (getSettings().syncNotes && taskRecord.taskLines && taskRecord.taskLines.length > 0) {
+		if (this.settings.snapshot().syncNotes && taskRecord.taskLines && taskRecord.taskLines.length > 0) {
 			if (useAbyssCommentsApi()) {
 				taskNotes = abyssLinesToNote(taskRecord.taskLines);
 			} else {
@@ -201,7 +200,7 @@ export class TaskModificationScan {
 				const stageTags = this.plugin.taskParser?.getAllTagsFromLineText(lineText) ?? [];
 				const stageStuck = stageNeedsPushDespiteHash(
 					stageTags,
-					getSettings().tagListMappings,
+					this.settings.snapshot().tagListMappings,
 					lineTask?.projectId,
 					savedTask.projectId,
 				);
@@ -312,10 +311,10 @@ export class TaskModificationScan {
 
 		const lists = await defaultStorePorts.projects.getAllProjects();
 		const pushLimit: TaskSyncLimitOptions = {
-			syncTag: normalizeSyncTag(getSettings().SyncTag),
-			syncProject: getSettings().SyncProject?.trim() || undefined,
-			andOr: getSettings().tagAndOr,
-			allowedListIds: resolveSyncedListIds(getSettings().syncedLists ?? [], lists),
+			syncTag: normalizeSyncTag(this.settings.snapshot().SyncTag),
+			syncProject: this.settings.snapshot().SyncProject?.trim() || undefined,
+			andOr: this.settings.snapshot().tagAndOr,
+			allowedListIds: resolveSyncedListIds(this.settings.snapshot().syncedLists ?? [], lists),
 		};
 
 		const lines: string[] = fileMap.getFileLines().split('\n');
@@ -367,7 +366,7 @@ export class TaskModificationScan {
 			// list on syncedLists. Push must not re-POST a comment already linked (#104).
 			if (pushLimit.allowedListIds?.size && !tickTickTaskEntersVault(savedTask, pushLimit)) continue;
 			let taskNotes = '';
-			if (getSettings().syncNotes && taskRecord.taskLines?.length) {
+			if (this.settings.snapshot().syncNotes && taskRecord.taskLines?.length) {
 				taskNotes = useAbyssCommentsApi()
 					? abyssLinesToNote(taskRecord.taskLines)
 					: (this.plugin.taskParser.getNoteString(taskRecord, taskId) ?? '');
