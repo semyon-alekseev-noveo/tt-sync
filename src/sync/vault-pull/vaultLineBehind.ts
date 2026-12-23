@@ -34,6 +34,32 @@ import {
 } from '@/abyssFormat';
 import log from '@/utils/logger';
 import { defineLocalLwwRewrite } from '@/sync/localLwwWin';
+import { isInboxTag } from '@/inboxStage';
+import { isVaultContextTagMirror } from '@/contextTags';
+
+/**
+ * Tags that are rendered on the vault line and come from the user's tag set.
+ * Plugin-managed tags are excluded: source (`obsidian`/`ticktick`), `inbox`
+ * (list, never a tag in Abyss), and injected `note/`/`proj/` context mirrors
+ * (stripped when rendering the line). Comparing them would flag a behind line
+ * on every idle sync without changing the rendered text.
+ */
+function userTags(tags: string[] | undefined): string[] {
+	return (tags ?? [])
+		.map(t => t.replace(/^#/, '').trim().toLowerCase())
+		.filter(t => t
+			&& !isInboxTag(t)
+			&& !isVaultContextTagMirror(t)
+			&& t !== 'obsidian'
+			&& t !== 'ticktick')
+		.sort();
+}
+
+function userTagsDiffer(a: string[] | undefined, b: string[] | undefined): boolean {
+	const left = userTags(a);
+	const right = userTags(b);
+	return left.length !== right.length || left.some((tag, i) => tag !== right[i]);
+}
 
 export interface VaultLineBehindDeps {
 	app: App;
@@ -158,6 +184,9 @@ export async function vaultLineBehindTask(
 			if (parser.areNotesChanged(lineTask.content ?? '', remote.content ?? '')) return true;
 			if (parser.areNotesChanged(lineTask.desc ?? '', remote.desc ?? '')) return true;
 		}
+		// BUG-TAG-API-ONLY-REVERT (#357): a tag-only TickTick edit must rewrite the
+		// vault line; otherwise the push phase re-asserts the stale line tag.
+		if (userTagsDiffer(lineTask.tags, remote.tags)) return true;
 		return false;
 	};
 
