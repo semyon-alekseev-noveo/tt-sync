@@ -1,8 +1,6 @@
 import { App, Modal, Setting } from 'obsidian';
 import type { PluginContext } from '@/pluginContext';
-import { getAllProjects } from "@/db/projects";
-import { getAllFiles } from "@/db/files";
-import { db } from "@/db/dexie";
+import { defaultStorePorts } from '@/repositories/defaults';
 
 
 export class SetDefaultProjectForFileModal extends Modal {
@@ -25,13 +23,13 @@ export class SetDefaultProjectForFileModal extends Modal {
 		contentEl.createEl('h5', { text: 'Set default project for ticktick tasks in the current file' });
 
 		this.defaultProjectId = await this.plugin.fileTaskQueries.getDefaultProjectIdForFilepath(this.filepath) ?? '';
-		const projectRecord = this.defaultProjectId ? await db.projects.get(this.defaultProjectId) : undefined;
-		this.defaultProjectName = projectRecord?.project?.name || this.defaultProjectId;
+		const projectRecord = this.defaultProjectId ? await defaultStorePorts.projects.getProjectById(this.defaultProjectId) : undefined;
+		this.defaultProjectName = projectRecord?.name || this.defaultProjectId;
 		// log.debug(this.defaultProjectId)
 		// log.debug(this.defaultProjectName)
-		const allFiles = await getAllFiles();
+		const allFiles = await defaultStorePorts.files.getAllFiles();
 		const defaultProjectIds = allFiles.map(f => f.defaultProjectId).filter(id => !!id);
-		const allProjects = await getAllProjects();
+		const allProjects = await defaultStorePorts.projects.getAllProjects();
 		const allowableProjects = allProjects.filter(project => !defaultProjectIds.includes(project.id));
 		const myProjectsOptions: Record<string, string> = allowableProjects.reduce<Record<string, string>>((obj, item) => {
 				obj[item.id] = item.name;

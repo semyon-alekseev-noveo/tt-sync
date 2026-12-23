@@ -79,5 +79,9 @@ writes) outside the transaction.
 - `projectAsTagMigrationRun`, `convertToTask`, `convertToLine` use
   `defaultStorePorts.projects.getAllProjects()`.
 - Modal/settings type-only consumers import row types from `@/repositories/types`.
-- Remaining allowlist (4): `main.ts` (bootstrap), `modals/FoundDuplicateTasksModal.ts`,
-  `modals/DefaultProjectModal.ts`, `fileOperation.ts`.
+- Follow-up: `main.ts` uses `initializeStore` (bootstrap) + row types from
+  `@/repositories/types`; `FoundDuplicateTasksModal` uses `plugin.taskRepository` and
+  `defaultStorePorts.files`; `DefaultProjectModal` uses file/project store ports;
+  `fileOperation` uses `defaultStorePorts.comments` / `.projects`.
+- `docs/db-boundary.allowlist.json` is now **empty** for TS modules (guard scans `.ts`).
+  Svelte settings files still import `@/db/*` directly and are outside the guard.

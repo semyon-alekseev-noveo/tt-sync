@@ -1,3 +1,12 @@
+### Iteration 2026-12-23 07:35 UTC
+
+- Context: #378 ARCH-2 follow-up — 4 files remained on the Dexie boundary allowlist.
+- Target: empty the allowlist without behavior change and close the boundary follow-up.
+- Actions log: `FoundDuplicateTasksModal` uses `plugin.taskRepository` + `defaultStorePorts.files`; `DefaultProjectModal` uses file/project store ports; `fileOperation` uses `defaultStorePorts.comments`/`projects`; `main.ts` initializes via `initializeStore`/`DeviceInfo` from bootstrap/types. `docs/db-boundary.allowlist.json` is now empty.
+- Validation: `npx vitest run` → **197 files / 1306 tests passed**; `check:cycles`, `check:sizes`, `check:matrix`, `npm run build` OK; ARCH-2 guard green with empty allowlist.
+- Problems: none for TS modules; Svelte settings files still import `@/db/*` (not covered by the TS guard).
+- References: #378, `docs/ARCH2-DB-BOUNDARY.md`
+
 ### Iteration 2026-12-23 07:10 UTC
 
 - Context: #378 ARCH-2 Dexie boundary follow-up — 14 files still imported `@/db/*` outside `src/db`/`src/repositories`.

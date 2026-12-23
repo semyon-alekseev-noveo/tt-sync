@@ -1,10 +1,5 @@
 {
   "generatedBy": "ARCH-2 (#378)",
   "note": "Allowlist may only shrink. Migrate a file to a repository port and remove its entry in the same PR; never add entries without documenting the slice in the PR.",
-  "files": [
-    { "path": "main.ts", "reason": "bootstrap: initDB at plugin load" },
-    { "path": "modals/FoundDuplicateTasksModal.ts", "reason": "pending slice: modal" },
-    { "path": "modals/DefaultProjectModal.ts", "reason": "pending slice: modal" },
-    { "path": "fileOperation.ts", "reason": "pending slice: vault file operation" }
-  ]
+  "files": []
 }
