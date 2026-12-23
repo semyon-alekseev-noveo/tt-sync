@@ -18,7 +18,7 @@ regenerate this file and fail on a non-empty `git diff`. Locally run
 - `ABYSS_FIRST_CASES.md` cases: **194**; explicit test trace **176**,
   no explicit trace **18** (of those, open/review-needed **0**).
 - `TEST_PLAN.md` manual table rows: **459**; rows mentioning
-  `not run/not covered` **168**, `pass` **213**, `fail` **19**, `blocked` **5**
+  `not run/not covered` **166**, `pass` **214**, `fail` **19**, `blocked` **5**
   (historical/duplicated variants overlap; this is the manual plan, not automated coverage).
 - Source modules without a direct static test reference (text heuristic, not runtime coverage):
   **52 / 273**.
