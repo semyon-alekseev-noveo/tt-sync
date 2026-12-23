@@ -1064,8 +1064,8 @@ These already have automated tests. Re-run them with the suite. Do not mark a li
 | TP-STALE-FILE-WRITE | not run | Automated only: `staleFileWrite.test.ts`. No vault run. |
 | TP-COMPLETE-DURING-TYPE | not run | Automated: `completeDuringType.test.ts`. No vault run. |
 | TP-UNCOMPLETE-DURING-TYPE | not run | Automated: `completeDuringType.test.ts`. No vault run. |
-| TP-JOURNAL-EDITOR-PATCH | **pass (partial)** (**2.0.85** #102) | Journal pending→commit for `abyss-active.md` / ACTIVE push. Undo soak not run. Automated: `journalEditorPatch.test.ts`. |
-| TP-UNDO-EDITOR-PATCH | not run | Automated: `journalEditorPatch.test.ts`. No vault run. |
+| TP-JOURNAL-EDITOR-PATCH | **pass** (**2.0.107** #78) | Pilot soak 2026-12-23: watcher saw pending journal record before the file write and commit after; `before`/`after` match the pre/post open-note buffer (typed buffer line preserved). Duplicate identical open-note `file`/`line` record observed (follow-up). Evidence: `docs/pilot/results/STEP7-AF-PILOT-SOAK/redo-journal-soak.md`. |
+| TP-UNDO-EDITOR-PATCH | **pass** (**2.0.107** #78) | Pilot soak 2026-12-23: `Undo last sync` preview→apply restored open and closed notes and TickTick titles; `restore task version` works with note open and note closed. Evidence: `docs/pilot/results/STEP7-AF-PILOT-SOAK/redo-journal-soak.md`. |
 | Recurring roll, detach, duplicate strip, subtask reorder, tag/link/rename/repair/merge/force update/undo | not run | Automated guard: `noWholeNoteWrite.test.ts` (no direct whole-note write outside `commitVaultText`). |
 
 ## Open note buffer must not roll back
