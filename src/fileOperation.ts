@@ -10,14 +10,13 @@ import {
 } from '@/abyssCommentSync';
 import { stripLegacyCommentsBlock, tickTickCommentMergeHint } from '@/abyssFormat';
 import type { ITaskComment } from '@/api/types/TaskComment';
-import { listCommentMapsForTask } from '@/db/taskCommentMaps';
+import { defaultStorePorts } from '@/repositories/defaults';
 import { NewFileMap } from '@/services/NewFileMap';
 import { commitVaultText, readNoteForWrite, syncCachedRead } from '@/sync/vault-io';
 import log from '@/utils/logger';
 import type { DeletionItem } from './modals/TaskDeletionModal';
 import { TaskDeletionModal } from './modals/TaskDeletionModal';
-import { getProjectById } from '@/db/projects';
-import { db } from '@/db/dexie';
+
 import { persistToFile } from '@/sync/vault-pull/persistTasksToFile';
 import { doTheSortMambo } from '@/sync/vault-pull/taskSort';
 
@@ -159,7 +158,7 @@ export class FileOperation {
 				file = this.app.vault.getAbstractFileByPath(taskFile);
 				//does it exist?
 				if (file && projectId) {
-					const project = await getProjectById(projectId);
+					const project = await defaultStorePorts.projects.getProjectById(projectId);
 					if (project) {
 						const projectName = project.name;
 						//assume can't have duplicate project names in one group
@@ -485,7 +484,7 @@ export class FileOperation {
 			if (!task.id || !task.projectId) continue;
 			const rec = prep.getTaskRecord(task.id);
 			const taskLines = rec?.taskLines ?? [];
-			const mapsBefore = await listCommentMapsForTask(task.id);
+			const mapsBefore = await defaultStorePorts.comments.listCommentMapsForTask(task.id);
 			const commentCount = (task as ITask & { commentCount?: number }).commentCount;
 			const idleSkip = canSkipAbyssCommentNetwork(taskLines, mapsBefore, commentCount);
 			if (idleSkip) {
@@ -512,7 +511,7 @@ export class FileOperation {
 			if (comments !== null) {
 				Object.defineProperty(task, '_apiComments', { value: comments, enumerable: false, configurable: true });
 			}
-			const maps = await listCommentMapsForTask(task.id);
+			const maps = await defaultStorePorts.comments.listCommentMapsForTask(task.id);
 			Object.defineProperty(task, '__ticktickComments', {
 				value: tickTickCommentMergeHint(maps, comments, commentCount),
 				enumerable: false,
@@ -578,10 +577,10 @@ export class FileOperation {
 		const cleanTitle = this.plugin.taskParser?.stripOBSUrl(newTask.title);
 		let message = '';
 		if (newTask.projectId != oldTask.projectId) {
-			const newProject = newTask.projectId ? await db.projects.get(newTask.projectId) : undefined;
-			const oldProject = oldTask.projectId ? await db.projects.get(oldTask.projectId) : undefined;
-			const newProjectName = newProject?.project?.name || 'Unknown Project';
-			const oldProjectName = oldProject?.project?.name || 'Unknown Project';
+			const newProject = newTask.projectId ? await defaultStorePorts.projects.getProjectById(newTask.projectId) : undefined;
+			const oldProject = oldTask.projectId ? await defaultStorePorts.projects.getProjectById(oldTask.projectId) : undefined;
+			const newProjectName = newProject?.name || 'Unknown Project';
+			const oldProjectName = oldProject?.name || 'Unknown Project';
 			message = 'Task Moved.\nTask: ' + cleanTitle + '\nwas moved from\n ' + oldProjectName + '\nto\n' + newProjectName;
 		} else {
 			if (newTask.parentId) {
@@ -650,10 +649,10 @@ export class FileOperation {
 		const cleanTitle = this.plugin.taskParser?.stripOBSUrl(task.title);
 		let message = '';
 		if (task.projectId != oldProjectId) {
-			const newProject = task.projectId ? await db.projects.get(task.projectId) : undefined;
-			const oldProject = oldProjectId ? await db.projects.get(oldProjectId) : undefined;
-			const newProjectName = newProject?.project?.name || 'Unknown Project';
-			const oldProjectName = oldProject?.project?.name || 'Unknown Project';
+			const newProject = task.projectId ? await defaultStorePorts.projects.getProjectById(task.projectId) : undefined;
+			const oldProject = oldProjectId ? await defaultStorePorts.projects.getProjectById(oldProjectId) : undefined;
+			const newProjectName = newProject?.name || 'Unknown Project';
+			const oldProjectName = oldProject?.name || 'Unknown Project';
 			message = 'Task Moved.\nTask: ' + cleanTitle + '\nwas moved from\n ' + oldProjectName + '\nto\n' + newProjectName;
 		} else {
 			if (task.parentId) {

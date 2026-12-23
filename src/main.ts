@@ -56,8 +56,8 @@ import { NewFileMap } from '@/services/NewFileMap';
 
 import log from '@/utils/logger';
 
-import { initDB } from '@/db/dexie';
-import type { DeviceInfo } from '@/db/schema';
+import { initializeStore } from '@/repositories/bootstrap';
+import type { DeviceInfo } from '@/repositories/types';
 
 import { FileMetadataService } from '@/repositories/FileMetadataService';
 import { TaskRepository } from '@/repositories/TaskRepository';
@@ -481,7 +481,7 @@ export default class TickTickSync extends Plugin implements PluginContext {
 		}
 
 		// Load Dexie first as it's the source of truth
-		await initDB();
+		await initializeStore();
 
 		//NEW: Initialize repositories (Dexie adapters behind store ports)
 		this.taskRepository = new TaskRepository();

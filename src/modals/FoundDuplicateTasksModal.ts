@@ -3,8 +3,7 @@ import { App, Modal, Setting, TFile } from 'obsidian';
 import type { PluginContext } from '@/pluginContext';
 import log from '@/utils/logger';
 import type { ITask } from '@/api/types/Task';
-import { db } from "@/db/dexie";
-import { getFile } from "@/db/files";
+import { defaultStorePorts } from '@/repositories/defaults';
 
 export interface DuplicateSelection {
     taskId: string;
@@ -192,16 +191,16 @@ export class FoundDuplicateTasksModal extends Modal {
             if (keeps.length !== 1) continue;
 
             const keepFile = keeps[0].filePath;
-            const fileRecord = await getFile(keepFile);
+            const fileRecord = await defaultStorePorts.files.getFile(keepFile);
             const targetProjectId = fileRecord?.defaultProjectId;
 
-            const localTask = await db.tasks.where("taskId").equals(taskId).first();
+            const localTask = await this.plugin.taskRepository.loadLocalTaskById(taskId);
             if (!localTask) continue;
 
             if (targetProjectId && targetProjectId !== localTask.task.projectId) {
                 const oldProjectId = localTask.task.projectId;
                 localTask.task.projectId = targetProjectId;
-                await db.tasks.update(localTask.localId, {
+                await this.plugin.taskRepository.updateLocalTask(localTask.localId, {
                     file: keepFile,
                     task: localTask.task,
                     updatedAt: Date.now(),
@@ -217,7 +216,7 @@ export class FoundDuplicateTasksModal extends Modal {
                     log.error(`Failed to reconcile task ${taskId} project on TickTick:`, err);
                 }
             } else {
-                await db.tasks.update(localTask.localId, {
+                await this.plugin.taskRepository.updateLocalTask(localTask.localId, {
                     file: keepFile,
                     updatedAt: Date.now(),
                     lastVaultSync: Date.now()
