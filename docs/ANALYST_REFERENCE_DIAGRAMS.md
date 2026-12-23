@@ -1,6 +1,6 @@
 # Опорные схемы (аналитический мит 2026-10-19)
 
-**Назначение:** перед правкой бага смотреть, **какой поток** затронут, и не ломать соседние границы. Детальный research-sync — в [`GTD_SYNC_RESEARCH.md`](../GTD_SYNC_RESEARCH.md) §3; delta/checkpoint/комментарии без N+1 — [`TICKTICK_DELTA_API.md`](TICKTICK_DELTA_API.md); smoke-IDs — [`SMOKE_TESTS.md`](../SMOKE_TESTS.md).
+**Назначение:** перед правкой бага смотреть, **какой поток** затронут, и не ломать соседние границы. Детальный research-sync — в [`GTD_SYNC_RESEARCH.md`](archive/GTD_SYNC_RESEARCH.md) §3; delta/checkpoint/комментарии без N+1 — [`TICKTICK_DELTA_API.md`](TICKTICK_DELTA_API.md); smoke-IDs — [`SMOKE_TESTS.md`](../SMOKE_TESTS.md).
 
 ---
 
@@ -239,4 +239,4 @@ Evidence: `docs/pilot/results/TP-COMMENT-TT-DELETE/104-analyst-f1-merge-hint.md`
 - [`ABYSS_NOTES_ALIGNMENT.md`](../ABYSS_NOTES_ALIGNMENT.md) — формат строк
 - [`COMMENT_SYNC_MODEL.md`](COMMENT_SYNC_MODEL.md) — keys + push triggers (editor vs Abyss view)
 - [`TICKTICK_DELTA_API.md`](TICKTICK_DELTA_API.md) — delta gaps + Comments POST shape
-- [`GTD_SYNC_RESEARCH.md`](../GTD_SYNC_RESEARCH.md) — полный mermaid sync
+- [`GTD_SYNC_RESEARCH.md`](archive/GTD_SYNC_RESEARCH.md) — полный mermaid sync

@@ -21,19 +21,19 @@ The plugin works best when the [Tasks](https://github.com/obsidian-tasks-group/o
 
 ## Documentation
 
-See the full documentation at [https://thesamim.github.io/TickTickSync/](https://thesamim.github.io/TickTickSync/).
+Fork docs: [docs/BRAT_INSTALL.md](docs/BRAT_INSTALL.md) (install/upgrade), [DEV_FLOW.md](DEV_FLOW.md) (analyst/developer/tester process), [PO_STATUS.md](PO_STATUS.md) and [PROJECT_STATE.md](PROJECT_STATE.md) (current product/engineering snapshot), [docs/PROJECT-LAYERS.md](docs/PROJECT-LAYERS.md).
 
-**This fork:** how analyst, developer, and tester work is in [DEV_FLOW.md](DEV_FLOW.md). Current product snapshot: [PO_STATUS.md](PO_STATUS.md), [PROJECT_STATE.md](PROJECT_STATE.md).
+Upstream documentation is still available at [https://thesamim.github.io/TickTickSync/](https://thesamim.github.io/TickTickSync/); where it differs from this fork, the fork docs win.
 
 ## Changelog
 
-See the [Changelog](https://thesamim.github.io/TickTickSync/changelog/) for the list of changes in each release.
+See [CHANGELOG.md](CHANGELOG.md) for the list of changes in each release.
 
 ## Installation
 
-See [Getting Started](https://thesamim.github.io/TickTickSync/getting-started/) for installation and setup instructions.
-
 **Abyss fork (this branch):** install via BRAT with plugin id `tickticksync-abyss` so community updates do not overwrite the build. See [docs/BRAT_INSTALL.md](docs/BRAT_INSTALL.md).
+
+Upstream getting-started guide (for general plugin concepts): [https://thesamim.github.io/TickTickSync/getting-started/](https://thesamim.github.io/TickTickSync/getting-started/).
 
 ## Known Issues
 

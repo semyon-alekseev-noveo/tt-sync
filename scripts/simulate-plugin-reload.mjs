@@ -1,5 +1,13 @@
 #!/usr/bin/env node
-/** Simulate upgrade + enable save paths against a real vault data.json (uses built settingsMerge via vitest bundle path). */
+/**
+ * Simulate upgrade + enable save paths against a real vault data.json.
+ *
+ * Usage:
+ *   node scripts/simulate-plugin-reload.mjs <path-to-data.json> [path-to-preset.json]
+ *   TTS_VAULT_DATA=/path/to/data.json [TTS_VAULT_PRESET=/path/to/preset.json] node scripts/simulate-plugin-reload.mjs
+ *
+ * No personal absolute paths in defaults (DEV_FLOW / #33).
+ */
 import { readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
@@ -12,12 +20,17 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const { DEFAULT_SETTINGS } = await import('../src/settings.ts');
 const { buildPersistedSettings, mergeSettingsWithDefaults } = await import('../src/settingsMerge.ts');
 
-const dataPath =
-	process.argv[2] ||
-	'/home/sam/obsidian/Thinkpad-tts-test/.obsidian/plugins/tickticksync-abyss/data.json';
-const presetPath =
-	process.argv[3] ||
-	'/home/sam/obsidian/Thinkpad-tts-test/00 Inbox/TTS-data-preset.json';
+const dataPath = process.argv[2] || process.env.TTS_VAULT_DATA;
+const presetPath = process.argv[3] || process.env.TTS_VAULT_PRESET;
+
+if (!dataPath) {
+	console.error(
+		'Usage: node scripts/simulate-plugin-reload.mjs <path-to-data.json> [path-to-preset.json]\n' +
+			'   or: TTS_VAULT_DATA=... [TTS_VAULT_PRESET=...] node scripts/simulate-plugin-reload.mjs\n' +
+			'Paths must be supplied — no machine-local defaults (issue #33).',
+	);
+	process.exit(2);
+}
 
 const SESSION_KEYS = [
 	'token',
@@ -55,10 +68,12 @@ function summary(d) {
 
 const disk0 = JSON.parse(readFileSync(dataPath, 'utf8'));
 let preset = {};
-try {
-	preset = JSON.parse(readFileSync(presetPath, 'utf8'));
-} catch (e) {
-	console.warn('No preset:', presetPath);
+if (presetPath) {
+	try {
+		preset = JSON.parse(readFileSync(presetPath, 'utf8'));
+	} catch (e) {
+		console.warn('No preset:', presetPath);
+	}
 }
 
 const imported = mergePreset(disk0, preset);

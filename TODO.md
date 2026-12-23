@@ -29,4 +29,4 @@ Latest release: track GitHub Releases for `tt-sync` / `manifest.json` on `abyss-
 
 ## Archive
 
-`GTD_SYNC_CASES.md`, `GTD_SYNC_RESEARCH.md`, `TT_ABYSS_ROADMAP.md`, `SYNC_PROJECTS_AND_SUBTASKS.md` are history. Do not add requirements there.
+`docs/archive/GTD_SYNC_CASES.md`, `docs/archive/GTD_SYNC_RESEARCH.md`, `docs/archive/TT_ABYSS_ROADMAP.md`, `docs/archive/SYNC_PROJECTS_AND_SUBTASKS.md` are history. Do not add requirements there.

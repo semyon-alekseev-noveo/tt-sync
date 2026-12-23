@@ -69,7 +69,7 @@ Before changing sync, comments, or push/pull triggers, read [`docs/ANALYST_REFER
 | `docs/TICKTICK_DELTA_API.md` | TickTick `batch/check` research, pilot §3.5, recommended etag/comment sync shape |
 | `docs/PROJECT-LAYERS.md` | Project identity (parent scheme), source filter tags, GTD stage, legacy project mapping — which layer owns what (#243) |
 
-Archive (historical, not a source of requirements): `GTD_SYNC_CASES.md`, `GTD_SYNC_RESEARCH.md`, `TT_ABYSS_ROADMAP.md`, `SYNC_PROJECTS_AND_SUBTASKS.md`. A banner at the top of each archive file points here. If archive text disagrees with a canonical file, the canonical file wins.
+Archive (historical, not a source of requirements): `docs/archive/GTD_SYNC_CASES.md`, `docs/archive/GTD_SYNC_RESEARCH.md`, `docs/archive/TT_ABYSS_ROADMAP.md`, `docs/archive/SYNC_PROJECTS_AND_SUBTASKS.md`. A banner at the top of each archive file points here. If archive text disagrees with a canonical file, the canonical file wins.
 
 Phase names: use **Step 1–8** from `ABYSS_FIRST_PLAN.md`. Do not start a new “Phase A–D” or “Phase 1–3” in new writing. Old names stay only inside archive files and changelog history.
 

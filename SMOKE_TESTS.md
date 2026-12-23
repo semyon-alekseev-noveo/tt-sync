@@ -4,7 +4,7 @@
 **Logic (2026-10-18):** What counts as a task, which folders push, how a GTD tag maps, and which TickTick tasks come back. See `ABYSS_FIRST_PLAN.md` §6.  
 **Deletion (2026-10-17):** Obsidian line removed → TickTick task deleted after one confirm (**plugin ≥ 2.0.28**).
 
-Full acceptance cases: `ABYSS_FIRST_CASES.md` (AF-*, one live gate). Deletion detail that predates that catalog is archive: `GTD_SYNC_CASES.md`.  
+Full acceptance cases: `ABYSS_FIRST_CASES.md` (AF-*, one live gate). Deletion detail that predates that catalog is archive: `docs/archive/GTD_SYNC_CASES.md`.  
 Operator preset: `00 Inbox/TTS-data-preset.json`, runbook `00 Inbox/TTS-PILOT-RUN.md`.
 
 ---
@@ -81,7 +81,7 @@ npx vitest run src/test/logicSmoke.test.ts src/test/listMapping.test.ts src/test
 
 ## Abyss notes & comments (2.0.40+)
 
-Preset: `syncNotes: true`, `abyssTasksFormat: true`. Spec: `ABYSS_NOTES_ALIGNMENT.md`, roadmap Phase 1 in `TT_ABYSS_ROADMAP.md`.
+Preset: `syncNotes: true`, `abyssTasksFormat: true`. Spec: `ABYSS_NOTES_ALIGNMENT.md`, roadmap Phase 1 in `docs/archive/TT_ABYSS_ROADMAP.md`.
 
 ### What is **not** implemented (common confusion)
 
@@ -188,12 +188,12 @@ Not in this automated run (needs Obsidian + TickTick UI):
 
 | ID | What you prove | Must |
 |----|----------------|------|
-| [CASE-DEL-1](GTD_SYNC_CASES.md#case-del-1--single-line-removed-one-confirm-tt-delete) | One checkbox line removed → **one** sync → **one** dialog → **Confirm** → task gone on TT | **Yes** |
-| [CASE-DEL-2](GTD_SYNC_CASES.md#case-del-2--many-files-one-modal-202028) | Lines removed in **2+** notes in one sync → **one** aggregated dialog (not one per file) | **Yes** |
-| [CASE-DEL-3](GTD_SYNC_CASES.md#case-del-3--cancel-leaves-ticktick-unchanged) | Same setup → **Cancel** on dialog → task **still** on TT; no silent “success” | **Yes** |
-| [CASE-DEL-4](GTD_SYNC_CASES.md#case-del-4--project-active-zone-child-removed) | Remove child under `## Active Zone` in `10 Projects/*.md` → confirm → child gone on **TTS-Projects** | **Yes** |
-| [CASE-DEL-5](GTD_SYNC_CASES.md#case-del-5--journal-and-local-db-align) | After confirm: journal delete + task not recreated on next sync | **Yes** |
-| [CASE-DEL-N1](GTD_SYNC_CASES.md#case-del-n1--out-of-scope-line-removed-no-tt-delete) | Line removed **outside** `syncScopeFolders` → no TT delete prompt / TT unchanged | **Yes** |
+| [CASE-DEL-1](docs/archive/GTD_SYNC_CASES.md#case-del-1--single-line-removed-one-confirm-tt-delete) | One checkbox line removed → **one** sync → **one** dialog → **Confirm** → task gone on TT | **Yes** |
+| [CASE-DEL-2](docs/archive/GTD_SYNC_CASES.md#case-del-2--many-files-one-modal-202028) | Lines removed in **2+** notes in one sync → **one** aggregated dialog (not one per file) | **Yes** |
+| [CASE-DEL-3](docs/archive/GTD_SYNC_CASES.md#case-del-3--cancel-leaves-ticktick-unchanged) | Same setup → **Cancel** on dialog → task **still** on TT; no silent “success” | **Yes** |
+| [CASE-DEL-4](docs/archive/GTD_SYNC_CASES.md#case-del-4--project-active-zone-child-removed) | Remove child under `## Active Zone` in `10 Projects/*.md` → confirm → child gone on **TTS-Projects** | **Yes** |
+| [CASE-DEL-5](docs/archive/GTD_SYNC_CASES.md#case-del-5--journal-and-local-db-align) | After confirm: journal delete + task not recreated on next sync | **Yes** |
+| [CASE-DEL-N1](docs/archive/GTD_SYNC_CASES.md#case-del-n1--out-of-scope-line-removed-no-tt-delete) | Line removed **outside** `syncScopeFolders` → no TT delete prompt / TT unchanged | **Yes** |
 
 ---
 
@@ -232,7 +232,7 @@ Not in this automated run (needs Obsidian + TickTick UI):
 | Topic | Where |
 |--------|--------|
 | TickTick → Obsidian delete | `onTickTickDeletion` / vault detach — separate cases later |
-| Full `CASE-T*` / `CASE-L*` matrix | `GTD_SYNC_CASES.md` (SYNC-* covers core pull/push/tag routing) |
+| Full `CASE-T*` / `CASE-L*` matrix | `docs/archive/GTD_SYNC_CASES.md` (SYNC-* covers core pull/push/tag routing) |
 | Live **Projects** list pollution | Pilot uses **TTS-Projects** only |
 
 ---
@@ -254,6 +254,6 @@ Not in this automated run (needs Obsidian + TickTick UI):
 
 ## References
 
-- `GTD_SYNC_CASES.md` §8  
+- `docs/archive/GTD_SYNC_CASES.md` §8  
 - `CHANGELOG.md` (2.0.28 deletion UX)  
 - `PROJECT_STATE.md` — Validation

@@ -184,6 +184,6 @@ Canonical:
 - `docs/ANALYST_REFERENCE_DIAGRAMS.md` — analyst layer diagram (bug routing)
 - `TODO.md`
 
-Archive (not requirements): `GTD_SYNC_CASES.md`, `GTD_SYNC_RESEARCH.md`, `TT_ABYSS_ROADMAP.md`, `SYNC_PROJECTS_AND_SUBTASKS.md`.
+Archive (not requirements): `docs/archive/GTD_SYNC_CASES.md`, `docs/archive/GTD_SYNC_RESEARCH.md`, `docs/archive/TT_ABYSS_ROADMAP.md`, `docs/archive/SYNC_PROJECTS_AND_SUBTASKS.md`.
 
 Pilot notes live in the vault, not in this repo: `<pilot-vault>/00 Inbox/TTS-SETUP.md`.
