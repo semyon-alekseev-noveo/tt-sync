@@ -150,7 +150,7 @@
 
 ## Redo journal
 
-Каждый синк пишет журнал `<vault>/.tickticksync/journal/YYYY-MM-DD.jsonl` до изменения (`src/redo/log.ts`). Откат: палитра **Undo last sync (preview first)** и **Preview undo of last sync (dry run only)** (`planUndo` в `src/redo/rollback.ts`, команды в `src/redo/commands.ts`). Откат сам пишется в журнал. Выключить плагин: Settings → Community plugins → TickTickSync. На живом vault этот откат не прогонялся.
+Каждый синк пишет журнал `<vault>/.tickticksync/journal/YYYY-MM-DD.jsonl` до изменения (`src/redo/log.ts`). Откат: палитра **Undo last sync (preview first)** и **Preview undo of last sync (dry run only)** (`planUndo` в `src/redo/rollback.ts`, команды в `src/redo/commands.ts`). Откат сам пишется в журнал. Выключить плагин: Settings → Community plugins → TickTickSync. **Пилотный soak: да (2026-12-23, сборка 2.0.107, `abyss-mapping` @ `4ab8f92`)** — open/closed notes, undo и restore task version; evidence `docs/pilot/results/STEP7-AF-PILOT-SOAK/redo-journal-soak.md`. Наблюдение: при патче открытой заметки за один синк пишутся два одинаковых `file`/`line` записи, preview показывает restore дважды; применено 2 изменения, дубль пропущен. На основном vault откат не прогонять.
 
 ## To Be Done
 

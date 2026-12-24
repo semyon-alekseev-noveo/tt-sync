@@ -1,3 +1,12 @@
+### Iteration 2026-12-23 17:03 UTC
+
+- Context: #78 PILOT-REDO-SOAK remained manual-only (redo journal + `Undo last sync` never soaked on the pilot vault).
+- Target: verify write-ahead journaling, preview/apply undo (open and closed notes), and restore task version on `Thinkpad-tts-test`.
+- Actions log: pilot plugin updated to build **2.0.107** (`abyss-mapping` @ `4ab8f92`, `dist/main.js` sha256 `1afb07f6…`); synced open (`abyss-active.md`) and closed (`Planned.md`) notes plus one local edit; observed pending journal records before file writes; preview→apply undo restored vault lines and TickTick titles; restore task version verified with note open and with note closed; recorded evidence in `docs/pilot/results/STEP7-AF-PILOT-SOAK/redo-journal-soak.md`; updated `TEST_PLAN.md`, `PO_STATUS.md`, `PROJECT_STATE.md`, `TODO.md`.
+- Validation: pilot run only (no code/tests changed); pilot tasks/titles restored to baseline; minor finding: duplicate identical open-note `file`/`line` journal records in one sync (preview lists restore twice).
+- Problems: duplicate open-note journal record follow-up candidate; `syncNoteContextTags=true` adds context tags to touched tasks.
+- References: #78, `docs/pilot/results/STEP7-AF-PILOT-SOAK/redo-journal-soak.md`
+
 ### Iteration 2026-12-23 08:40 UTC
 
 - Context: after all autonomous tech backlog items (#33/#86/#243/#357/#377/#378) closed, remaining product issues need PO answers; owner declined optional DeletionPolicy refactor.
